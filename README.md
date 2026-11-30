@@ -6,7 +6,7 @@ Site profissional e portfólio de Lucas Elias Dickmann, desenvolvedor front-end 
 
 Uma página só, em `/`, para dois públicos: o dono de negócio local que quer um site e quem avalia o trabalho do Lucas. A ação principal é abrir uma conversa no WhatsApp com a mensagem pronta.
 
-A direção visual se chama Sinapse: a nebulosa de Carina em pixels, uma rede neural em canvas que liga os serviços e pequenos robôs em pixel art. Tudo em CSS, SVG e canvas 2D, sem WebGL, numa página estática do Next.js.
+A direção visual se chama Sinapse: a nebulosa de Carina em pixels, uma rede neural em canvas que liga os serviços e o Dendê, um neurônio piramidal em pixel art. Tudo em CSS, SVG e canvas 2D, sem WebGL, numa página estática do Next.js.
 
 As regras do site (públicos, piso de qualidade, limites de desempenho, critérios de aceite e direção visual) estão em [docs/especificacao.md](docs/especificacao.md).
 
@@ -27,12 +27,12 @@ Localmente, nenhuma variável de ambiente é obrigatória. O `.env.example` expl
 ## Estrutura
 
 ```text
-app/          layout, página, globals.css, tokens.css (única fonte de cor), pagina.css, favicon, ícones e manifesto
+app/          layout, página, globals.css, tokens.css (única fonte de cor), pagina.css, estilos/, favicon, ícones e manifesto
 componentes/  as seções e os efeitos da página
 lib/          fatos e textos, sem visual: marca, contato, oferta, trabalhos, metadados e texto.ts
 public/       ícones do manifesto, imagens dos trabalhos e _headers (cabeçalhos do Cloudflare Pages)
 scripts/      servidor do pnpm start, checagem de padrões, capturas e Lighthouse
-tests/        testes de aceite do Playwright (site.spec.ts)
+tests/        testes de aceite do Playwright (site.spec.ts, rede.spec.ts e comum.ts)
 docs/         especificação e decisões
 ```
 

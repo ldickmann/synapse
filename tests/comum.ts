@@ -19,7 +19,7 @@ const ENTRADA_MS = 3000
 
 /**
  * Espera a página assentar: hidratação (`data-pronto`), ENTRADA_MS contados dela, nenhuma palavra decodificando
- * e nenhuma animação finita rodando. As infinitas (robôs, marquee) não contam.
+ * e nenhuma animação finita rodando. As infinitas (mascote, marquee) não contam.
  */
 export async function esperarEntrada(page: Page): Promise<void> {
   await page.locator('[data-pronto="true"]').waitFor({ state: 'attached' })

@@ -3,8 +3,8 @@
 import { CONTATO_TEXTO, CONTATO_TITULO, NAV, RODAPE_TOPO } from '@/lib/texto'
 import { useAtivo } from './ativo'
 import { BotaoWhatsApp } from './BotaoWhatsApp'
+import { Mascote } from './Mascote'
 import { useRevelar } from './revelar'
-import { Robo } from './Robo'
 
 /** "C ON TATO": três pedaços que chegam em tempos diferentes, como o "C ON NECT" do modelo. */
 const PEDACOS = [CONTATO_TITULO.slice(0, 1), CONTATO_TITULO.slice(1, 3), CONTATO_TITULO.slice(3)]
@@ -55,7 +55,7 @@ export function Contato({ movimento }: { movimento: boolean }) {
               </span>
             ))}
             <span className="sinapse-aceno" aria-hidden="true">
-              <Robo variante="acenando" />
+              <Mascote variante="acenando" />
             </span>
           </h2>
           <p className="sinapse-contato-texto">{CONTATO_TEXTO}</p>

@@ -1,17 +1,17 @@
 // Capturas de `/` contra `pnpm start`, em verificacao/screenshots/:
-//   <hero|pico|final>-<375|1440>.png (pico: seção de serviços no alto da tela) e foco-1440.png.
+//   <hero|pico|quem|final>-<375|1440>.png (pico: serviços; quem: seção Quem faz) e foco-1440.png.
 // Uso: node scripts/screenshots.ts   (env opcional: PORTA=3000)
 import { existsSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { chromium, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
 import { CELULAR_375, DESKTOP, esperarEntrada } from '../tests/comum.ts'
 
-type Estado = 'hero' | 'pico' | 'final'
+type Estado = 'hero' | 'pico' | 'quem' | 'final'
 
 const RAIZ = path.resolve(import.meta.dirname, '..')
 const PASTA = path.join(RAIZ, 'verificacao', 'screenshots')
 const BASE = `http://localhost:${process.env.PORTA ?? 3000}`
-const ESTADOS: Estado[] = ['hero', 'pico', 'final']
+const ESTADOS: Estado[] = ['hero', 'pico', 'quem', 'final']
 type Largura = { largura: number; opcoes: BrowserContextOptions }
 const LARGURAS: Largura[] = [
   { largura: 375, opcoes: CELULAR_375 },
@@ -50,14 +50,54 @@ async function rolarAteOFim(page: Page): Promise<void> {
   }
 }
 
-/** Seção de serviços no alto da tela, com o título já decodificado. */
+/** Seção de serviços no alto da tela, com a seção revelada e a rede já pronta. */
 async function pico(page: Page, contexto: string): Promise<void> {
-  try {
-    await page.locator('#servicos').evaluate((secao) => secao.scrollIntoView({ block: 'start', behavior: 'instant' }))
-  } catch {
+  const secao = page.locator('#servicos')
+  if ((await secao.count()) === 0) {
     falhas.push(`${contexto}: seção #servicos não encontrada`)
+    return
   }
-  await page.waitForTimeout(1500)
+  await secao.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
+  await page.locator('#servicos[data-visto="true"]').waitFor({ state: 'attached', timeout: 5000 })
+  await page.waitForFunction(
+    () => document.querySelector('#servicos [data-decodificando="true"]') === null,
+    undefined,
+    { timeout: 5000 },
+  )
+  await page.waitForTimeout(800)
+}
+
+/** Seção Quem faz no alto da tela, aguardando revelação e fim da rajada inicial da RAM. */
+async function quem(page: Page, contexto: string): Promise<void> {
+  const secao = page.locator('#quem')
+  if ((await secao.count()) === 0) {
+    falhas.push(`${contexto}: seção #quem não encontrada`)
+    return
+  }
+  await secao.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
+  await page.locator('#quem[data-visto="true"]').waitFor({ state: 'attached', timeout: 5000 })
+  await page.waitForFunction(
+    () => {
+      const raiz = document.querySelector('#quem')
+      if (!raiz) return true
+      const emTransicao = document.getAnimations().some((anim) => {
+        const alvo = anim.effect instanceof KeyframeEffect ? anim.effect.target : null
+        return (
+          alvo instanceof Element &&
+          raiz.contains(alvo) &&
+          anim.playState === 'running' &&
+          anim.effect?.getComputedTiming().iterations !== Infinity
+        )
+      })
+      if (emTransicao) return false
+      return (
+        raiz.querySelectorAll('.sinapse-ram-chip i[data-aceso]').length === 0 &&
+        raiz.querySelector('.sinapse-sobre-dados')?.getAttribute('data-pulso') === 'nenhum'
+      )
+    },
+    undefined,
+    { timeout: 8000 },
+  )
 }
 
 async function final(page: Page): Promise<void> {
@@ -76,6 +116,7 @@ async function capturarLargura(navegador: Browser, largura: number, opcoes: Brow
     await capturar(page, `hero-${largura}.png`)
     for (const [estado, executar] of [
       ['pico', pico],
+      ['quem', quem],
       ['final', final],
     ] as const) {
       try {
@@ -110,18 +151,29 @@ try {
   }
 
   const foco = await navegador.newContext(DESKTOP)
-  const pagina = await foco.newPage()
-  await pagina.goto(`${BASE}/`)
-  await esperarEntrada(pagina)
-  for (let i = 0; i < 3; i++) await pagina.keyboard.press('Tab')
-  await pagina.waitForTimeout(300)
-  await capturar(pagina, 'foco-1440.png')
-  await foco.close()
+  try {
+    const pagina = await foco.newPage()
+    await pagina.goto(`${BASE}/`)
+    await esperarEntrada(pagina)
+    for (let i = 0; i < 3; i++) await pagina.keyboard.press('Tab')
+    await pagina.waitForFunction(() => {
+      const el = document.activeElement
+      return Boolean(el && el !== document.body && el !== document.documentElement)
+    })
+    await capturar(pagina, 'foco-1440.png')
+  } catch (erro) {
+    falhas.push(`/ foco 1440: ${erro instanceof Error ? erro.message : String(erro)}`)
+  } finally {
+    await foco.close()
+  }
 } finally {
   await navegador.close()
 }
 
-const esperados = ESTADOS.flatMap((estado) => LARGURAS.map(({ largura }) => `${estado}-${largura}.png`))
+const esperados = [
+  ...ESTADOS.flatMap((estado) => LARGURAS.map(({ largura }) => `${estado}-${largura}.png`)),
+  'foco-1440.png',
+]
 const ausentes = esperados.filter((nome) => !existsSync(path.join(PASTA, nome)))
 console.log(
   `\n${gerados.length} arquivos gravados; ${esperados.length - ausentes.length} de ${esperados.length} capturas por estado presentes.`,

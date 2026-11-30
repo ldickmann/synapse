@@ -4,7 +4,7 @@ import { linkWhatsApp } from '@/lib/contato'
 import { BOTAO_WHATSAPP } from '@/lib/texto'
 import { useAtivo } from './ativo'
 
-/** Botão de contato: ao passar, os pixels da borda "disparam" e um robô espia pelo canto. */
+/** Botão de contato: ao ficar ativo (mouse ou foco), os bits do canto aparecem e o botão afunda em degrau. */
 export function BotaoWhatsApp({ testid, className = '' }: { testid: string; className?: string }) {
   const { ativo, props } = useAtivo()
   return (

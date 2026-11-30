@@ -93,8 +93,8 @@ test.describe('G7 movimento reduzido', () => {
     await page.goto('/')
     await expect(page.locator('[data-motion="reduzido"]').first()).toBeAttached()
     await esperarEntrada(page)
-    // Os robôs continuam se mexendo com movimento reduzido (exceção do X4): ficam fora da comparação.
-    const mask = [page.locator('.sinapse-robo'), page.locator('.sinapse-operador-faisca')]
+    // O mascote continua se mexendo com movimento reduzido (exceção do X4): fica fora da comparação.
+    const mask = [page.locator('.sinapse-mascote')]
     const antes = await page.screenshot({ mask })
     await page.waitForTimeout(3000)
     const depois = await page.screenshot({ mask })
@@ -291,12 +291,22 @@ test('G19: html[lang="pt-BR"]', async ({ page }) => {
 })
 
 test.describe('G27 cabeçalhos e 404 da exportação', () => {
-  test('G27: script de /_next/static com cache imutável e rota inexistente com 404', async ({ request }) => {
+  test('G27: cabeçalhos de segurança em /, cache imutável em /_next/static e 404 em rota inexistente', async ({
+    request,
+  }) => {
     const pagina = await request.get('/')
     expect(pagina.status(), 'status de /').toBe(200)
+    const cabecalhosPagina = pagina.headers()
+    expect(cabecalhosPagina['x-content-type-options'], 'X-Content-Type-Options em /').toBe('nosniff')
+    expect(cabecalhosPagina['referrer-policy'], 'Referrer-Policy em /').toBe('strict-origin-when-cross-origin')
+    expect(cabecalhosPagina['x-frame-options'], 'X-Frame-Options em /').toBe('DENY')
+    expect(cabecalhosPagina['permissions-policy'], 'Permissions-Policy em /').toBe(
+      'camera=(), microphone=(), geolocation=()',
+    )
     const script = (await pagina.text()).match(/<script\b[^>]*\ssrc="(\/_next\/static\/[^"]+\.js)"/i)?.[1]
     expect(script, 'script de /_next/static no HTML de /').toBeDefined()
-    const estatico = await request.get(script!)
+    if (!script) return
+    const estatico = await request.get(script)
     expect(estatico.status(), `status de ${script}`).toBe(200)
     // Vem do public/_headers; sem ele, o Pages manda o padrão, max-age=0.
     expect(estatico.headers()['cache-control'], `Cache-Control de ${script}`).toBe(
@@ -355,7 +365,7 @@ test.describe('G28 favicon, ícones e manifesto', () => {
   })
 })
 
-// Checagens da página (docs/especificacao.md §5): X1 a X4.
+// Checagens da página (docs/especificacao.md §5): X1 a X5 e X7 (X6 em tests/rede.spec.ts).
 
 for (const [tela, opcoes] of [
   ['375×667', CELULAR_375],
@@ -460,6 +470,11 @@ test.describe('X4 movimento reduzido: página estática e completa (1440)', () =
     await page.goto('/')
     await expect(page.locator('[data-motion="reduzido"]').first()).toBeAttached()
     await esperarEntrada(page)
+    // Exceção do X4: o reset de movimento reduzido em app/globals.css não pode zerar a duração das poses.
+    const duracaoPose = await page
+      .locator('.sinapse-cabecalho .sinapse-mascote-copa')
+      .evaluate((el) => Number.parseFloat(getComputedStyle(el).animationDuration))
+    expect(duracaoPose, 'duração da pose do mascote no cabeçalho com movimento reduzido (s)').toBeGreaterThanOrEqual(1)
     // Visíveis antes de rolar: nada espera a rolagem para aparecer.
     const visiveis = await page.evaluate(() =>
       Array.from(document.querySelectorAll('section')).map((secao) => {
@@ -501,6 +516,229 @@ test.describe('X4 movimento reduzido: página estática e completa (1440)', () =
       } finally {
         await contexto.close()
       }
+    }
+  })
+})
+
+test.describe('X5 rede vertical responde a hover, foco e chaves (1440)', () => {
+  test.use(DESKTOP)
+  test('X5: hover, foco por Tab e clique atualizam data-lendo em ≤ 500 ms e data-vencedora em ≤ 5 s (≤ 500 ms em movimento reduzido)', async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    // Termina o hover em manutencao para que o foco por Tab começando em site teste uma troca real.
+    const servicosHover = ['sistema', 'site', 'manutencao'] as const
+    const servicosTab = ['site', 'sistema', 'manutencao'] as const
+
+    await page.goto('/')
+    await esperarEntrada(page)
+    const grade = page.locator('.sinapse-servicos-grade')
+    await grade.scrollIntoViewIfNeeded()
+
+    // Hover em cada cartão de serviço.
+    for (const id of servicosHover) {
+      const cartao = page.locator(`.sinapse-servico[data-servico="${id}"]`)
+      await cartao.scrollIntoViewIfNeeded()
+      await cartao.hover()
+      await expect(grade, `hover em ${id} marca data-lendo`).toHaveAttribute('data-lendo', id, { timeout: 500 })
+      await expect(grade, `hover em ${id} elege data-vencedora`).toHaveAttribute('data-vencedora', id, {
+        timeout: 5000,
+      })
+      await expect(cartao, `cartão ${id} marcado como vencedor`).toHaveAttribute('data-vencedora', 'true')
+      await page.mouse.move(0, 0)
+    }
+
+    // Foco por teclado (Tab) chegando nos 3 cartões em sequência.
+    const acaoRuido = page.locator('.sinapse-rede-acao')
+    await acaoRuido.focus()
+    for (const id of servicosTab) {
+      const cartao = page.locator(`.sinapse-servico[data-servico="${id}"]`)
+      let focado = false
+      for (let t = 0; t < 12 && !focado; t++) {
+        await page.keyboard.press('Tab')
+        focado = await cartao.evaluate((el) => el === document.activeElement)
+      }
+      expect(focado, `Tab alcança o cartão ${id}`).toBe(true)
+      await expect(grade, `foco em ${id} marca data-lendo`).toHaveAttribute('data-lendo', id, { timeout: 500 })
+      await expect(grade, `foco em ${id} elege data-vencedora`).toHaveAttribute('data-vencedora', id, {
+        timeout: 5000,
+      })
+    }
+
+    // Clique numa chave tátil da barra da rede, conferindo aria-pressed exclusivo.
+    const chaveSite = page.locator('.sinapse-rede-chave[data-servico="site"]')
+    const chaveSistema = page.locator('.sinapse-rede-chave[data-servico="sistema"]')
+    await chaveSite.click()
+    await expect(grade, 'chave site elege data-vencedora').toHaveAttribute('data-vencedora', 'site', {
+      timeout: 5000,
+    })
+    await expect(chaveSite, 'chave site com aria-pressed="true"').toHaveAttribute('aria-pressed', 'true')
+    await expect(chaveSistema, 'chave sistema com aria-pressed="false"').toHaveAttribute('aria-pressed', 'false')
+
+    // Botão Ruído e clique num pixel do sensor mantêm a rede funcional e com vencedora válida.
+    await acaoRuido.click()
+    await expect(grade, 'botão Ruído mantém data-vencedora válida').toHaveAttribute(
+      'data-vencedora',
+      /^(site|sistema|manutencao)$/,
+      { timeout: 5000 },
+    )
+    const canvas = page.locator('.sinapse-rede')
+    const caixa = await canvas.boundingBox()
+    expect(caixa, 'dimensões do canvas da rede').not.toBeNull()
+    if (caixa) {
+      await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + 82)
+      await expect(grade, 'clique no sensor mantém data-vencedora válida').toHaveAttribute(
+        'data-vencedora',
+        /^(site|sistema|manutencao)$/,
+        { timeout: 5000 },
+      )
+    }
+
+    // Movimento reduzido: vencedora assenta em até 500 ms sem esperar onda nem caminhada, e data-lendo volta a nenhum.
+    const contextoReduzido = await browser.newContext({ ...DESKTOP, baseURL, reducedMotion: 'reduce' })
+    try {
+      const pageRed = await contextoReduzido.newPage()
+      await pageRed.goto('/')
+      await esperarEntrada(pageRed)
+      const gradeRed = pageRed.locator('.sinapse-servicos-grade')
+      for (const id of servicosHover) {
+        const cartao = pageRed.locator(`.sinapse-servico[data-servico="${id}"]`)
+        await cartao.scrollIntoViewIfNeeded()
+        await cartao.hover()
+        await expect(gradeRed, `movimento reduzido: ${id} vence em ≤ 500 ms`).toHaveAttribute('data-vencedora', id, {
+          timeout: 500,
+        })
+        await pageRed.mouse.move(0, 0)
+        await expect(gradeRed, `movimento reduzido: data-lendo volta a nenhum após ${id}`).toHaveAttribute(
+          'data-lendo',
+          'nenhum',
+          { timeout: 500 },
+        )
+      }
+    } finally {
+      await contextoReduzido.close()
+    }
+  })
+})
+
+test.describe('X7 telefone em linha única e placa interativa de Quem faz', () => {
+  test('X7: .sinapse-numero-digitos fica em 1 linha dentro de .sinapse-sobre-dados em 375, 390, 768, 1024, 1280 e 1440', async ({
+    browser,
+    baseURL,
+  }) => {
+    const perfis: { largura: number; opcoes: BrowserContextOptions }[] = [
+      { largura: 375, opcoes: CELULAR_375 },
+      { largura: 390, opcoes: CELULAR },
+      { largura: 768, opcoes: { viewport: { width: 768, height: 900 } } },
+      { largura: 1024, opcoes: { viewport: { width: 1024, height: 900 } } },
+      { largura: 1280, opcoes: { viewport: { width: 1280, height: 900 } } },
+      { largura: 1440, opcoes: DESKTOP },
+    ]
+    for (const { largura, opcoes } of perfis) {
+      const contexto = await browser.newContext({ ...opcoes, baseURL })
+      try {
+        const page = await contexto.newPage()
+        await page.goto('/')
+        await esperarEntrada(page)
+        await page.evaluate(() => document.fonts.ready)
+        await page.locator('#quem').scrollIntoViewIfNeeded()
+
+        const medicao = await page.evaluate(() => {
+          const digitos = document.querySelector('.sinapse-numero-digitos')
+          const placa = document.querySelector('.sinapse-sobre-dados')
+          if (!digitos || !placa) return null
+          const range = document.createRange()
+          range.selectNodeContents(digitos)
+          const retangulos = Array.from(range.getClientRects()).filter((r) => r.width > 0 && r.height > 0)
+          const topos = new Set(retangulos.map((r) => Math.round(r.top)))
+          const caixaTexto = range.getBoundingClientRect()
+          const caixaPlaca = placa.getBoundingClientRect()
+          const estiloPlaca = getComputedStyle(placa)
+          const bordaEsq = Number.parseFloat(estiloPlaca.borderLeftWidth)
+          const bordaDir = Number.parseFloat(estiloPlaca.borderRightWidth)
+          return {
+            linhas: topos.size,
+            textoEsq: caixaTexto.left,
+            textoDir: caixaTexto.right,
+            placaInternaEsq: caixaPlaca.left + bordaEsq,
+            placaInternaDir: caixaPlaca.right - bordaDir,
+          }
+        })
+
+        expect(medicao, `medição de .sinapse-numero-digitos em ${largura} px`).not.toBeNull()
+        if (!medicao) continue
+        expect(medicao.linhas, `número de linhas do telefone em ${largura} px`).toBe(1)
+        expect(medicao.textoEsq, `borda esquerda do telefone em ${largura} px`).toBeGreaterThanOrEqual(
+          medicao.placaInternaEsq - 0.5,
+        )
+        expect(medicao.textoDir, `borda direita do telefone em ${largura} px`).toBeLessThanOrEqual(
+          medicao.placaInternaDir + 0.5,
+        )
+
+        // Em 1440 px, valida nomes acessíveis, chip LCD de coordenadas e chips da RAM.
+        if (largura === 1440) {
+          const lcd = page.locator('.sinapse-coordenadas')
+          const numero = page.locator('.sinapse-numero')
+          await expect(lcd).toHaveAccessibleName(/26,9189° S.*49,0658° O/)
+          await expect(numero).toHaveAccessibleName(/WhatsApp/i)
+          await expect(lcd).toHaveAttribute('aria-pressed', 'false')
+          await expect(lcd).toContainText('26,9189° S')
+          await expect(lcd).toContainText('49,0658° O')
+          await lcd.click()
+          await expect(lcd).toHaveAttribute('aria-pressed', 'true')
+          await expect(lcd).toContainText('-26.9189')
+          await expect(lcd).toContainText('-49.0658')
+          await lcd.click()
+          await expect(lcd).toHaveAttribute('aria-pressed', 'false')
+          await expect(lcd).toContainText('26,9189° S')
+          await expect(lcd).toContainText('49,0658° O')
+        }
+      } finally {
+        await contexto.close()
+      }
+    }
+
+    // Valida clique num chip da RAM de forma independente (sem clique prévio no LCD) e em movimento reduzido.
+    const contextoRam = await browser.newContext({ ...DESKTOP, baseURL })
+    try {
+      const pageRam = await contextoRam.newPage()
+      await pageRam.goto('/')
+      await esperarEntrada(pageRam)
+      await pageRam.locator('#quem').scrollIntoViewIfNeeded()
+
+      const chip3 = pageRam.locator('.sinapse-ram-chip[data-chip="2"]')
+      const endereco = pageRam.locator('.sinapse-ram-endereco')
+      const legenda = pageRam.locator('.sinapse-ram-legenda')
+      await chip3.click()
+      await expect(chip3).toHaveAttribute('data-selecionado', 'true')
+      await expect(chip3).toHaveAttribute('aria-pressed', 'true')
+      await expect(endereco).toHaveAttribute('data-endereco', /^0x402[0-9A-F]$/)
+      await expect(endereco).toHaveAttribute('data-modo', 'escrita')
+      await expect(legenda).toHaveAttribute('data-ascii', 'chip 3 [LK]')
+
+      await chip3.click()
+      await expect(endereco).toHaveAttribute('data-modo', 'leitura')
+    } finally {
+      await contextoRam.close()
+    }
+
+    const contextoReduzido = await browser.newContext({ ...DESKTOP, baseURL, reducedMotion: 'reduce' })
+    try {
+      const pageRed = await contextoReduzido.newPage()
+      await pageRed.goto('/')
+      await esperarEntrada(pageRed)
+      await pageRed.locator('#quem').scrollIntoViewIfNeeded()
+
+      const chip3 = pageRed.locator('.sinapse-ram-chip[data-chip="2"]')
+      const endereco = pageRed.locator('.sinapse-ram-endereco')
+      await chip3.click()
+      await expect(chip3).toHaveAttribute('aria-pressed', 'true')
+      await expect(endereco).toHaveAttribute('data-endereco', '0x4020')
+      await expect(endereco).toHaveAttribute('data-modo', 'escrita')
+      await expect(pageRed.locator('.sinapse-ram-chip i[data-aceso]')).toHaveCount(0)
+    } finally {
+      await contextoReduzido.close()
     }
   })
 })

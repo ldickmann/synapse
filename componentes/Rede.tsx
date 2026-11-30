@@ -1,370 +1,537 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
-import { SERVICOS, type Servico } from '@/lib/oferta'
+import { useEffect, useRef, type PointerEvent } from 'react'
+import type { Servico } from '@/lib/oferta'
+import { desenharBaseRede, desenharQuadroRede, prepararCachePassada, type CachePassada } from './rede/desenho'
+import { calcularGeometria, calcularPistaOperador, hitTestRede, type GeometriaRede } from './rede/geometria'
+import {
+  entradas,
+  GRADE,
+  ICONES,
+  passada,
+  passadaGrade,
+  SERVICOS_ORDEM,
+  type PixelCoord,
+  type ResultadoPassada,
+} from './rede/modelo'
+import { lerPaletaRede, type PaletaRede } from './rede/paleta'
 
-// Rede neural densa em canvas, como nas simulações de redes dentro de um modelo de linguagem:
-// uma grade de entrada em pixels (o glifo que a rede está "lendo"), 16 entradas, duas camadas
-// ocultas de 28 neurônios, três saídas (os serviços), 1 316 ligações. A cada 2,6 s uma onda de
-// ativação atravessa a rede da esquerda para a direita: as ligações no caminho acendem em laranja
-// e dourado, os neurônios brilham, os valores das saídas se mexem e a vencedora ganha a caixa.
-// Passar sobre um serviço força a saída dele a vencer. As cores vêm dos tokens (G26).
+// Camada React do canvas da rede vertical: concentra apenas ciclo de vida, observers, relógio da
+// onda e despacho de cliques; paleta, geometria, modelo e desenho vivem em `componentes/rede/*`.
 
-/** Evento que o robô operador dispara no canvas ao bater na rede. */
-export const EVENTO_LIGAR = 'sinapse-ligar'
+const VARREDURA_MS = 408
+const ONDA_MS = 960
+const LIGADA_MS = 8500
+const INTERVALO_CICLO_MS = 650
+const LIMIAR_ARRASTO_PX = 8
+const BREAKPOINT_CARTOES_PX = 900
 
-const ENTRADAS = 16
-const OCULTOS = 28
-const PERIODO_MS = 2600
-const DURACAO_ONDA_MS = 1500
-/** Depois da batida do robô a rede trabalha por este tempo e depois para no último estado. */
-const LIGADA_MS = 9000
-const GRADE = 12
+/** Ação enviada por `Servicos` ao canvas da rede (seleção de serviço ou injeção de ruído). */
+export type AcaoRede =
+  | { readonly id: number; readonly tipo: 'servico'; readonly servico: Servico }
+  | { readonly id: number; readonly tipo: 'ruido' }
 
-type Camada = { x: number; n: number }
-
-/** Glifos de 12×12 que a entrada "lê": d, L, K e o robô. */
-const GLIFOS: readonly string[][] = [
-  [
-    '........####',
-    '........####',
-    '........####',
-    '...#########',
-    '..####..####',
-    '.####...####',
-    '.###....####',
-    '.###....####',
-    '.####...####',
-    '..####..####',
-    '...#########',
-    '............',
-  ],
-  [
-    '.###........',
-    '.###........',
-    '.###........',
-    '.###........',
-    '.###........',
-    '.###........',
-    '.###........',
-    '.###........',
-    '.###........',
-    '.###########',
-    '.###########',
-    '............',
-  ],
-  [
-    '.###.....###',
-    '.###....###.',
-    '.###...###..',
-    '.###..###...',
-    '.###.###....',
-    '.#######....',
-    '.###.###....',
-    '.###..###...',
-    '.###...###..',
-    '.###....###.',
-    '.###.....###',
-    '............',
-  ],
-  [
-    '.....##.....',
-    '.....#......',
-    '..########..',
-    '..########..',
-    '..#.####.#..',
-    '..########..',
-    '..#....#.#..',
-    '..########..',
-    '.....##.....',
-    '...######...',
-    '.#.######.#.',
-    '...##..##...',
-  ],
-]
-
-function hash(i: number, j: number, s = 0): number {
-  let h = (i * 73856093) ^ (j * 19349663) ^ (s * 83492791)
-  h = Math.imul(h ^ (h >>> 13), 1274126177)
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967295
+type MotorRede = {
+  executarAcao: (acao: AcaoRede) => void
+  clicar: (x: number, y: number) => void
+  mover: (x: number, y: number) => boolean
 }
 
-/** Token em hex com alfa (hex de 8 dígitos). */
-const comAlfa = (hex: string, a: number) =>
-  `${hex}${Math.round(Math.min(1, Math.max(0, a)) * 255)
-    .toString(16)
-    .padStart(2, '0')}`
+type MedidasDom = {
+  largura: number
+  altura: number
+  dpr: number
+  fonte: string
+  alinhado: boolean
+  saidasX: readonly [number, number, number] | null
+}
 
-export function Rede({ destaque, ativo }: { destaque: Servico | null; ativo: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  const destaqueRef = useRef<Servico | null>(null)
+function lerMedidasDom(canvas: HTMLCanvasElement, grade: HTMLDivElement | null): MedidasDom {
+  const caixa = canvas.getBoundingClientRect()
+  const largura = Math.max(240, Math.round(caixa.width))
+  const altura = Math.max(420, Math.round(caixa.height))
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const fonte = getComputedStyle(canvas).fontFamily
+  const alinhado = window.innerWidth >= BREAKPOINT_CARTOES_PX && grade !== null && caixa.width > 0
+
+  let saidasX: readonly [number, number, number] | null = null
+  if (alinhado && grade !== null) {
+    const centros: number[] = []
+    for (const id of SERVICOS_ORDEM) {
+      const el = grade.querySelector<HTMLElement>(`.sinapse-servico[data-servico="${id}"]`)
+      if (el === null) break
+      const r = el.getBoundingClientRect()
+      centros.push(Math.max(48, Math.min(largura - 48, r.left + r.width / 2 - caixa.left)))
+    }
+    const c0 = centros[0]
+    const c1 = centros[1]
+    const c2 = centros[2]
+    if (c0 !== undefined && c1 !== undefined && c2 !== undefined) saidasX = [c0, c1, c2]
+  }
+
+  return { largura, altura, dpr, fonte, alinhado: saidasX !== null, saidasX }
+}
+
+function chaveMedidas(m: MedidasDom): string {
+  const sx = m.saidasX ? m.saidasX.map((v) => Math.round(v)).join(',') : ''
+  return `${m.largura}x${m.altura}@${m.dpr}|${m.fonte}|${m.alinhado ? '1' : '0'}|${sx}`
+}
+
+function valoresIniciais(res: ResultadoPassada): [number, number, number] {
+  return [res.saidas[0] ?? 0, res.saidas[1] ?? 0, res.saidas[2] ?? 0]
+}
+
+/**
+ * Canvas 2D interativo da rede neural vertical de Serviços (`aria-hidden="true"` para preservar X3).
+ * Roda um ciclo finito de 3 ícones quando entra na tela (`IntersectionObserver`), responde a chaves,
+ * cartões, cliques nos pixels do sensor 12×12 e neurônios, e publica a pista do Dendê operador via
+ * `--leitor-inicio`, `--leitor-x` e `--leitor-y` em `palcoRef`. Com `ativo === false` (movimento
+ * reduzido, X4/G7), assenta os resultados imediatamente sem onda nem timers de redesenho tardio.
+ */
+export function Rede({
+  ativo,
+  acao,
+  palcoRef,
+  gradeRef,
+  aoPedirOperador,
+  aoLendo,
+  aoVencer,
+  aoLigadaMudar,
+}: {
+  ativo: boolean
+  acao: AcaoRede | null
+  palcoRef: React.RefObject<HTMLDivElement | null>
+  gradeRef: React.RefObject<HTMLDivElement | null>
+  aoPedirOperador: (rapido: boolean, aoEncostar: () => void) => void
+  aoLendo: (servico: Servico | null) => void
+  aoVencer: (servico: Servico) => void
+  aoLigadaMudar: (ligada: boolean) => void
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const toqueInicioRef = useRef<{ id: number; x: number; y: number } | null>(null)
+  const motorRef = useRef<MotorRede | null>(null)
+  const callbacksRef = useRef({ aoPedirOperador, aoLendo, aoVencer, aoLigadaMudar })
 
   useEffect(() => {
-    const canvas = ref.current
-    if (!canvas) return
+    callbacksRef.current = { aoPedirOperador, aoLendo, aoVencer, aoLigadaMudar }
+  }, [aoPedirOperador, aoLendo, aoVencer, aoLigadaMudar])
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (canvas === null) return
     const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    const estilo = getComputedStyle(document.documentElement)
-    const cor = (nome: string) => estilo.getPropertyValue(`--color-sinapse-${nome}`).trim()
-    const cores = {
-      baixo: cor('fundo-baixo'),
-      linha: cor('linha'),
-      ceu: cor('ceu'),
-      azul: cor('azul'),
-      poeira: cor('poeira'),
-      acento: cor('acento'),
-      dourado: cor('dourado'),
-      pessego: cor('pessego'),
-      rosa: cor('rosa'),
-      texto: cor('texto'),
-      suave: cor('texto-suave'),
-      estrela: cor('estrela'),
-    }
-    const fonte = getComputedStyle(canvas).fontFamily
-    const SAIDAS = SERVICOS.length
-    const CAMADAS: Camada[] = [
-      { x: 0.26, n: ENTRADAS },
-      { x: 0.47, n: OCULTOS },
-      { x: 0.66, n: OCULTOS },
-      { x: 0.84, n: SAIDAS },
-    ]
-    const coresSaida = [cores.azul, cores.dourado, cores.pessego]
+    if (ctx === null) return
 
-    let largura = 0
-    let altura = 0
+    let montado = true
+    let pronto = false
+    let paleta: PaletaRede | null = null
+    let fonte = 'sans-serif'
     let dpr = 1
+    let geo: GeometriaRede | null = null
     let base: HTMLCanvasElement | null = null
+    let ultimaChaveMedida = ''
     let quadro = 0
-    let visivel = true
-    let inicioOnda = performance.now()
+    let resizeRaf = 0
+    let visivel = false
+    let cicloCancelado = false
+    let proximoIndiceCiclo = 0
+    let cicloEmAndamento = false
+    let timerCiclo = 0
+    let timerEspera = 0
+    let geracaoLeitura = 0
+    let semente = 1
+    let resizeObserver: ResizeObserver | null = null
+    let intersectionObserver: IntersectionObserver | null = null
+
+    let servicoAtual: Servico = 'site'
+    let resultado: ResultadoPassada = passada('site', 0, 0)
+    let cache: CachePassada = prepararCachePassada(resultado)
+    let emFila: Servico | null = null
     let ligadaAte = 0
-    let glifo = 0
-    let vencedora = 0
-    let valores = [0.2, 0.2, 0.2]
-    let alvos = [0.9, 0.2, 0.3]
+    let faseVarredura = 1
+    let faseOnda = 1
+    let inicioLeitura = 0
+    let ultimoFrameT = 0
+    let pulsoConector = -Infinity
+    let valoresExibidos: [number, number, number] = valoresIniciais(resultado)
+    let neuronioFoco: { readonly k: 0 | 1 | 2; readonly i: number } | null = null
+    let ultimoVencedorPublicado: Servico | null = null
 
-    const posicoes = (): { x: number; y: number }[][] =>
-      CAMADAS.map((cam) =>
-        Array.from({ length: cam.n }, (_, i) => ({
-          x: cam.x * largura,
-          y:
-            cam.n === SAIDAS
-              ? altura * (0.28 + (i / (SAIDAS - 1)) * 0.44)
-              : altura * (0.08 + ((i + 0.5) / cam.n) * 0.84),
-        })),
-      )
-
-    function sortearAlvos() {
-      const forcada = destaqueRef.current
-      vencedora = forcada ? SERVICOS.findIndex((s) => s.id === forcada) : Math.floor(Math.random() * SAIDAS)
-      alvos = alvos.map((_, i) => (i === vencedora ? 0.86 + Math.random() * 0.13 : 0.04 + Math.random() * 0.4))
-      glifo = (glifo + 1) % GLIFOS.length
+    const pararAnimacao = () => {
+      if (quadro !== 0) {
+        cancelAnimationFrame(quadro)
+        quadro = 0
+      }
     }
 
-    function medir() {
-      const caixa = canvas!.getBoundingClientRect()
-      largura = Math.max(1, Math.round(caixa.width))
-      altura = Math.max(1, Math.round(caixa.height))
-      dpr = Math.min(window.devicePixelRatio || 1, 2)
-      canvas!.width = Math.round(largura * dpr)
-      canvas!.height = Math.round(altura * dpr)
-      base = document.createElement('canvas')
-      base.width = canvas!.width
-      base.height = canvas!.height
-      const b = base.getContext('2d')
-      if (!b) return
-      b.scale(dpr, dpr)
-      const p = posicoes()
-      // Todas as ligações, finas, com o peso decidindo a opacidade.
-      b.lineWidth = 0.6
-      for (let k = 0; k < CAMADAS.length - 1; k++) {
-        for (let i = 0; i < p[k].length; i++) {
-          for (let j = 0; j < p[k + 1].length; j++) {
-            const peso = hash(i, j, k)
-            b.strokeStyle = comAlfa(peso > 0.5 ? cores.ceu : cores.linha, 0.1 + peso * 0.3)
-            b.beginPath()
-            b.moveTo(p[k][i].x, p[k][i].y)
-            b.lineTo(p[k + 1][j].x, p[k + 1][j].y)
-            b.stroke()
-          }
+    const desenhar = (agora: number) => {
+      if (!montado || geo === null || base === null || paleta === null) return
+      const linhasLidas = Math.min(GRADE, Math.ceil(faseVarredura * GRADE))
+      const xParcial = faseVarredura < 1 ? entradas(resultado.grade, linhasLidas) : resultado.x
+      desenharQuadroRede(ctx, base, dpr, {
+        geo,
+        paleta,
+        fonte,
+        agora,
+        ligada: agora < ligadaAte,
+        pulsoConector,
+        faseVarredura,
+        faseOnda,
+        resultado,
+        cache,
+        xParcial,
+        valoresExibidos,
+        emFila,
+        neuronioFoco,
+      })
+    }
+
+    const atualizarResultado = (novo: ResultadoPassada) => {
+      resultado = novo
+      cache = prepararCachePassada(novo)
+    }
+
+    const publicarVencedora = (v: Servico) => {
+      if (ultimoVencedorPublicado !== v) {
+        ultimoVencedorPublicado = v
+        callbacksRef.current.aoVencer(v)
+      }
+    }
+
+    const agendarEspera = () => {
+      window.clearTimeout(timerEspera)
+      const restante = Math.max(0, ligadaAte - performance.now())
+      if (restante <= 0) return
+      timerEspera = window.setTimeout(() => {
+        if (!montado) return
+        callbacksRef.current.aoLigadaMudar(false)
+        if (quadro === 0) desenhar(performance.now())
+      }, restante + 40)
+    }
+
+    const iniciarPassadaAnimada = (res: ResultadoPassada, aoTerminar?: () => void) => {
+      const token = ++geracaoLeitura
+      atualizarResultado(res)
+      emFila = null
+      const agora = performance.now()
+
+      if (!ativo) {
+        // Movimento reduzido: assenta no mesmo quadro sem agendar timers de redesenho tardio (G7/X4).
+        faseVarredura = 1
+        faseOnda = 1
+        valoresExibidos = valoresIniciais(res)
+        desenhar(agora)
+        publicarVencedora(res.vencedora)
+        callbacksRef.current.aoLendo(null)
+        aoTerminar?.()
+        return
+      }
+
+      ligadaAte = agora + LIGADA_MS
+      callbacksRef.current.aoLigadaMudar(true)
+      agendarEspera()
+      inicioLeitura = agora
+      ultimoFrameT = agora
+      faseVarredura = 0
+      faseOnda = 0
+      pararAnimacao()
+
+      const tique = (t: number) => {
+        if (!montado || token !== geracaoLeitura) return
+        const dt = Math.max(0, t - inicioLeitura)
+        const passoDt = Math.max(0, t - ultimoFrameT)
+        ultimoFrameT = t
+        faseVarredura = Math.min(1, dt / VARREDURA_MS)
+        faseOnda = dt <= VARREDURA_MS ? 0 : Math.min(1, (dt - VARREDURA_MS) / ONDA_MS)
+
+        const chegou = faseOnda * 3.35 >= 2.85 || faseOnda >= 1
+        const fator = 1 - Math.exp(-passoDt / 75)
+        for (let i = 0; i < 3; i++) {
+          const alvo = chegou ? (resultado.saidas[i] ?? 0) : 0.12 + 0.55 * Math.abs(Math.sin(t * 0.012 + i * 2.1))
+          const atual = valoresExibidos[i] ?? 0
+          valoresExibidos[i] = faseOnda >= 1 ? (resultado.saidas[i] ?? 0) : atual + (alvo - atual) * fator
         }
+
+        desenhar(t)
+        if (faseOnda < 1) {
+          quadro = requestAnimationFrame(tique)
+        } else {
+          quadro = 0
+          valoresExibidos = valoresIniciais(resultado)
+          desenhar(t)
+          publicarVencedora(resultado.vencedora)
+          callbacksRef.current.aoLendo(null)
+          aoTerminar?.()
+        }
+      }
+      quadro = requestAnimationFrame(tique)
+    }
+
+    const dispararServico = (servico: Servico, origem: 'usuario' | 'ciclo', aoTerminar?: () => void) => {
+      const token = ++geracaoLeitura
+      if (origem === 'usuario') {
+        cicloCancelado = true
+        cicloEmAndamento = false
+        window.clearTimeout(timerCiclo)
+      }
+      servicoAtual = servico
+      neuronioFoco = null
+      const proximo = passada(servico, semente++)
+      callbacksRef.current.aoLendo(servico)
+
+      if (!ativo) {
+        atualizarResultado(proximo)
+        emFila = null
+        faseVarredura = 1
+        faseOnda = 1
+        valoresExibidos = valoresIniciais(proximo)
+        desenhar(performance.now())
+        publicarVencedora(proximo.vencedora)
+        callbacksRef.current.aoLendo(null)
+        if (origem === 'usuario') {
+          callbacksRef.current.aoPedirOperador(true, () => {})
+        }
+        return
+      }
+
+      atualizarResultado(proximo)
+      emFila = servico
+      faseVarredura = 0
+      faseOnda = 0
+      const agora = performance.now()
+      desenhar(agora)
+
+      if (agora < ligadaAte) {
+        iniciarPassadaAnimada(proximo, aoTerminar)
+        return
+      }
+
+      callbacksRef.current.aoPedirOperador(origem === 'usuario', () => {
+        if (!montado || token !== geracaoLeitura) return
+        pulsoConector = performance.now()
+        iniciarPassadaAnimada(proximo, aoTerminar)
+      })
+    }
+
+    const avancarCicloAutomatico = () => {
+      if (!montado || !ativo || cicloCancelado || cicloEmAndamento || document.hidden || !visivel) return
+      const proximoServico = SERVICOS_ORDEM[proximoIndiceCiclo]
+      if (proximoServico === undefined) return
+      cicloEmAndamento = true
+      dispararServico(proximoServico, 'ciclo', () => {
+        if (!montado) return
+        cicloEmAndamento = false
+        proximoIndiceCiclo++
+        if (cicloCancelado || proximoIndiceCiclo >= SERVICOS_ORDEM.length) return
+        timerCiclo = window.setTimeout(() => {
+          if (montado) avancarCicloAutomatico()
+        }, INTERVALO_CICLO_MS)
+      })
+    }
+
+    const medir = () => {
+      if (!montado || paleta === null) return
+      // Lê todas as geometrias DOM antes de escrever no canvas ou em custom properties (sem layout thrashing).
+      const medidas = lerMedidasDom(canvas, gradeRef.current)
+      const chave = chaveMedidas(medidas)
+      if (chave === ultimaChaveMedida && base !== null) return
+      ultimaChaveMedida = chave
+
+      dpr = medidas.dpr
+      fonte = medidas.fonte
+      canvas.width = Math.round(medidas.largura * dpr)
+      canvas.height = Math.round(medidas.altura * dpr)
+      geo = calcularGeometria(medidas.largura, medidas.altura, medidas.saidasX, medidas.alinhado)
+
+      const palco = palcoRef.current
+      if (palco !== null) {
+        const { inicioX, destinoX, destinoY } = calcularPistaOperador(geo)
+        palco.style.setProperty('--leitor-inicio', `${inicioX}px`)
+        palco.style.setProperty('--leitor-x', `${destinoX}px`)
+        palco.style.setProperty('--leitor-y', `${destinoY}px`)
+      }
+
+      const offscreen = document.createElement('canvas')
+      offscreen.width = canvas.width
+      offscreen.height = canvas.height
+      const bCtx = offscreen.getContext('2d')
+      if (bCtx !== null) {
+        bCtx.scale(dpr, dpr)
+        desenharBaseRede(bCtx, geo, paleta, fonte)
+        base = offscreen
       }
       desenhar(performance.now())
     }
 
-    function desenhar(agora: number) {
-      if (!base) return
-      ctx!.setTransform(1, 0, 0, 1, 0, 0)
-      ctx!.clearRect(0, 0, canvas!.width, canvas!.height)
-      ctx!.drawImage(base, 0, 0)
-      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0)
-      const p = posicoes()
-      const fase = Math.min(1, (agora - inicioOnda) / DURACAO_ONDA_MS)
-      // A frente da onda em x, da primeira camada até depois da última.
-      const frente = CAMADAS[0].x + fase * (CAMADAS[CAMADAS.length - 1].x - CAMADAS[0].x + 0.08)
-      const nomeFonte = `${fonte}`
-
-      // Grade de entrada: o glifo lido, em pixels; os pixels acesos piscam quando a onda começa.
-      const g = GLIFOS[glifo]
-      const lado = Math.min(largura * 0.14, altura * 0.6) / GRADE
-      const gx = largura * 0.05
-      const gy = altura / 2 - (lado * GRADE) / 2
-      for (let l = 0; l < GRADE; l++) {
-        for (let c = 0; c < GRADE; c++) {
-          const aceso = g[l][c] === '#'
-          ctx!.fillStyle = aceso ? (fase < 0.2 ? cores.dourado : cores.azul) : comAlfa(cores.linha, 0.35)
-          ctx!.fillRect(gx + c * lado, gy + l * lado, lado - 1, lado - 1)
-        }
-      }
-      // Da grade para as entradas: as linhas dos pixels acesos.
-      ctx!.lineWidth = 0.6
-      ctx!.strokeStyle = comAlfa(cores.azul, 0.25)
-      for (let l = 0; l < GRADE; l++) {
-        const contagem = g[l].split('#').length - 1
-        if (contagem === 0) continue
-        const alvo = p[0][Math.floor((l / GRADE) * ENTRADAS)]
-        ctx!.beginPath()
-        ctx!.moveTo(gx + lado * GRADE, gy + l * lado + lado / 2)
-        ctx!.lineTo(alvo.x, alvo.y)
-        ctx!.stroke()
-      }
-
-      // Ligações no caminho da onda: acendem onde a frente passa, laranja virando dourado.
-      ctx!.lineWidth = 1.1
-      for (let k = 0; k < CAMADAS.length - 1; k++) {
-        const x0 = CAMADAS[k].x
-        const x1 = CAMADAS[k + 1].x
-        if (frente < x0) continue
-        const parcial = Math.min(1, (frente - x0) / (x1 - x0))
-        const esfriando = Math.max(0, 1 - (frente - x1) / 0.25)
-        if (esfriando <= 0) continue
-        for (let i = 0; i < p[k].length; i++) {
-          for (let j = 0; j < p[k + 1].length; j++) {
-            const peso = hash(i, j, k)
-            if (peso < 0.72) continue
-            const paraVencedora = k === CAMADAS.length - 2 ? j === vencedora : true
-            if (!paraVencedora && peso < 0.9) continue
-            const a = (peso - 0.72) * 2.2 * esfriando
-            ctx!.strokeStyle = comAlfa(
-              paraVencedora && k === CAMADAS.length - 2 ? cores.dourado : cores.acento,
-              Math.min(0.9, a),
-            )
-            const xi = p[k][i].x
-            const yi = p[k][i].y
-            const xj = xi + (p[k + 1][j].x - xi) * parcial
-            const yj = yi + (p[k + 1][j].y - yi) * parcial
-            ctx!.beginPath()
-            ctx!.moveTo(xi, yi)
-            ctx!.lineTo(xj, yj)
-            ctx!.stroke()
-          }
-        }
-      }
-
-      // Neurônios: quadrados; acesos quando a onda passa por eles.
-      for (let k = 0; k < CAMADAS.length; k++) {
-        const ehSaida = k === CAMADAS.length - 1
-        const tamanho = ehSaida ? 14 : k === 0 ? 7 : 6
-        const passou = frente >= CAMADAS[k].x
-        const brilho = passou ? Math.max(0, 1 - (frente - CAMADAS[k].x) / 0.3) : 0
-        for (let i = 0; i < p[k].length; i++) {
-          const ativoNo = hash(i, glifo, 40 + k) > 0.35
-          let tom = cores.poeira
-          if (ehSaida) tom = coresSaida[i]
-          else if (brilho > 0 && ativoNo) tom = cores.acento
-          ctx!.fillStyle = tom
-          if (brilho > 0 && (ativoNo || ehSaida)) {
-            ctx!.shadowColor = ehSaida ? coresSaida[i] : cores.acento
-            ctx!.shadowBlur = 14 * brilho
-          }
-          ctx!.fillRect(p[k][i].x - tamanho / 2, p[k][i].y - tamanho / 2, tamanho, tamanho)
-          ctx!.shadowBlur = 0
-        }
-      }
-
-      // Valores das saídas: aproximam-se do alvo quando a onda chega; a vencedora ganha a caixa.
-      const chegou = frente >= CAMADAS[CAMADAS.length - 1].x
-      valores = valores.map((v, i) => {
-        const alvo = chegou ? alvos[i] : v + (Math.random() - 0.5) * 0.08
-        return v + (Math.min(1, Math.max(0, alvo)) - v) * (chegou ? 0.12 : 0.3)
+    const agendarMedir = () => {
+      if (!montado || !pronto || resizeRaf !== 0) return
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0
+        if (montado) medir()
       })
-      ctx!.textBaseline = 'middle'
-      for (let i = 0; i < SAIDAS; i++) {
-        const { x, y } = p[CAMADAS.length - 1][i]
-        const nome = SERVICOS[i].nome.split(' ')[0]
-        const valor = valores[i].toFixed(3)
-        const ganhou = chegou && i === vencedora
-        ctx!.font = `700 ${Math.max(11, largura * 0.011)}px ${nomeFonte}`
-        const lw = ctx!.measureText(nome).width
-        if (ganhou) {
-          ctx!.fillStyle = cores.dourado
-          ctx!.fillRect(x + 16, y - 12, lw + 16, 24)
-          ctx!.fillStyle = cores.baixo
-        } else ctx!.fillStyle = cores.texto
-        ctx!.fillText(nome, x + 24, y)
-        ctx!.font = `500 ${Math.max(10, largura * 0.0095)}px ${nomeFonte}`
-        ctx!.fillStyle = ganhou ? cores.dourado : cores.suave
-        ctx!.fillText(valor, x + 24 + lw + 26, y)
-      }
-
-      // Rótulos das camadas.
-      ctx!.font = `500 ${Math.max(9, largura * 0.008)}px ${nomeFonte}`
-      ctx!.fillStyle = comAlfa(cores.azul, 0.8)
-      ctx!.textBaseline = 'top'
-      const rotulos = ['entrada 16', 'oculta 28', 'oculta 28', 'saída 3']
-      CAMADAS.forEach((cam, k) => ctx!.fillText(rotulos[k], cam.x * largura - 18, 6))
-      ctx!.fillText('leitura', gx, gy - 14)
     }
 
-    function tique(agora: number) {
-      if (agora - inicioOnda > PERIODO_MS) {
-        inicioOnda = agora
-        sortearAlvos()
-      }
-      desenhar(agora)
-      // Trabalha enquanto estiver ligada e na tela; depois para no último estado.
-      quadro = visivel && ativo && agora < ligadaAte ? requestAnimationFrame(tique) : 0
+    /** Adia medição DOM e pintura da base offscreen até a seção se aproximar da tela ou receber interação (TBT/G8). */
+    const garantirPronto = () => {
+      if (!montado || pronto) return
+      pronto = true
+      paleta = lerPaletaRede(document.documentElement)
+
+      resizeObserver = new ResizeObserver(agendarMedir)
+      resizeObserver.observe(canvas)
+      if (gradeRef.current !== null) resizeObserver.observe(gradeRef.current)
+
+      intersectionObserver = new IntersectionObserver(
+        (entradasObs) => {
+          visivel = entradasObs.some((e) => e.isIntersecting)
+          if (visivel) avancarCicloAutomatico()
+        },
+        { threshold: 0.2 },
+      )
+      intersectionObserver.observe(canvas)
+
+      void document.fonts?.ready.then(() => {
+        if (montado) agendarMedir()
+      })
+
+      medir()
     }
 
-    // A batida do robô: a rede liga, com uma onda nova na hora (a saída em destaque vence).
-    const ligar = () => {
-      const agora = performance.now()
-      inicioOnda = agora
-      ligadaAte = agora + LIGADA_MS
-      sortearAlvos()
-      if (!ativo) {
-        // Movimento reduzido: um único quadro com a onda já no fim e os valores assentados.
-        inicioOnda -= DURACAO_ONDA_MS
-        valores = [...alvos]
-        desenhar(agora)
-        return
-      }
-      if (visivel && quadro === 0) quadro = requestAnimationFrame(tique)
+    motorRef.current = {
+      executarAcao(a: AcaoRede) {
+        garantirPronto()
+        if (a.tipo === 'servico') {
+          dispararServico(a.servico, 'usuario')
+          return
+        }
+        cicloCancelado = true
+        cicloEmAndamento = false
+        window.clearTimeout(timerCiclo)
+        const novo = passada(servicoAtual, semente++, 2)
+        callbacksRef.current.aoLendo(servicoAtual)
+        iniciarPassadaAnimada(novo)
+      },
+      clicar(x: number, y: number) {
+        garantirPronto()
+        if (geo === null) return
+        const alvo = hitTestRede(geo, x, y)
+        if (alvo === null) {
+          if (neuronioFoco !== null) {
+            neuronioFoco = null
+            desenhar(performance.now())
+          }
+          return
+        }
+        if (alvo.tipo === 'saida') {
+          dispararServico(alvo.servico, 'usuario')
+          return
+        }
+        if (alvo.tipo === 'pixel') {
+          cicloCancelado = true
+          cicloEmAndamento = false
+          window.clearTimeout(timerCiclo)
+          const gradeEditada = resultado.grade.map((linha, l) => {
+            if (l !== alvo.lin) return linha
+            const chars = [...linha]
+            chars[alvo.col] = chars[alvo.col] === '#' ? '.' : '#'
+            return chars.join('')
+          })
+          const limpo = ICONES[servicoAtual]
+          const trocados: PixelCoord[] = []
+          for (let l = 0; l < GRADE; l++) {
+            const linhaAtual = gradeEditada[l] ?? ''
+            const linhaLimpa = limpo[l] ?? ''
+            for (let c = 0; c < GRADE; c++) {
+              if (linhaAtual[c] !== linhaLimpa[c]) trocados.push([l, c])
+            }
+          }
+          const recalculado = passadaGrade(gradeEditada, trocados)
+          servicoAtual = recalculado.vencedora
+          callbacksRef.current.aoLendo(recalculado.vencedora)
+          iniciarPassadaAnimada(recalculado)
+          return
+        }
+        neuronioFoco = neuronioFoco?.k === alvo.k && neuronioFoco?.i === alvo.i ? null : { k: alvo.k, i: alvo.i }
+        desenhar(performance.now())
+      },
+      mover(x: number, y: number) {
+        return geo !== null && hitTestRede(geo, x, y) !== null
+      },
     }
-    canvas.addEventListener(EVENTO_LIGAR, ligar)
-    const observador = new IntersectionObserver((entradas) => {
-      visivel = entradas.some((e) => e.isIntersecting)
-      if (visivel && quadro === 0 && ativo && performance.now() < ligadaAte) quadro = requestAnimationFrame(tique)
-    })
-    observador.observe(canvas)
-    const aoRedimensionar = () => medir()
-    window.addEventListener('resize', aoRedimensionar)
-    sortearAlvos()
-    // Antes da primeira batida: um quadro parado, com a onda assentada.
-    inicioOnda = performance.now() - DURACAO_ONDA_MS
-    valores = [...alvos]
-    medir()
+
+    const observadorProximidade = new IntersectionObserver(
+      (entradasObs) => {
+        if (entradasObs.some((e) => e.isIntersecting)) {
+          observadorProximidade.disconnect()
+          garantirPronto()
+        }
+      },
+      { rootMargin: '400px 0px' },
+    )
+    observadorProximidade.observe(canvas)
+
+    const aoMudarVisibilidade = () => {
+      if (!document.hidden && visivel) avancarCicloAutomatico()
+    }
+    document.addEventListener('visibilitychange', aoMudarVisibilidade)
+
+    publicarVencedora(resultado.vencedora)
+
     return () => {
-      observador.disconnect()
-      canvas.removeEventListener(EVENTO_LIGAR, ligar)
-      window.removeEventListener('resize', aoRedimensionar)
-      if (quadro) cancelAnimationFrame(quadro)
+      montado = false
+      geracaoLeitura++
+      cicloCancelado = true
+      cicloEmAndamento = false
+      pararAnimacao()
+      if (resizeRaf !== 0) cancelAnimationFrame(resizeRaf)
+      window.clearTimeout(timerCiclo)
+      window.clearTimeout(timerEspera)
+      document.removeEventListener('visibilitychange', aoMudarVisibilidade)
+      observadorProximidade.disconnect()
+      resizeObserver?.disconnect()
+      intersectionObserver?.disconnect()
+      motorRef.current = null
+      callbacksRef.current.aoLigadaMudar(false)
+      callbacksRef.current.aoLendo(null)
     }
-  }, [ativo])
+  }, [ativo, palcoRef, gradeRef])
 
   useEffect(() => {
-    destaqueRef.current = destaque
-  }, [destaque])
+    if (acao !== null) motorRef.current?.executarAcao(acao)
+  }, [acao])
 
-  return <canvas ref={ref} className="sinapse-rede" aria-hidden="true" />
+  const aoPressionar = (e: PointerEvent<HTMLCanvasElement>) => {
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return
+    toqueInicioRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY }
+  }
+
+  const aoSoltar = (e: PointerEvent<HTMLCanvasElement>) => {
+    const inicio = toqueInicioRef.current
+    toqueInicioRef.current = null
+    if (inicio === null || inicio.id !== e.pointerId) return
+    if (Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) > LIMIAR_ARRASTO_PX) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    motorRef.current?.clicar(e.clientX - rect.left, e.clientY - rect.top)
+  }
+
+  const aoMover = (e: PointerEvent<HTMLCanvasElement>) => {
+    if (e.pointerType !== 'mouse') return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const interativo = motorRef.current?.mover(e.clientX - rect.left, e.clientY - rect.top) ?? false
+    e.currentTarget.style.cursor = interativo ? 'pointer' : 'default'
+  }
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="sinapse-rede"
+      aria-hidden="true"
+      onPointerDown={aoPressionar}
+      onPointerUp={aoSoltar}
+      onPointerCancel={() => {
+        toqueInicioRef.current = null
+      }}
+      onPointerMove={aoMover}
+    />
+  )
 }

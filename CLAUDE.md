@@ -22,7 +22,7 @@ pnpm verificar:testes tests/site.spec.ts -g "X2"   # um teste só, pelo código 
 - Cor só em `app/tokens.css` (G26). Os canvas leem os tokens `--color-sinapse-*` em runtime, com `getComputedStyle`; nunca um literal de cor em `.tsx` ou em `pagina.css`.
 - Texto decorativo (trechos de script, bits, 0 e 1) fica em nó `aria-hidden` ou é desenhado por `content: attr(...)`, para não mudar o texto da página (X3).
 - Todo efeito de hover tem `data-efeito` e um `data-ativo` que fica igual por hover e por foco de teclado, com `useAtivo()` de `componentes/ativo.ts` (X2).
-- Com movimento reduzido, a página fica estática e completa (X4). Os robôs são a exceção decidida: continuam se mexendo, e por isso o G7 os mascara.
+- Com movimento reduzido, a página fica estática e completa (X4). O mascote é a exceção decidida: continua se mexendo, e por isso o G7 o mascara.
 - Fatos só em `lib/`, sem visual: dado pendente é `null`, e a frase que depende dele não aparece (`linhasCondicionais()` em `lib/oferta.ts`). Nada é inventado para preencher.
 - Regra que muda leva `docs/especificacao.md` e o teste que a prova no mesmo commit.
 - O site é uma exportação estática (`output: 'export'`, em `out/`): nada que precise de servidor (rotas de API, middleware, server actions, `headers()`, `redirects()` ou `rewrites()` no `next.config.ts`, `next/image` com o loader padrão). Cabeçalho de hospedagem vai em `public/_headers`.

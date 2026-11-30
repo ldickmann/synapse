@@ -40,8 +40,8 @@ O que a página precisa fazer, o piso de qualidade, os limites de desempenho, os
 - Contraste mínimo de 4,5:1 em texto corrido e de 3:1 em texto de 24 px ou mais e em elementos de interface. Os pares aprovados estão anotados em `app/tokens.css`.
 - Foco visível em todo elemento interativo, com contorno de pelo menos 3 px (G12).
 - Todo efeito de hover tem o mesmo estado por foco de teclado (X2).
-- Movimento reduzido: a página fica estática e completa, sem sequência automática e sem inércia, com a exceção dos robôs (X4).
-- Movimento automático: no máximo uma sequência orquestrada por página, sempre disparada por ação do visitante (toque ou passagem da rolagem) e executada uma vez.
+- Movimento reduzido: a página fica estática e completa, sem sequência automática e sem inércia, com a exceção do mascote (X4).
+- Movimento automático: sequências orquestradas são finitas, disparadas pela passagem da rolagem (`IntersectionObserver`) ou por interação do visitante, sem laços infinitos no canvas da rede nem no pente de memória RAM.
 - Paridade de texto: o texto de `main`, sem os nós `aria-hidden`, é o mesmo no modo normal, com movimento reduzido e sem JavaScript, e há um único `h1` (X3).
 - Cor só em `app/tokens.css` (G26).
 - Fontes servidas pelo próprio site, por `next/font` (G14).
@@ -53,7 +53,7 @@ O que a página precisa fazer, o piso de qualidade, os limites de desempenho, os
 ## 3. Stack
 
 - Next.js com App Router, React e TypeScript. A página é estática (`○` no `next build`), exportada para `out/` (`output: 'export'`), a pasta que o Cloudflare Pages publica. Nada que precise de servidor.
-- CSS próprio em `app/pagina.css`, com os tokens em `app/tokens.css`. O Tailwind 4 entra só pelo preflight do `app/globals.css`; tirá-lo está no backlog.
+- CSS próprio em `app/pagina.css` e parciais em `app/estilos/`, com os tokens em `app/tokens.css`. O Tailwind 4 entra só pelo preflight do `app/globals.css`; tirá-lo está no backlog.
 - Fontes por `next/font/google`, servidas pelo próprio site.
 - Animação com CSS, SVG e canvas 2D, sem biblioteca. Nada de WebGL.
 - Verificação: ESLint, Prettier, Playwright no Chromium, Lighthouse e `@next/bundle-analyzer`.
@@ -90,21 +90,24 @@ Cada critério tem a verificação que o prova, agrupado aqui pelo comando que r
 
 - **G1.** `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm formatar:checar`, `pnpm typecheck` e `pnpm build` terminam sem erro.
 
-**Nos testes do Playwright** (`pnpm verificar:testes`, `tests/site.spec.ts`, contra `pnpm start`):
+**Nos testes do Playwright** (`pnpm verificar:testes`, `tests/site.spec.ts` e `tests/rede.spec.ts`, contra `pnpm start`):
 
 - **G4.** Todo link de WhatsApp (`a[href^="https://wa.me/"]`) é igual a `linkWhatsApp()`, e há pelo menos um.
-- **G7.** Com movimento reduzido, a página marca `data-motion="reduzido"`, e duas capturas com 3 s de intervalo depois da carga diferem em menos de 0,5 % dos pixels, com os robôs mascarados (X4).
+- **G7.** Com movimento reduzido, a página marca `data-motion="reduzido"`, e duas capturas com 3 s de intervalo depois da carga diferem em menos de 0,5 % dos pixels, com o mascote mascarado (X4).
 - **G10.** Transferência e JS dentro dos limites do §4, somando o `transferSize` das respostas em 390×844.
 - **G12.** Foco visível: depois de `Tab` repetido, cada um de 5 elementos focados mostra contorno de pelo menos 3 px, em 1440.
 - **G14.** Nenhuma requisição a `fonts.googleapis.com` ou `fonts.gstatic.com`.
 - **G15.** `mouse.wheel(0, 600)` altera `window.scrollY`; nenhum listener de `wheel` ou `touchmove` chama `preventDefault`; o `body` não tem `overflow: hidden`.
 - **G19.** `html[lang="pt-BR"]`. Que todo o texto visível está em português se confere nas capturas.
-- **G27.** Um script de `/_next/static` sai com `Cache-Control: public, max-age=31536000, immutable`, de `public/_headers`, e uma rota que não existe (`/nao-existe`) responde 404 com o `404.html` da exportação. Sem o `404.html`, o Cloudflare Pages trataria o site como SPA e serviria `/` em qualquer caminho; o `pnpm start` (`scripts/servir.ts`) faz o mesmo.
+- **G27.** `/` responde com os cabeçalhos de segurança de `public/_headers` (`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY` e `Permissions-Policy`), um script de `/_next/static` sai com `Cache-Control: public, max-age=31536000, immutable` e uma rota que não existe (`/nao-existe`) responde 404 com o `404.html` da exportação. Sem o `404.html`, o Cloudflare Pages trataria o site como SPA e serviria `/` em qualquer caminho; o `pnpm start` (`scripts/servir.ts`) faz o mesmo.
 - **G28.** O `<head>` aponta `favicon.ico`, `icon0.svg`, `icon1.png`, `apple-icon.png` e o manifesto (`/manifest.json`), comparados pelo caminho, sem a query de hash do Next. Cada um responde 200 com o tipo certo. O manifesto traz o `NOME_COMPLETO` de `lib/marca.ts` e os dois ícones de `public/`, que também respondem 200. O `icon0.svg` não tem `<metadata>`: o gerador do favicon põe ali o crédito dele e as credenciais C2PA do SVG de origem, 15 kB que a aba não usa.
 - **X1.** Em 375×667 e 390×844 não há rolagem horizontal, e monograma, h1 e botão de WhatsApp aparecem sem rolar.
 - **X2.** Todo elemento com efeito (`data-efeito`) chega ao mesmo estado (`data-ativo="true"`) por hover e por foco, em 1440.
 - **X3.** Paridade de texto (§2), comparando o modo normal, o movimento reduzido e a página sem JavaScript, e todo texto decorativo `aria-hidden` também existe fora dele.
-- **X4.** Com movimento reduzido, a página fica estática e completa: todas as `section` visíveis antes de rolar e o mesmo texto do modo normal. Os robôs continuam se mexendo (poses, piscada, passeio na barra, operador, aceno), porque são quadros discretos de poucos pixels; param a sequência de carregamento, o marquee, a varredura, a digitação dos trechos e as entradas de texto.
+- **X4.** Com movimento reduzido, a página fica estática e completa: todas as `section` visíveis antes de rolar e o mesmo texto do modo normal. O mascote continua se mexendo com a duração real das poses (pelo menos 1 s no cabeçalho; poses, piscada, passeio na barra, operador, aceno), porque são quadros discretos de poucos pixels; param a sequência de carregamento, o marquee, a varredura, a flutuação e o cursor dos trechos, as entradas de texto e a abertura das perguntas.
+- **X5.** Em 1440, passar o mouse ou focar por `Tab` em cada cartão de serviço marca `data-lendo` em até 500 ms e elege `data-vencedora` na grade em até 5 s (em até 500 ms com movimento reduzido); clicar nas chaves táteis da rede também dispara a passada correspondente.
+- **X6.** No modelo puro da rede (`componentes/rede/modelo.ts`, testado em `tests/rede.spec.ts`), para as sementes 0 a 49, cada ícone de serviço vence na própria saída com probabilidade ≥ 0,8 tanto limpo quanto com 2 pixels trocados, nenhuma linha de `H` é toda zero e `det(H·Hᵀ)` fica acima do piso `1e-4`.
+- **X7.** Em 375, 390, 768, 1024, 1280 e 1440 px, `.sinapse-numero-digitos` mantém-se numa única linha dentro da borda interna de `.sinapse-sobre-dados`; o leitor LCD de coordenadas alterna formato ao clicar e os chips da RAM respondem ao clique atualizando seleção e endereço.
 
 **Na leitura dos arquivos** (`pnpm verificar:padroes`, `scripts/checar-padroes.ts`), em `app/`, `componentes/` e `lib/`:
 
@@ -120,7 +123,7 @@ Cada critério tem a verificação que o prova, agrupado aqui pelo comando que r
 
 **Nas capturas** (`pnpm verificar:screenshots`, em `verificacao/screenshots/`):
 
-- **G25.** Primeira tela, pico (serviços no alto da tela) e final, em 375 e 1440, e foco em 1440. Mudança de interface se confere olhando cada uma.
+- **G25.** Primeira tela, pico (serviços no alto da tela), Quem faz e final, em 375 e 1440, e foco em 1440. Mudança de interface se confere olhando cada uma.
 
 A assinatura de autoria (`componentes/AssinaturaStory.tsx`, estilo Story) é autocontida, com paleta e fontes próprias, e fica fora das fontes do G22 e do G26 por exceção declarada em `scripts/checar-padroes.ts`, impressa a cada execução. O `app/icon0.svg` e o `app/manifest.json` ficam fora do G26 pela mesma via: são a arte e as cores do ícone da marca, e o manifesto não lê CSS. O "Developer" da assinatura, marcado com `lang="en"`, é a única exceção ao G19, que pede texto visível em português.
 
@@ -144,7 +147,7 @@ Dado pendente é `null` em `lib/`, e o texto que depende dele não é renderizad
 
 Criada em 2026-10-10. O foco é layout, design, UI e UX, com micro-interações no centro.
 
-**Modelo.** [meesverberne.com](https://meesverberne.com/): nome gigante, marquee, bloco "sobre" com coordenadas e telefone, título de trabalhos com letras espalhadas ("W O RK") e contato em pedaços ("C ON NECT"). No lugar dos pássaros do modelo entram mini IAs em pixel art, trechos de script, binários e redes neurais.
+**Modelo.** [meesverberne.com](https://meesverberne.com/): nome gigante, marquee, bloco "sobre" com coordenadas e telefone, título de trabalhos com letras espalhadas ("W O RK") e contato em pedaços ("C ON NECT"). No lugar dos pássaros do modelo entra o Dendê, um neurônio piramidal em pixel art, junto com trechos de script, binários e redes neurais.
 
 **Técnica.** Sem WebGL: CSS, SVG e canvas 2D. O invólucro (`componentes/Pagina.tsx`) fica sempre em `data-render="css"`, com `data-motion` (`"normal"` ou `"reduzido"`) e `data-pronto` (`true` depois da hidratação, quando entram os canvas e os efeitos por JavaScript). O HTML do servidor já traz o texto inteiro e o quadriculado em CSS.
 
@@ -164,16 +167,16 @@ Criada em 2026-10-10. O foco é layout, design, UI e UX, com micro-interações 
 **Seções, na ordem.** Textos em `lib/texto.ts`; fatos nos outros arquivos de `lib/`.
 
 1. **Carregamento:** sequência só em CSS ("iniciando sinapses") que vem no HTML, roda uma vez e some sozinha. É `aria-hidden` e não aparece com movimento reduzido.
-2. **Cabeçalho fixo:** monograma, nome, navegação por âncoras (Serviços, Trabalhos, Quem, Perguntas, Contato) e uma mini IA que passeia pela barra.
+2. **Cabeçalho fixo:** monograma, nome, navegação por âncoras (Serviços, Trabalhos, Quem, Perguntas, Contato) e o Dendê passeando pela barra.
 3. **Hero (`#topo`):** o nome completo gigante, uma palavra por linha (abreviado, no máximo, para "Lucas E. Dickmann"), que decodifica de 0 e 1 para as letras. Depois, o marquee de papéis, o h1 `Faço o site do seu negócio em Blumenau.`, o apoio e o botão de WhatsApp.
-4. **Serviços (`#servicos`):** título gigante, os três serviços, uma frase gigante do atendimento e a rede neural em canvas (16 entradas, duas camadas ocultas de 28 neurônios, três saídas). Uma onda de ativação atravessa a rede a cada 2,6 s, e passar sobre um serviço força a saída dele a vencer. Um robô operador caminha até a rede e a liga com uma batidinha.
+4. **Serviços (`#servicos`):** título gigante, texto de apoio, barra tátil com chaves de serviço e botão de ruído, a rede neural vertical em canvas (câmara óptica 12×12 clicável pixel a pixel, pooling 4×4, 16 entradas, duas camadas ocultas de 28 neurônios, três saídas com barra LED e valor em pt-BR), os três cartões de serviço e, no fechamento, a frase gigante do atendimento. Ao entrar na tela (`IntersectionObserver`), a rede faz um ciclo finito pelos 3 ícones e para; passar o mouse, focar um cartão ou clicar nas chaves e saídas aciona o Dendê operador até o conector para ligar o painel e rodar a passada, enquanto clicar nos pixels do sensor ou no botão `Ruído` dispara uma passada direta com a grade editada. No desktop (≥ 900 px), as três saídas alinham com o centro dos cartões e ligam-se a eles por trilhos verticais que acendem na cor vencedora. Com movimento reduzido, a rede mostra o quadro assentado sem onda e atualiza a vencedora de imediato.
 5. **Trabalhos (`#trabalhos`):** "T RA BA LHOS" em pedaços, como o "W O RK" do modelo. Os trabalhos de `TRABALHOS_REAIS` abrem em aba nova.
-6. **Quem faz (`#quem`):** texto de `lib/`, as coordenadas de Blumenau, o telefone formatado, trechos de script, uma faixa de bits e um pente de memória RAM cujas células acendem em leitura e escrita.
+6. **Quem faz (`#quem`):** dois blocos opacos de identidades distintas em grade 7:5 a partir de 1000 px, sobre trechos de script flutuantes nas margens. À esquerda, o documento de quem faz (filete azul, recorte de pixel no canto, cabeçalho com monograma e `./`, lide, atendimento, `linhasCondicionais()` de `lib/oferta.ts` e bandeja de rotas presencial e à distância com ícones de pixel). À direita, a placa de hardware com furos de canto, grade de pontos e trilhas em ângulo reto ligando o chip LCD interativo das coordenadas de Blumenau (`26,9189° S` / `49,0658° O`, alternando para decimal ao clicar e pulsando uma leitura na RAM), o pente de memória RAM num slot DIMM (8 chips clicáveis que guardam `"DLK"` em ASCII de 128 bits, rajada finita de leitura por `IntersectionObserver`, escrita em rosa ao ativar o telefone e alternância entre escrita e leitura ao clicar num chip, com o Dendê rosa leitor na borda superior) e o mostrador de WhatsApp com o telefone sempre em linha única.
 7. **Perguntas (`#perguntas`):** as de `lib/oferta.ts`.
 8. **Contato (`#contato`):** "C ON TATO" em três pedaços que chegam em tempos diferentes, o texto de contato e o botão grande de WhatsApp. O rodapé fica fora de `main`, com a navegação do cabeçalho (a única abaixo de 768 px) e um link de volta ao topo, e a assinatura Story logo abaixo dele.
 
 **Fundo.** A nebulosa em pixels num canvas 2D: céu marinho com estrelas em cima, azul aberto no meio e, embaixo, a crista de poeira desenhada por ruído em blocos, igual em toda visita. Por cima, sinapses: células acendem sozinhas e no rastro do ponteiro e apagam em meio segundo. Sem laço de animação quando não há faísca.
 
-**Texto decorativo.** Trechos de script, bits, endereços da memória e as camadas que ciclam 0 e 1 são `aria-hidden` ou desenhados por `content: attr(...)`, para não entrarem na paridade de texto (X3). Os robôs são SVG de 12×14 células com cor por `currentColor` e trocam de pose em quadros segurados por tempos desiguais, sem interpolação, como o pássaro do modelo.
+**Texto decorativo.** Trechos de script, bits, endereços da memória e as camadas que ciclam 0 e 1 são `aria-hidden` ou desenhados por `content: attr(...)`, para não entrarem na paridade de texto (X3). O mascote é o Dendê, um neurônio piramidal em pixel art, SVG de 13×14 células com cor por `currentColor`, que troca de pose em quadros segurados por tempos desiguais, sem interpolação, como o pássaro do modelo.
 
 **Pedido do Lucas.** Criatividade e detalhe nas transições, nos carregamentos e nas interações: "expressivo, interativo e harmônico".

@@ -46,7 +46,7 @@ export function Pagina({ assinatura }: { assinatura: ReactNode }) {
       <Cabecalho />
       <main>
         <Hero movimento={movimento} />
-        <Servicos movimento={movimento} robos={pronto} />
+        <Servicos movimento={movimento} mascote={pronto} />
         <Trabalhos movimento={movimento} />
         <Sobre movimento={movimento} />
         <Perguntas movimento={movimento} />

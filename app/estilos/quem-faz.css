@@ -1,0 +1,719 @@
+/* Quem faz: documento de quem faz, placa de hardware (LCD, RAM DIMM e telefone) e trechos flutuantes. */
+
+/* "Quem faz" fica num azul mais aberto, o do meio do céu, meio transparente sobre o quadriculado. */
+.sinapse-sobre {
+  background: color-mix(in srgb, var(--color-sinapse-ceu) 22%, transparent);
+}
+
+.sinapse-sobre-grade {
+  display: grid;
+  gap: 32px;
+}
+
+/* Bloco esquerdo: documento opaco com filete azul e canto superior direito recortado em degraus de 8 px. */
+.sinapse-sobre-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px 20px;
+  background: var(--color-sinapse-fundo-baixo);
+  border-left: 4px solid var(--color-sinapse-azul);
+  clip-path: polygon(
+    0 0,
+    calc(100% - 16px) 0,
+    calc(100% - 16px) 8px,
+    calc(100% - 8px) 8px,
+    calc(100% - 8px) 16px,
+    100% 16px,
+    100% 100%,
+    0 100%
+  );
+}
+
+.sinapse-sobre-cabecalho {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.sinapse-sobre-marca {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.sinapse-sobre-marca .sinapse-monograma {
+  height: 56px;
+}
+
+.sinapse-sobre-barra {
+  font-family: var(--fonte-sinapse-display), sans-serif;
+  font-size: 38px;
+  line-height: 1;
+  color: var(--color-sinapse-texto);
+}
+
+.sinapse-sobre-barra::before {
+  content: "./";
+}
+
+.sinapse-sobre-lide {
+  max-width: 34ch;
+  font-size: 20px;
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--color-sinapse-texto);
+  text-wrap: balance;
+}
+
+.sinapse-sobre-atendimento {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 48ch;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--color-sinapse-texto-suave);
+}
+
+.sinapse-sobre-marcador {
+  display: inline-flex;
+  gap: 3px;
+  flex-shrink: 0;
+  padding-top: 10px;
+}
+
+.sinapse-sobre-marcador i {
+  width: 6px;
+  height: 6px;
+  background: var(--color-sinapse-dourado);
+}
+
+.sinapse-sobre-condicional {
+  max-width: 48ch;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--color-sinapse-texto-suave);
+}
+
+.sinapse-sobre-rotas {
+  list-style: none;
+  margin: auto 0 0;
+  padding: 16px 18px;
+  display: grid;
+  gap: 12px;
+  background: var(--color-sinapse-fundo);
+  border: 1px solid var(--color-sinapse-linha);
+}
+
+.sinapse-sobre-rota {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  align-items: start;
+  gap: 12px;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--color-sinapse-texto);
+}
+
+.sinapse-rota-icone {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.sinapse-rota-icone-perto {
+  color: var(--color-sinapse-acento);
+}
+
+.sinapse-rota-icone-longe {
+  color: var(--color-sinapse-azul);
+}
+
+/* Bloco direito: placa de hardware com furos nos cantos, grade de pontos e trilhas em ângulo reto. */
+.sinapse-sobre-dados {
+  --trilha: var(--color-sinapse-linha);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  padding: 20px 16px;
+  background-color: var(--color-sinapse-fundo-baixo);
+  background-image:
+    linear-gradient(var(--color-sinapse-fundo-baixo), var(--color-sinapse-fundo-baixo)),
+    linear-gradient(var(--color-sinapse-fundo-baixo), var(--color-sinapse-fundo-baixo)),
+    linear-gradient(var(--color-sinapse-fundo-baixo), var(--color-sinapse-fundo-baixo)),
+    linear-gradient(var(--color-sinapse-fundo-baixo), var(--color-sinapse-fundo-baixo)),
+    linear-gradient(var(--color-sinapse-linha), var(--color-sinapse-linha)),
+    linear-gradient(var(--color-sinapse-linha), var(--color-sinapse-linha)),
+    linear-gradient(var(--color-sinapse-linha), var(--color-sinapse-linha)),
+    linear-gradient(var(--color-sinapse-linha), var(--color-sinapse-linha)),
+    radial-gradient(var(--color-sinapse-linha) 1px, transparent 1px);
+  background-size:
+    2px 2px,
+    2px 2px,
+    2px 2px,
+    2px 2px,
+    6px 6px,
+    6px 6px,
+    6px 6px,
+    6px 6px,
+    12px 12px;
+  background-position:
+    8px 8px,
+    calc(100% - 8px) 8px,
+    8px calc(100% - 8px),
+    calc(100% - 8px) calc(100% - 8px),
+    6px 6px,
+    calc(100% - 6px) 6px,
+    6px calc(100% - 6px),
+    calc(100% - 6px) calc(100% - 6px),
+    6px 6px;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+  border: 2px solid var(--color-sinapse-linha);
+  transition: border-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+.sinapse-sobre-dados[data-pulso="leitura"] {
+  --trilha: var(--color-sinapse-azul);
+  border-color: var(--color-sinapse-ceu);
+}
+
+.sinapse-sobre-dados[data-pulso="escrita"],
+.sinapse-sobre-dados:has(.sinapse-numero[data-ativo="true"]) {
+  --trilha: var(--color-sinapse-acento);
+  border-color: var(--color-sinapse-acento);
+}
+
+.sinapse-placa-topo {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sinapse-placa-coord-bloco {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* Chip LCD de coordenadas: alterna entre graus (S/O) e decimal ao clicar, pulsando as trilhas. */
+.sinapse-coordenadas {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 10px 14px;
+  text-align: left;
+  font-family: inherit;
+  color: var(--color-sinapse-azul);
+  background-color: var(--color-sinapse-fundo);
+  background-image:
+    linear-gradient(var(--color-sinapse-ceu), var(--color-sinapse-ceu)),
+    linear-gradient(var(--color-sinapse-ceu), var(--color-sinapse-ceu)),
+    linear-gradient(var(--color-sinapse-ceu), var(--color-sinapse-ceu)),
+    linear-gradient(var(--color-sinapse-ceu), var(--color-sinapse-ceu));
+  background-size: 3px 3px;
+  background-position:
+    3px 3px,
+    calc(100% - 3px) 3px,
+    3px calc(100% - 3px),
+    calc(100% - 3px) calc(100% - 3px);
+  background-repeat: no-repeat;
+  border: 1px solid var(--color-sinapse-ceu);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    border-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+.sinapse-coordenadas[data-ativo="true"] {
+  background-color: var(--color-sinapse-fundo-alto);
+  border-color: var(--color-sinapse-azul);
+  color: var(--color-sinapse-estrela);
+}
+
+.sinapse-coordenadas-topo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-sinapse-poeira);
+}
+
+.sinapse-coordenadas[data-ativo="true"] .sinapse-coordenadas-topo {
+  color: var(--color-sinapse-dourado);
+}
+
+.sinapse-coordenadas-led {
+  width: 5px;
+  height: 5px;
+  background: var(--color-sinapse-azul);
+}
+
+.sinapse-coordenadas[aria-pressed="true"] .sinapse-coordenadas-led,
+.sinapse-coordenadas[data-ativo="true"] .sinapse-coordenadas-led {
+  background: var(--color-sinapse-dourado);
+}
+
+.sinapse-coordenadas-tag::before {
+  content: attr(data-tag);
+}
+
+.sinapse-coordenadas-linhas {
+  display: grid;
+  gap: 2px;
+}
+
+.sinapse-coordenada {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Trilhas de circuito em ângulo reto com vias pixeladas entre LCD, RAM e telefone. */
+.sinapse-placa-trilha {
+  position: relative;
+  display: block;
+  pointer-events: none;
+}
+
+.sinapse-placa-trilha::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: var(--trilha-cotovelo);
+  border-left: 1px solid var(--trilha);
+  border-bottom: 1px solid var(--trilha);
+}
+
+.sinapse-placa-trilha::after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  top: var(--trilha-via-y);
+  width: 5px;
+  height: var(--trilha-via-h);
+  background-image: linear-gradient(var(--trilha), var(--trilha)), linear-gradient(var(--trilha), var(--trilha));
+  background-size:
+    5px 5px,
+    1px 100%;
+  background-position:
+    center top,
+    center top;
+  background-repeat: no-repeat;
+}
+
+.sinapse-placa-trilha-topo {
+  width: 44px;
+  height: 20px;
+  margin-left: 24px;
+  --trilha-cotovelo: 10px;
+  --trilha-via-y: 7px;
+  --trilha-via-h: 13px;
+}
+
+.sinapse-placa-trilha-base {
+  width: 56px;
+  height: 24px;
+  margin-left: 18px;
+  --trilha-cotovelo: 12px;
+  --trilha-via-y: 9px;
+  --trilha-via-h: 15px;
+}
+
+.sinapse-ram-mascote {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 39px;
+  flex-shrink: 0;
+  margin-right: 12px;
+  margin-bottom: -2px;
+}
+
+.sinapse-sobre-dados[data-modo="escrita"] .sinapse-ram-mascote .sinapse-mascote-rosa {
+  --mascote-faisca: var(--color-sinapse-estrela);
+}
+
+/* Memória RAM no slot DIMM: 8 chips clicáveis com DLK em ASCII, pinos, chanfro-chave e endereço em attr(). */
+.sinapse-ram {
+  position: relative;
+}
+
+.sinapse-ram-slot {
+  position: relative;
+  display: grid;
+  grid-template-columns: 6px minmax(0, 1fr) 6px;
+  align-items: stretch;
+  gap: 2px;
+  padding: 4px 2px;
+  background: var(--color-sinapse-fundo);
+  border: 1px solid var(--color-sinapse-linha);
+}
+
+.sinapse-ram-trava {
+  position: relative;
+  background: var(--trilha);
+  transition: background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+.sinapse-ram-trava::before,
+.sinapse-ram-trava::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  height: 4px;
+  background: var(--color-sinapse-fundo-baixo);
+}
+
+.sinapse-ram-trava::before {
+  top: 4px;
+}
+
+.sinapse-ram-trava::after {
+  bottom: 4px;
+}
+
+.sinapse-ram-pente {
+  position: relative;
+  padding: 6px 5px 12px;
+  background: var(--color-sinapse-fundo-alto);
+  border: 2px solid var(--trilha);
+  transition: border-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+/* Entalhes laterais da placa do pente de RAM. */
+.sinapse-ram-pente::before,
+.sinapse-ram-pente::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: 8px;
+  transform: translateY(-50%);
+  background: var(--color-sinapse-fundo);
+}
+
+.sinapse-ram-pente::before {
+  left: -2px;
+}
+
+.sinapse-ram-pente::after {
+  right: -2px;
+}
+
+.sinapse-ram-chips {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.sinapse-ram-chip {
+  appearance: none;
+  min-width: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  padding: 6px 2px;
+  background-color: var(--color-sinapse-fundo-baixo);
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 2px, var(--color-sinapse-poeira) 2px 4px),
+    repeating-linear-gradient(90deg, transparent 0 2px, var(--color-sinapse-poeira) 2px 4px);
+  background-size:
+    100% 2px,
+    100% 2px;
+  background-position: top, bottom;
+  background-repeat: no-repeat;
+  border: 1px solid var(--color-sinapse-ceu);
+  cursor: pointer;
+}
+
+.sinapse-ram-chip[data-ativo="true"] {
+  border-color: var(--color-sinapse-azul);
+}
+
+.sinapse-ram-chip[data-selecionado="true"] {
+  border-color: var(--color-sinapse-dourado);
+}
+
+.sinapse-ram[data-modo="escrita"] .sinapse-ram-chip[data-selecionado="true"] {
+  border-color: var(--color-sinapse-rosa);
+}
+
+/* Sem transition nem animation: as células trocam de quadro só por atributo, sem travar esperarEntrada(). */
+.sinapse-ram-chip i {
+  display: block;
+  aspect-ratio: 1;
+  background: var(--color-sinapse-linha);
+}
+
+.sinapse-ram-chip i[data-bit="1"] {
+  background: var(--color-sinapse-ceu);
+}
+
+.sinapse-ram-chip i[data-aceso="leitura"] {
+  background: var(--color-sinapse-azul);
+}
+
+.sinapse-ram-chip i[data-aceso="escrita"] {
+  background: var(--color-sinapse-rosa);
+}
+
+.sinapse-ram-contatos {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: -2px;
+  height: 7px;
+  display: grid;
+  grid-template-columns: 5fr 8px 3fr;
+  align-items: stretch;
+}
+
+.sinapse-ram-pinos {
+  background-image: repeating-linear-gradient(90deg, var(--color-sinapse-dourado) 0 4px, transparent 4px 7px);
+}
+
+.sinapse-ram-chanfro {
+  background: var(--color-sinapse-fundo);
+  border-left: 1px solid var(--color-sinapse-linha);
+  border-right: 1px solid var(--color-sinapse-linha);
+}
+
+.sinapse-ram-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.sinapse-ram-endereco {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--color-sinapse-azul);
+  font-variant-numeric: tabular-nums;
+}
+
+.sinapse-ram-endereco::before {
+  content: "RAM " attr(data-endereco) " " attr(data-modo);
+}
+
+.sinapse-ram-endereco[data-modo="escrita"] {
+  color: var(--color-sinapse-rosa);
+}
+
+.sinapse-ram-legenda {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--color-sinapse-poeira);
+  font-variant-numeric: tabular-nums;
+}
+
+.sinapse-ram-legenda::before {
+  content: attr(data-ascii);
+}
+
+.sinapse-placa-base {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: 4px;
+}
+
+/* Mostrador do telefone: sempre numa linha só (100cqi vem do .sinapse-sobre-dados, X7). */
+.sinapse-numero {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 100%;
+  width: fit-content;
+  color: var(--color-sinapse-texto);
+  text-decoration: none;
+}
+
+.sinapse-numero-cabecalho {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px 2px 0;
+  background: var(--color-sinapse-fundo-baixo);
+}
+
+.sinapse-numero-icone {
+  color: var(--color-sinapse-acento);
+  flex-shrink: 0;
+}
+
+.sinapse-numero-icone-ponto {
+  fill: var(--color-sinapse-fundo-baixo);
+}
+
+.sinapse-numero-rotulo {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-sinapse-texto-suave);
+  transition: color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+.sinapse-numero-digitos {
+  display: block;
+  white-space: nowrap;
+  font-family: var(--fonte-sinapse-display), sans-serif;
+  font-size: clamp(22px, 5vw, 36px);
+  font-size: min(40px, calc(100cqi / 11.3));
+  line-height: 1.1;
+  color: inherit;
+  padding-bottom: 4px;
+  border-bottom: 4px solid var(--color-sinapse-linha);
+  transition:
+    border-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    color var(--dur-sinapse-curta);
+}
+
+.sinapse-numero[data-ativo="true"] {
+  color: var(--color-sinapse-pessego);
+}
+
+.sinapse-numero[data-ativo="true"] .sinapse-numero-digitos {
+  border-bottom-color: var(--color-sinapse-acento);
+}
+
+.sinapse-numero[data-ativo="true"] .sinapse-numero-rotulo {
+  color: var(--color-sinapse-dourado);
+}
+
+@media (min-width: 768px) {
+  .sinapse-sobre-texto {
+    padding: 32px;
+  }
+
+  .sinapse-sobre-marca .sinapse-monograma {
+    height: 64px;
+  }
+
+  .sinapse-sobre-barra {
+    font-size: 44px;
+  }
+
+  .sinapse-sobre-lide {
+    font-size: 24px;
+  }
+
+  .sinapse-sobre-dados {
+    padding: 24px;
+  }
+
+  .sinapse-ram-chips {
+    gap: 5px;
+  }
+
+  .sinapse-ram-chip {
+    gap: 2px;
+    padding: 6px 3px;
+  }
+}
+
+@media (min-width: 1000px) {
+  .sinapse-sobre-grade {
+    grid-template-columns: minmax(0, 7fr) minmax(380px, 5fr);
+    gap: 40px;
+    align-items: stretch;
+  }
+}
+
+/* Trechos de script nas faixas de padding da seção, atrás dos blocos opacos. */
+.sinapse-trechos {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.sinapse-trecho::before {
+  content: attr(data-texto);
+}
+
+.sinapse-trecho {
+  position: absolute;
+  font-family: var(--fonte-sinapse-texto), sans-serif;
+  font-size: 13px;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  color: var(--color-sinapse-azul);
+  opacity: 0.4;
+  white-space: pre;
+  animation: sinapse-flutuar 11s ease-in-out calc(var(--i) * -3.7s) infinite alternate;
+}
+
+.sinapse-trecho::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 14px;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: currentColor;
+  animation: sinapse-piscar 900ms steps(1) infinite;
+}
+
+.sinapse-trecho:nth-child(1) {
+  right: 4%;
+  top: 14px;
+}
+
+.sinapse-trecho:nth-child(2) {
+  left: 4%;
+  bottom: 14px;
+  color: var(--color-sinapse-dourado);
+}
+
+.sinapse-trecho:nth-child(3) {
+  right: 6%;
+  bottom: 14px;
+  color: var(--color-sinapse-rosa);
+}
+
+@keyframes sinapse-flutuar {
+  from {
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    transform: translate3d(0, 14px, 0);
+  }
+}
+
+@media (max-width: 1199.98px) {
+  .sinapse-trecho:nth-child(3) {
+    display: none;
+  }
+}
+
+@media (max-width: 899.98px) {
+  .sinapse-trecho:nth-child(2) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sinapse-trecho,
+  .sinapse-trecho::after {
+    animation: none !important;
+  }
+}

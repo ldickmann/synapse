@@ -29,13 +29,19 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.ldk-story *{animation:none!important;transition:none!important}}
 `
 
+/** Assinatura de autoria em componente de servidor; só `LinkAtivo` hidrata no cliente (X2). */
 export function AssinaturaStory() {
   return (
     <div className="ldk-story">
       <style href="ldk-story" precedence="default">
         {CSS}
       </style>
-      <LinkAtivo className="ldk-story__l" href="https://github.com/ldickmann" target="_blank" rel="noopener nofollow">
+      <LinkAtivo
+        className="ldk-story__l"
+        href="https://github.com/ldickmann"
+        target="_blank"
+        rel="noopener noreferrer nofollow"
+      >
         <span className="ldk-story__q">
           <svg viewBox="589 659 850 755" aria-hidden="true" focusable="false">
             <path fill="#BCEF40" d={LOGO.l} />

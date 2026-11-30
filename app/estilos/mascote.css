@@ -1,0 +1,395 @@
+/* Mascote Dendê em pixel art (13×14): poses discretas em degraus, cores e ciclos.
+   Cores vêm só dos tokens de app/tokens.css (G26). A exceção de movimento reduzido (X4)
+   mantém estas durações reais em app/globals.css por meio do atributo [data-mascote]. */
+
+.sinapse-mascote {
+  display: block;
+  overflow: visible;
+  height: auto;
+  --mascote-nucleo: var(--color-sinapse-dourado);
+  --mascote-faisca: var(--color-sinapse-dourado);
+}
+
+.sinapse-mascote-olho {
+  fill: var(--color-sinapse-fundo-baixo);
+}
+
+.sinapse-mascote-nucleo {
+  fill: var(--mascote-nucleo);
+  animation: sinapse-mascote-nucleo 1.6s steps(1) infinite;
+}
+
+.sinapse-mascote-ponta {
+  fill: var(--mascote-faisca);
+}
+
+.sinapse-mascote-olhos {
+  transform-origin: 6.5px 9px;
+  animation: sinapse-mascote-piscada 4.2s steps(1) infinite;
+}
+
+.sinapse-mascote-axonio {
+  visibility: hidden;
+}
+
+/* Ciclo base em 8 quadros (parado, agachado, pulinho, parado, olhando, parado, disparo, parado),
+   sem interpolação (steps). Cada instância tem a sua duração e atraso para não sincronizarem. */
+:is(.sinapse-mascote-pousado, .sinapse-mascote-leitor, .sinapse-mascote-operador, .sinapse-mascote-acenando)
+  :is(
+    .sinapse-mascote-copa,
+    .sinapse-mascote-pescoco,
+    .sinapse-mascote-corpo,
+    .sinapse-mascote-braco-e,
+    .sinapse-mascote-braco-d,
+    .sinapse-mascote-braco-d-alto,
+    .sinapse-mascote-pe-e,
+    .sinapse-mascote-pe-d
+  ) {
+  animation-duration: var(--poses, 3.8s);
+  animation-delay: var(--poses-atraso, 0s);
+  animation-timing-function: steps(1, end);
+  animation-iteration-count: infinite;
+}
+
+:is(.sinapse-mascote-pousado, .sinapse-mascote-leitor, .sinapse-mascote-operador, .sinapse-mascote-acenando)
+  .sinapse-mascote-copa {
+  animation-name: sinapse-pose-copa;
+}
+
+:is(.sinapse-mascote-pousado, .sinapse-mascote-leitor, .sinapse-mascote-operador, .sinapse-mascote-acenando)
+  :is(.sinapse-mascote-pescoco, .sinapse-mascote-corpo, .sinapse-mascote-braco-d-alto) {
+  animation-name: sinapse-pose-corpo;
+}
+
+:is(.sinapse-mascote-pousado, .sinapse-mascote-leitor, .sinapse-mascote-operador, .sinapse-mascote-acenando)
+  .sinapse-mascote-braco-e {
+  animation-name: sinapse-pose-braco-e;
+}
+
+:is(.sinapse-mascote-pousado, .sinapse-mascote-leitor, .sinapse-mascote-operador) .sinapse-mascote-braco-d {
+  animation-name: sinapse-pose-braco-d;
+}
+
+:is(.sinapse-mascote-pousado, .sinapse-mascote-leitor, .sinapse-mascote-operador, .sinapse-mascote-acenando)
+  :is(.sinapse-mascote-pe-e, .sinapse-mascote-pe-d) {
+  animation-name: sinapse-pose-pes;
+}
+
+/* Piscada anima transform (scaleY) e a olhada lateral anima translate, sem uma sobrescrever a outra. */
+:is(.sinapse-mascote-pousado, .sinapse-mascote-leitor, .sinapse-mascote-operador) .sinapse-mascote-olhos {
+  animation:
+    sinapse-mascote-piscada 4.2s steps(1) infinite,
+    sinapse-pose-olhos var(--poses, 3.8s) steps(1, end) var(--poses-atraso, 0s) infinite;
+}
+
+:is(.sinapse-mascote-pousado, .sinapse-mascote-leitor, .sinapse-mascote-operador) .sinapse-mascote-ponta-1 {
+  animation: sinapse-disparo-1 var(--poses, 3.8s) steps(1, end) var(--poses-atraso, 0s) infinite;
+}
+
+:is(.sinapse-mascote-pousado, .sinapse-mascote-leitor, .sinapse-mascote-operador) .sinapse-mascote-ponta-2 {
+  animation: sinapse-disparo-2 var(--poses, 3.8s) steps(1, end) var(--poses-atraso, 0s) infinite;
+}
+
+:is(.sinapse-mascote-pousado, .sinapse-mascote-leitor, .sinapse-mascote-operador) .sinapse-mascote-ponta-3 {
+  animation: sinapse-disparo-3 var(--poses, 3.8s) steps(1, end) var(--poses-atraso, 0s) infinite;
+}
+
+/* Passeio no cabeçalho: pés alternam a 320 ms; copa balança 1 célula num ciclo de 2,6 s (>= 1 s para o X4). */
+.sinapse-mascote-passeio .sinapse-mascote-pe-e {
+  animation: sinapse-passo 320ms steps(2) infinite;
+}
+
+.sinapse-mascote-passeio .sinapse-mascote-pe-d {
+  animation: sinapse-passo 320ms steps(2) 160ms infinite;
+}
+
+.sinapse-mascote-passeio .sinapse-mascote-copa {
+  animation: sinapse-copa-passeio 2.6s steps(1, end) infinite;
+}
+
+/* Boot: a copa acende ponta a ponta durante o carregamento; núcleo finito e sem piscada oculta após a saída. */
+.sinapse-mascote-boot .sinapse-mascote-nucleo {
+  animation-iteration-count: 1;
+}
+
+.sinapse-mascote-boot .sinapse-mascote-olhos {
+  animation: none;
+}
+
+.sinapse-mascote-boot .sinapse-mascote-ponta {
+  opacity: 0.25;
+}
+
+.sinapse-mascote-boot .sinapse-mascote-ponta-1 {
+  animation: sinapse-boot-ponta 220ms steps(1) 200ms forwards;
+}
+
+.sinapse-mascote-boot .sinapse-mascote-ponta-2 {
+  animation: sinapse-boot-ponta 220ms steps(1) 540ms forwards;
+}
+
+.sinapse-mascote-boot .sinapse-mascote-ponta-3 {
+  animation: sinapse-boot-ponta 220ms steps(1) 880ms forwards;
+}
+
+/* Acenando: alterna os dois quadros do braço erguido renderizados só nesta variante. */
+.sinapse-mascote-acenando .sinapse-mascote-braco-d-alto-a {
+  animation: sinapse-aceno-a 560ms steps(1) infinite;
+}
+
+.sinapse-mascote-acenando .sinapse-mascote-braco-d-alto-b {
+  animation: sinapse-aceno-b 560ms steps(1) infinite;
+}
+
+.sinapse-mascote-pousado {
+  --poses: 3.8s;
+  --poses-atraso: -1.1s;
+}
+
+.sinapse-mascote-leitor {
+  --poses: 3.4s;
+  --poses-atraso: -0.6s;
+}
+
+.sinapse-mascote-operador {
+  --poses: 3.6s;
+}
+
+.sinapse-mascote-acenando {
+  --poses: 3.2s;
+  --poses-atraso: -2s;
+}
+
+/* Cores do mascote com pontas e núcleo contrastando sobre o próprio corpo. */
+.sinapse-mascote-azul {
+  color: var(--color-sinapse-azul);
+}
+
+.sinapse-mascote-rosa {
+  color: var(--color-sinapse-rosa);
+  --mascote-faisca: var(--color-sinapse-azul);
+}
+
+.sinapse-mascote-dourado {
+  color: var(--color-sinapse-dourado);
+  --mascote-faisca: var(--color-sinapse-estrela);
+  --mascote-nucleo: var(--color-sinapse-acento);
+}
+
+@keyframes sinapse-boot-ponta {
+  to {
+    opacity: 1;
+    fill: var(--color-sinapse-estrela);
+  }
+}
+
+@keyframes sinapse-pose-copa {
+  0%,
+  36%,
+  48%,
+  60%,
+  88%,
+  100% {
+    transform: translate(0, 0);
+  }
+  12% {
+    transform: translate(0, 1px);
+  }
+  24% {
+    transform: translate(0, -2px);
+  }
+  72% {
+    transform: translate(0, -1px);
+  }
+}
+
+@keyframes sinapse-pose-corpo {
+  0%,
+  36%,
+  48%,
+  60%,
+  72%,
+  88%,
+  100% {
+    transform: translate(0, 0);
+  }
+  12% {
+    transform: translate(0, 1px);
+  }
+  24% {
+    transform: translate(0, -2px);
+  }
+}
+
+@keyframes sinapse-pose-braco-e {
+  0%,
+  36%,
+  48%,
+  60%,
+  72%,
+  88%,
+  100% {
+    transform: translate(0, 0);
+  }
+  12% {
+    transform: translate(-1px, 0);
+  }
+  24% {
+    transform: translate(-1px, -2px);
+  }
+}
+
+@keyframes sinapse-pose-braco-d {
+  0%,
+  36%,
+  48%,
+  60%,
+  72%,
+  88%,
+  100% {
+    transform: translate(0, 0);
+  }
+  12% {
+    transform: translate(1px, 0);
+  }
+  24% {
+    transform: translate(1px, -2px);
+  }
+}
+
+@keyframes sinapse-pose-pes {
+  0%,
+  36%,
+  48%,
+  60%,
+  72%,
+  88%,
+  100% {
+    transform: translate(0, 0);
+  }
+  24% {
+    transform: translate(0, -2px);
+  }
+}
+
+@keyframes sinapse-pose-olhos {
+  0%,
+  47%,
+  60%,
+  100% {
+    translate: 0 0;
+  }
+  48%,
+  59% {
+    translate: 1px 0;
+  }
+}
+
+@keyframes sinapse-disparo-1 {
+  0%,
+  71%,
+  78%,
+  100% {
+    fill: var(--mascote-faisca);
+  }
+  72%,
+  77% {
+    fill: var(--color-sinapse-estrela);
+  }
+}
+
+@keyframes sinapse-disparo-2 {
+  0%,
+  76%,
+  83%,
+  100% {
+    fill: var(--mascote-faisca);
+  }
+  77%,
+  82% {
+    fill: var(--color-sinapse-estrela);
+  }
+}
+
+@keyframes sinapse-disparo-3 {
+  0%,
+  81%,
+  88%,
+  100% {
+    fill: var(--mascote-faisca);
+  }
+  82%,
+  87% {
+    fill: var(--color-sinapse-estrela);
+  }
+}
+
+@keyframes sinapse-copa-passeio {
+  0%,
+  25%,
+  50%,
+  75%,
+  100% {
+    transform: translateX(0);
+  }
+  12.5%,
+  62.5% {
+    transform: translateX(1px);
+  }
+  37.5%,
+  87.5% {
+    transform: translateX(-1px);
+  }
+}
+
+@keyframes sinapse-aceno-a {
+  0%,
+  49% {
+    visibility: visible;
+  }
+  50%,
+  100% {
+    visibility: hidden;
+  }
+}
+
+@keyframes sinapse-aceno-b {
+  0%,
+  49% {
+    visibility: hidden;
+  }
+  50%,
+  100% {
+    visibility: visible;
+  }
+}
+
+@keyframes sinapse-mascote-nucleo {
+  50% {
+    fill: var(--color-sinapse-azul);
+  }
+}
+
+@keyframes sinapse-mascote-piscada {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  94%,
+  98% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes sinapse-passo {
+  50% {
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes sinapse-balanco {
+  50% {
+    translate: 0 -1px;
+  }
+}
