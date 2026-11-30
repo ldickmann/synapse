@@ -355,7 +355,7 @@ test.describe('G28 favicon, ícones e manifesto', () => {
   })
 })
 
-// Checagens da página (docs/especificacao.md §5): X1 a X4.
+// Checagens da página (docs/especificacao.md §5): X1 a X5 (X6 em tests/rede.spec.ts).
 
 for (const [tela, opcoes] of [
   ['375×667', CELULAR_375],
@@ -506,6 +506,77 @@ test.describe('X4 movimento reduzido: página estática e completa (1440)', () =
       } finally {
         await contexto.close()
       }
+    }
+  })
+})
+
+test.describe('X5 rede vertical responde a hover, foco e chaves (1440)', () => {
+  test.use(DESKTOP)
+  test('X5: hover, foco por Tab e clique atualizam data-lendo em ≤ 500 ms e data-vencedora em ≤ 5 s (≤ 500 ms em movimento reduzido)', async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const servicos = ['sistema', 'manutencao', 'site'] as const
+
+    await page.goto('/')
+    await esperarEntrada(page)
+    const grade = page.locator('.sinapse-servicos-grade')
+    await grade.scrollIntoViewIfNeeded()
+
+    // Hover em cada cartão de serviço.
+    for (const id of servicos) {
+      const cartao = page.locator(`.sinapse-servico[data-servico="${id}"]`)
+      await cartao.scrollIntoViewIfNeeded()
+      await cartao.hover()
+      await expect(grade, `hover em ${id} marca data-lendo`).toHaveAttribute('data-lendo', id, { timeout: 500 })
+      await expect(grade, `hover em ${id} elege data-vencedora`).toHaveAttribute('data-vencedora', id, {
+        timeout: 5000,
+      })
+      await page.mouse.move(0, 0)
+    }
+
+    // Foco por teclado (Tab) chegando nos 3 cartões em sequência.
+    const acaoRuido = page.locator('.sinapse-rede-acao')
+    await acaoRuido.focus()
+    for (const id of ['site', 'sistema', 'manutencao'] as const) {
+      const cartao = page.locator(`.sinapse-servico[data-servico="${id}"]`)
+      let focado = false
+      for (let t = 0; t < 12 && !focado; t++) {
+        await page.keyboard.press('Tab')
+        focado = await cartao.evaluate((el) => el === document.activeElement)
+      }
+      expect(focado, `Tab alcança o cartão ${id}`).toBe(true)
+      await expect(grade, `foco em ${id} marca data-lendo`).toHaveAttribute('data-lendo', id, { timeout: 500 })
+      await expect(grade, `foco em ${id} elege data-vencedora`).toHaveAttribute('data-vencedora', id, {
+        timeout: 5000,
+      })
+    }
+
+    // Clique numa chave tátil da barra da rede.
+    await page.locator('.sinapse-rede-chave[data-servico="site"]').click()
+    await expect(grade, 'chave site elege data-vencedora').toHaveAttribute('data-vencedora', 'site', {
+      timeout: 5000,
+    })
+
+    // Movimento reduzido: vencedora assenta em até 500 ms sem esperar onda nem caminhada.
+    const contextoReduzido = await browser.newContext({ ...DESKTOP, baseURL, reducedMotion: 'reduce' })
+    try {
+      const pageRed = await contextoReduzido.newPage()
+      await pageRed.goto('/')
+      await esperarEntrada(pageRed)
+      const gradeRed = pageRed.locator('.sinapse-servicos-grade')
+      for (const id of servicos) {
+        const cartao = pageRed.locator(`.sinapse-servico[data-servico="${id}"]`)
+        await cartao.scrollIntoViewIfNeeded()
+        await cartao.hover()
+        await expect(gradeRed, `movimento reduzido: ${id} vence em ≤ 500 ms`).toHaveAttribute('data-vencedora', id, {
+          timeout: 500,
+        })
+        await pageRed.mouse.move(0, 0)
+      }
+    } finally {
+      await contextoReduzido.close()
     }
   })
 })

@@ -1,80 +1,73 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import type { Servico } from '@/lib/oferta'
-import { EVENTO_LIGAR } from './Rede'
 import { Mascote } from './Mascote'
 
-// O Dendê operador: caminha pela base do painel até a rede, encosta o axônio, a rede liga e ele
-// volta a caminhar. Repete de tempos em tempos; passar sobre um serviço chama o operador na hora.
-// Estados em data-estado: "parado", "andando", "batendo" e "voltando"; a posição vai em --x (0 a 1).
+// O Dendê operador na faixa de leitura da rede: caminha pela pista superior até o conector da
+// câmara óptica (--leitor-x, --leitor-y publicados pela Rede), encosta o axônio (3 quadros com
+// brilho terminal) para ligar a rede e volta ao repouso. Sem laço infinito: cada acionamento
+// interrompe qualquer caminhada em curso (preempção para o hover/foco do X5 e cliques).
 
 type Estado = 'parado' | 'andando' | 'batendo' | 'voltando'
 
-const ANDAR_MS = 2200
-const BATER_MS = 700
-const ESPERA_MS = 9000
+export type PedidoOperador = {
+  id: number
+  rapido: boolean
+  aoEncostar: () => void
+}
 
-export function Operador({
-  ativo,
-  chamado,
-  alvo,
-}: {
-  ativo: boolean
-  chamado: Servico | null
-  alvo: React.RefObject<HTMLDivElement | null>
-}) {
+const ANDAR_CICLO_MS = 2200
+const ANDAR_RAPIDO_MS = 900
+const BATER_MS = 640
+
+export function Operador({ ativo, pedido }: { ativo: boolean; pedido: PedidoOperador | null }) {
   const [estado, setEstado] = useState<Estado>('parado')
-  const temporizador = useRef(0)
-  const ocupado = useRef(false)
+  const [rapido, setRapido] = useState(false)
+  const pedidoRef = useRef<PedidoOperador | null>(null)
 
   useEffect(() => {
-    if (!ativo) return
+    if (!ativo || !pedido) return
+    pedidoRef.current = pedido
     let vivo = true
-    const esperar = (ms: number) => new Promise<void>((r) => (temporizador.current = window.setTimeout(r, ms)))
-    const rotina = async () => {
-      if (ocupado.current || !vivo) return
-      ocupado.current = true
+    let timer = 0
+    const esperar = (ms: number) =>
+      new Promise<void>((resolver) => {
+        timer = window.setTimeout(resolver, ms)
+      })
+    const tempoAndar = pedido.rapido ? ANDAR_RAPIDO_MS : ANDAR_CICLO_MS
+
+    const executar = async () => {
+      setRapido(pedido.rapido)
       setEstado('andando')
-      await esperar(ANDAR_MS)
+      await esperar(tempoAndar)
       if (!vivo) return
       setEstado('batendo')
-      await esperar(BATER_MS * 0.5)
-      alvo.current?.querySelector('canvas')?.dispatchEvent(new CustomEvent(EVENTO_LIGAR))
-      await esperar(BATER_MS * 0.5)
+      await esperar(Math.round(BATER_MS * 0.5))
+      if (!vivo) return
+      pedidoRef.current?.aoEncostar()
+      await esperar(Math.round(BATER_MS * 0.5))
       if (!vivo) return
       setEstado('voltando')
-      await esperar(ANDAR_MS)
+      await esperar(tempoAndar)
       if (!vivo) return
       setEstado('parado')
-      ocupado.current = false
     }
-    const laco = async () => {
-      await esperar(1200)
-      while (vivo) {
-        if (!document.hidden) await rotina()
-        await esperar(ESPERA_MS)
-      }
-    }
-    void laco()
-    const aoChamar = () => void rotina()
-    const el = alvo.current
-    el?.addEventListener('sinapse-chamar', aoChamar)
+
+    void executar()
     return () => {
       vivo = false
-      window.clearTimeout(temporizador.current)
-      el?.removeEventListener('sinapse-chamar', aoChamar)
+      window.clearTimeout(timer)
     }
-  }, [ativo, alvo])
-
-  // Um serviço em destaque chama o Dendê operador para ligar a rede (a rede lê o destaque no contato).
-  useEffect(() => {
-    if (!ativo || !chamado) return
-    alvo.current?.dispatchEvent(new CustomEvent('sinapse-chamar'))
-  }, [ativo, chamado, alvo])
+  }, [ativo, pedido])
 
   return (
-    <span className="sinapse-operador" data-estado={estado} data-mascote="" aria-hidden="true">
+    <span
+      className="sinapse-operador"
+      data-estado={estado}
+      data-rapido={rapido ? 'true' : 'false'}
+      data-mascote=""
+      aria-hidden="true"
+    >
       <Mascote variante="operador" className="sinapse-mascote-azul" />
     </span>
   )

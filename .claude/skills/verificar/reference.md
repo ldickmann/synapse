@@ -25,6 +25,8 @@ Os critérios estão em `docs/especificacao.md` §5. Os títulos dos testes come
 | X2       | hover e foco iguais                                   | `tests/site.spec.ts`                                   | todo `[data-efeito]` com `data-ativo="true"` por hover e por Tab, em 1440                                         |
 | X3       | paridade de texto                                     | `tests/site.spec.ts`                                   | texto de `main` igual nos três modos, mais de 100 caracteres, um `h1`, nenhuma palavra só na camada `aria-hidden` |
 | X4       | movimento reduzido completo                           | `tests/site.spec.ts`                                   | pelo menos 3 `section`, todas visíveis sem rolar, mesmo texto do modo normal e sem JS, e pose do cabeçalho ≥ 1 s  |
+| X5       | rede vertical responde a hover, foco e chaves         | `tests/site.spec.ts`                                   | em 1440: `data-lendo` ≤ 500 ms e `data-vencedora` ≤ 5 s por hover/Tab (≤ 500 ms com movimento reduzido)           |
+| X6       | passada real da rede sobre ícones e ruído             | `tests/rede.spec.ts`                                   | sementes 0..49: cada ícone vence com ≥ 0,8 (limpo e com 2 px trocados), `H` sem linha nula e `det(H·Hᵀ) > 1e-4`   |
 
 Outros números que, se mudarem, afrouxam a verificação:
 

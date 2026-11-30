@@ -1087,44 +1087,189 @@ body {
   margin-top: 40px;
 }
 
-/* A rede em canvas, num painel escuro com moldura de pixels, e o Dendê azul que opera o painel. */
+/* A rede vertical em canvas, num painel de hardware com parafusos de pixel, chaves táteis e o Dendê operador. */
 .sinapse-rede-moldura {
   position: relative;
-  max-width: 960px;
-  padding: 10px;
-  background: color-mix(in srgb, var(--color-sinapse-fundo-baixo) 82%, transparent);
+  z-index: 1;
+  max-width: none;
+  padding: 8px;
+  background-color: var(--color-sinapse-fundo-baixo);
+  background-image:
+    linear-gradient(var(--color-sinapse-linha), var(--color-sinapse-linha)),
+    linear-gradient(var(--color-sinapse-linha), var(--color-sinapse-linha)),
+    linear-gradient(var(--color-sinapse-linha), var(--color-sinapse-linha)),
+    linear-gradient(var(--color-sinapse-linha), var(--color-sinapse-linha));
+  background-size: 4px 4px;
+  background-position:
+    4px 4px,
+    calc(100% - 4px) 4px,
+    4px calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 4px);
+  background-repeat: no-repeat;
   border: 2px solid var(--color-sinapse-linha);
   box-shadow: 8px 8px 0 color-mix(in srgb, var(--color-sinapse-ceu) 45%, transparent);
+  transition: border-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+.sinapse-rede-moldura[data-ligada="true"] {
+  border-color: var(--color-sinapse-ceu);
+  background-image:
+    linear-gradient(var(--color-sinapse-dourado), var(--color-sinapse-dourado)),
+    linear-gradient(var(--color-sinapse-dourado), var(--color-sinapse-dourado)),
+    linear-gradient(var(--color-sinapse-dourado), var(--color-sinapse-dourado)),
+    linear-gradient(var(--color-sinapse-dourado), var(--color-sinapse-dourado));
+}
+
+@media (min-width: 768px) {
+  .sinapse-rede-moldura {
+    padding: 12px;
+  }
+}
+
+.sinapse-rede-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 2px 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--color-sinapse-linha);
+}
+
+.sinapse-rede-chaves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sinapse-rede-chave,
+.sinapse-rede-acao {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 6px 8px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-sinapse-texto);
+  background: var(--color-sinapse-fundo);
+  border: 1px solid var(--color-sinapse-linha);
+  border-radius: var(--radius-sinapse-botao);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    border-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+@media (min-width: 560px) {
+  .sinapse-rede-barra {
+    gap: 8px;
+    padding: 4px 4px 10px;
+  }
+
+  .sinapse-rede-chaves {
+    gap: 6px;
+  }
+
+  .sinapse-rede-chave,
+  .sinapse-rede-acao {
+    gap: 6px;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+}
+
+.sinapse-rede-chave[data-servico="site"] {
+  --cor: var(--color-sinapse-azul);
+}
+
+.sinapse-rede-chave[data-servico="sistema"] {
+  --cor: var(--color-sinapse-dourado);
+}
+
+.sinapse-rede-chave[data-servico="manutencao"] {
+  --cor: var(--color-sinapse-pessego);
+}
+
+.sinapse-rede-acao {
+  --cor: var(--color-sinapse-rosa);
+}
+
+.sinapse-rede-chave-led,
+.sinapse-rede-acao-led {
+  width: 6px;
+  height: 6px;
+  background: var(--color-sinapse-linha);
+}
+
+.sinapse-rede-acao-led {
+  background: var(--color-sinapse-rosa);
+}
+
+.sinapse-rede-chave[aria-pressed="true"] {
+  background: var(--color-sinapse-fundo-alto);
+  border-color: var(--cor);
+  box-shadow: inset 0 -2px 0 var(--cor);
+}
+
+.sinapse-rede-chave[aria-pressed="true"] .sinapse-rede-chave-led {
+  background: var(--cor);
+}
+
+.sinapse-rede-chave[data-ativo="true"],
+.sinapse-rede-acao[data-ativo="true"] {
+  background: var(--cor);
+  color: var(--color-sinapse-fundo-baixo);
+  border-color: var(--cor);
+}
+
+.sinapse-rede-chave[data-ativo="true"] .sinapse-rede-chave-led,
+.sinapse-rede-acao[data-ativo="true"] .sinapse-rede-acao-led {
+  background: var(--color-sinapse-fundo-baixo);
+}
+
+.sinapse-rede-palco {
+  position: relative;
+  container-type: inline-size;
 }
 
 .sinapse-rede {
   display: block;
   width: 100%;
-  height: clamp(260px, 26vw, 380px);
+  height: clamp(476px, 37vw, 516px);
   font-family: var(--fonte-sinapse-texto), sans-serif;
+  touch-action: manipulation;
 }
 
-/* O Dendê operador: caminha pela base do painel (--x de 0 a 1), encosta o axônio na rede e volta.
-   O deslocamento em degraus (steps) e os pés alternando dão o passo de pixel. */
+/* O Dendê operador: caminha pela pista superior até o conector da câmara (--leitor-x, --leitor-y),
+   encosta o axônio para ligar a rede e volta ao repouso. */
 .sinapse-operador {
   position: absolute;
-  left: 12px;
-  bottom: 8px;
+  left: 0;
+  top: 0;
   z-index: 1;
   width: 39px;
   --x: 0;
-  transform: translateX(calc(var(--x) * (100cqw - 63px)));
+  transform: translate(
+    calc(var(--leitor-inicio, 12px) + var(--x) * (var(--leitor-x, 56px) - var(--leitor-inicio, 12px))),
+    var(--leitor-y, 70px)
+  );
   transition: transform 2200ms steps(28, end);
   pointer-events: none;
 }
 
-.sinapse-rede-moldura {
-  container-type: inline-size;
+.sinapse-operador[data-rapido="true"] {
+  transition-duration: 900ms;
+  transition-timing-function: steps(12, end);
 }
 
 .sinapse-operador[data-estado="andando"],
 .sinapse-operador[data-estado="batendo"] {
-  --x: 0.24;
+  --x: 1;
 }
 
 .sinapse-operador[data-estado="voltando"] .sinapse-mascote,
@@ -1329,6 +1474,12 @@ body {
   line-height: 24px;
 }
 
+.sinapse-servicos-grade[data-vencedora="site"] .sinapse-servico[data-servico="site"],
+.sinapse-servicos-grade[data-vencedora="sistema"] .sinapse-servico[data-servico="sistema"],
+.sinapse-servicos-grade[data-vencedora="manutencao"] .sinapse-servico[data-servico="manutencao"] {
+  border-color: var(--cor);
+}
+
 .sinapse-servico[data-ativo="true"] {
   background: var(--color-sinapse-fundo-alto);
   border-left-color: var(--cor);
@@ -1355,6 +1506,25 @@ body {
     padding: 24px 22px 26px;
     border-left: 0;
     border-top: 4px solid var(--color-sinapse-linha);
+  }
+
+  .sinapse-servico::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 4px);
+    width: 2px;
+    height: 32px;
+    transform: translateX(-50%);
+    background: var(--color-sinapse-linha);
+    pointer-events: none;
+    transition: background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+  }
+
+  .sinapse-servicos-grade[data-vencedora="site"] .sinapse-servico[data-servico="site"]::before,
+  .sinapse-servicos-grade[data-vencedora="sistema"] .sinapse-servico[data-servico="sistema"]::before,
+  .sinapse-servicos-grade[data-vencedora="manutencao"] .sinapse-servico[data-servico="manutencao"]::before {
+    background: var(--cor);
   }
 
   .sinapse-servico-no {
