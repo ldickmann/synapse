@@ -17,7 +17,7 @@ Os critérios estão em `docs/especificacao.md` §5. Os títulos dos testes come
 | G21      | `lib/` sem visual                                     | `pnpm verificar:padroes`                               | sem `.css`, `.tsx` nem `className`                                                                                |
 | G22      | padrões proibidos                                     | `pnpm verificar:padroes` e capturas                    | nenhuma violação; exceção só em `EXCECOES`                                                                        |
 | G23      | LCP é texto                                           | Lighthouse                                             | elemento de LCP é o `h1`                                                                                          |
-| G25      | capturas                                              | `pnpm verificar:screenshots`                           | primeira tela, pico e final em 375 e 1440, e foco em 1440, olhadas uma a uma                                      |
+| G25      | capturas                                              | `pnpm verificar:screenshots`                           | primeira tela, pico, Quem faz e final em 375 e 1440, e foco em 1440, olhadas uma a uma                            |
 | G26      | cor só nos tokens                                     | `pnpm verificar:padroes`                               | nenhum literal de cor fora de `app/tokens.css`                                                                    |
 | G27      | cache de `/_next/static` e página 404                 | `tests/site.spec.ts`                                   | `Cache-Control: public, max-age=31536000, immutable` num script de `/_next/static`; status 404 em `/nao-existe`   |
 | G28      | favicon, ícones e manifesto                           | `tests/site.spec.ts`                                   | 4 ícones e o manifesto no `<head>`, com 200 e o tipo certo; 2 ícones no manifesto; `icon0.svg` sem `<metadata`    |
@@ -27,6 +27,7 @@ Os critérios estão em `docs/especificacao.md` §5. Os títulos dos testes come
 | X4       | movimento reduzido completo                           | `tests/site.spec.ts`                                   | pelo menos 3 `section`, todas visíveis sem rolar, mesmo texto do modo normal e sem JS, e pose do cabeçalho ≥ 1 s  |
 | X5       | rede vertical responde a hover, foco e chaves         | `tests/site.spec.ts`                                   | em 1440: `data-lendo` ≤ 500 ms e `data-vencedora` ≤ 5 s por hover/Tab (≤ 500 ms com movimento reduzido)           |
 | X6       | passada real da rede sobre ícones e ruído             | `tests/rede.spec.ts`                                   | sementes 0..49: cada ícone vence com ≥ 0,8 (limpo e com 2 px trocados), `H` sem linha nula e `det(H·Hᵀ) > 1e-4`   |
+| X7       | telefone em linha única e placa interativa de Quem    | `tests/site.spec.ts`                                   | 375, 390, 768, 1024, 1280 e 1440: `.sinapse-numero-digitos` em 1 linha dentro da placa; LCD e chips da RAM ativos |
 
 Outros números que, se mudarem, afrouxam a verificação:
 

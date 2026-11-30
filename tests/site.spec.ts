@@ -355,7 +355,7 @@ test.describe('G28 favicon, ícones e manifesto', () => {
   })
 })
 
-// Checagens da página (docs/especificacao.md §5): X1 a X5 (X6 em tests/rede.spec.ts).
+// Checagens da página (docs/especificacao.md §5): X1 a X5 e X7 (X6 em tests/rede.spec.ts).
 
 for (const [tela, opcoes] of [
   ['375×667', CELULAR_375],
@@ -577,6 +577,76 @@ test.describe('X5 rede vertical responde a hover, foco e chaves (1440)', () => {
       }
     } finally {
       await contextoReduzido.close()
+    }
+  })
+})
+
+test.describe('X7 telefone em linha única e placa interativa de Quem faz', () => {
+  test('X7: .sinapse-numero-digitos fica em 1 linha dentro de .sinapse-sobre-dados em 375, 390, 768, 1024, 1280 e 1440', async ({
+    browser,
+    baseURL,
+  }) => {
+    const larguras = [375, 390, 768, 1024, 1280, 1440] as const
+    for (const largura of larguras) {
+      const contexto = await browser.newContext({
+        viewport: { width: largura, height: 900 },
+        baseURL,
+      })
+      try {
+        const page = await contexto.newPage()
+        await page.goto('/')
+        await esperarEntrada(page)
+        await page.locator('#quem').scrollIntoViewIfNeeded()
+
+        const medicao = await page.evaluate(() => {
+          const digitos = document.querySelector('.sinapse-numero-digitos')
+          const placa = document.querySelector('.sinapse-sobre-dados')
+          if (!digitos || !placa) return null
+          const range = document.createRange()
+          range.selectNodeContents(digitos)
+          const retangulos = Array.from(range.getClientRects()).filter((r) => r.width > 0 && r.height > 0)
+          const topos = new Set(retangulos.map((r) => Math.round(r.top)))
+          const caixaTexto = range.getBoundingClientRect()
+          const caixaPlaca = placa.getBoundingClientRect()
+          const estiloPlaca = getComputedStyle(placa)
+          const bordaEsq = Number.parseFloat(estiloPlaca.borderLeftWidth)
+          const bordaDir = Number.parseFloat(estiloPlaca.borderRightWidth)
+          return {
+            linhas: topos.size,
+            textoEsq: caixaTexto.left,
+            textoDir: caixaTexto.right,
+            placaInternaEsq: caixaPlaca.left + bordaEsq,
+            placaInternaDir: caixaPlaca.right - bordaDir,
+          }
+        })
+
+        expect(medicao, `medição de .sinapse-numero-digitos em ${largura} px`).not.toBeNull()
+        expect(medicao!.linhas, `número de linhas do telefone em ${largura} px`).toBe(1)
+        expect(medicao!.textoEsq, `borda esquerda do telefone em ${largura} px`).toBeGreaterThanOrEqual(
+          medicao!.placaInternaEsq - 0.5,
+        )
+        expect(medicao!.textoDir, `borda direita do telefone em ${largura} px`).toBeLessThanOrEqual(
+          medicao!.placaInternaDir + 0.5,
+        )
+
+        // Em 1440 px, valida também a interatividade do chip LCD de coordenadas e dos chips da RAM.
+        if (largura === 1440) {
+          const lcd = page.locator('.sinapse-coordenadas')
+          await expect(lcd).toContainText('26,9189° S')
+          await lcd.click()
+          await expect(lcd).toHaveAttribute('aria-pressed', 'true')
+          await expect(lcd).toContainText('-26.9189')
+          await lcd.click()
+          await expect(lcd).toHaveAttribute('aria-pressed', 'false')
+
+          const chip3 = page.locator('.sinapse-ram-chip[data-chip="2"]')
+          await chip3.click()
+          await expect(chip3).toHaveAttribute('data-selecionado', 'true')
+          await expect(page.locator('.sinapse-ram-endereco')).toHaveAttribute('data-endereco', /^0x402[0-9A-F]$/)
+        }
+      } finally {
+        await contexto.close()
+      }
     }
   })
 })

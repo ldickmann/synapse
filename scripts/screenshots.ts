@@ -1,17 +1,17 @@
 // Capturas de `/` contra `pnpm start`, em verificacao/screenshots/:
-//   <hero|pico|final>-<375|1440>.png (pico: seção de serviços no alto da tela) e foco-1440.png.
+//   <hero|pico|quem|final>-<375|1440>.png (pico: serviços; quem: seção Quem faz) e foco-1440.png.
 // Uso: node scripts/screenshots.ts   (env opcional: PORTA=3000)
 import { existsSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { chromium, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
 import { CELULAR_375, DESKTOP, esperarEntrada } from '../tests/comum.ts'
 
-type Estado = 'hero' | 'pico' | 'final'
+type Estado = 'hero' | 'pico' | 'quem' | 'final'
 
 const RAIZ = path.resolve(import.meta.dirname, '..')
 const PASTA = path.join(RAIZ, 'verificacao', 'screenshots')
 const BASE = `http://localhost:${process.env.PORTA ?? 3000}`
-const ESTADOS: Estado[] = ['hero', 'pico', 'final']
+const ESTADOS: Estado[] = ['hero', 'pico', 'quem', 'final']
 type Largura = { largura: number; opcoes: BrowserContextOptions }
 const LARGURAS: Largura[] = [
   { largura: 375, opcoes: CELULAR_375 },
@@ -60,6 +60,16 @@ async function pico(page: Page, contexto: string): Promise<void> {
   await page.waitForTimeout(1500)
 }
 
+/** Seção Quem faz no alto da tela, com o documento e a placa de hardware. */
+async function quem(page: Page, contexto: string): Promise<void> {
+  try {
+    await page.locator('#quem').evaluate((secao) => secao.scrollIntoView({ block: 'start', behavior: 'instant' }))
+  } catch {
+    falhas.push(`${contexto}: seção #quem não encontrada`)
+  }
+  await page.waitForTimeout(1200)
+}
+
 async function final(page: Page): Promise<void> {
   await rolarAteOFim(page)
   await page.waitForTimeout(1500)
@@ -76,6 +86,7 @@ async function capturarLargura(navegador: Browser, largura: number, opcoes: Brow
     await capturar(page, `hero-${largura}.png`)
     for (const [estado, executar] of [
       ['pico', pico],
+      ['quem', quem],
       ['final', final],
     ] as const) {
       try {

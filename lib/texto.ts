@@ -23,14 +23,31 @@ export const NAV: readonly { href: string; rotulo: string }[] = [
 export const BOOT_TEXTO = 'iniciando sinapses'
 
 export const SOBRE_TITULO = 'Quem faz'
-export const SOBRE_PARAGRAFOS: readonly string[] = [
-  `${NOME_COMPLETO}, desenvolvedor front-end em ${CIDADE}.`,
-  `${ATENDIMENTO}.`,
-  `Em ${REGIAO.presencial} eu vou até você. Para ${REGIAO.distancia}, atendo à distância.`,
-]
+export const SOBRE_LIDE = `${NOME_COMPLETO}, desenvolvedor front-end em ${CIDADE}.`
+export const SOBRE_ATENDIMENTO = `${ATENDIMENTO}.`
+export const SOBRE_ROTAS = {
+  perto: `Em ${REGIAO.presencial} eu vou até você.`,
+  longe: `Para ${REGIAO.distancia}, atendo à distância.`,
+} as const
 
-/** Blumenau, SC: as coordenadas que o modelo mostra antes do telefone. */
+/** Blumenau, SC: as coordenadas mostradas na placa de Quem faz. */
 export const COORDENADAS = { lat: '-26.9189', lon: '-49.0658' } as const
+
+/** Converte COORDENADAS em graus com vírgula e hemisfério ("26,9189° S" e "49,0658° O"). */
+export function coordenadaFormatada(coordenadas: { readonly lat: string; readonly lon: string } = COORDENADAS): {
+  readonly lat: string
+  readonly lon: string
+} {
+  const formatar = (bruto: string, positivo: string, negativo: string) => {
+    const numero = Number(bruto)
+    const absoluto = Math.abs(numero).toFixed(4).replace('.', ',')
+    return `${absoluto}° ${numero < 0 ? negativo : positivo}`
+  }
+  return {
+    lat: formatar(coordenadas.lat, 'N', 'S'),
+    lon: formatar(coordenadas.lon, 'L', 'O'),
+  }
+}
 
 /** 5547988420692 vira +55 (47) 98842-0692. */
 export function numeroFormatado(numero: string = NUMERO_WHATSAPP): string {

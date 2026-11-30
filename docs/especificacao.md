@@ -41,7 +41,7 @@ O que a página precisa fazer, o piso de qualidade, os limites de desempenho, os
 - Foco visível em todo elemento interativo, com contorno de pelo menos 3 px (G12).
 - Todo efeito de hover tem o mesmo estado por foco de teclado (X2).
 - Movimento reduzido: a página fica estática e completa, sem sequência automática e sem inércia, com a exceção do mascote (X4).
-- Movimento automático: sequências orquestradas são finitas, disparadas pela passagem da rolagem (`IntersectionObserver`) ou por interação do visitante, sem laços infinitos no canvas da rede.
+- Movimento automático: sequências orquestradas são finitas, disparadas pela passagem da rolagem (`IntersectionObserver`) ou por interação do visitante, sem laços infinitos no canvas da rede nem no pente de memória RAM.
 - Paridade de texto: o texto de `main`, sem os nós `aria-hidden`, é o mesmo no modo normal, com movimento reduzido e sem JavaScript, e há um único `h1` (X3).
 - Cor só em `app/tokens.css` (G26).
 - Fontes servidas pelo próprio site, por `next/font` (G14).
@@ -107,6 +107,7 @@ Cada critério tem a verificação que o prova, agrupado aqui pelo comando que r
 - **X4.** Com movimento reduzido, a página fica estática e completa: todas as `section` visíveis antes de rolar e o mesmo texto do modo normal. O mascote continua se mexendo com a duração real das poses (pelo menos 1 s no cabeçalho; poses, piscada, passeio na barra, operador, aceno), porque são quadros discretos de poucos pixels; param a sequência de carregamento, o marquee, a varredura, a digitação dos trechos e as entradas de texto.
 - **X5.** Em 1440, passar o mouse ou focar por `Tab` em cada cartão de serviço marca `data-lendo` em até 500 ms e elege `data-vencedora` na grade em até 5 s (em até 500 ms com movimento reduzido); clicar nas chaves táteis da rede também dispara a passada correspondente.
 - **X6.** No modelo puro da rede (`componentes/rede/modelo.ts`, testado em `tests/rede.spec.ts`), para as sementes 0 a 49, cada ícone de serviço vence na própria saída com probabilidade ≥ 0,8 tanto limpo quanto com 2 pixels trocados, nenhuma linha de `H` é toda zero e `det(H·Hᵀ)` fica acima do piso `1e-4`.
+- **X7.** Em 375, 390, 768, 1024, 1280 e 1440 px, `.sinapse-numero-digitos` mantém-se numa única linha dentro da borda interna de `.sinapse-sobre-dados`; o leitor LCD de coordenadas alterna formato ao clicar e os chips da RAM respondem ao clique atualizando seleção e endereço.
 
 **Na leitura dos arquivos** (`pnpm verificar:padroes`, `scripts/checar-padroes.ts`), em `app/`, `componentes/` e `lib/`:
 
@@ -122,7 +123,7 @@ Cada critério tem a verificação que o prova, agrupado aqui pelo comando que r
 
 **Nas capturas** (`pnpm verificar:screenshots`, em `verificacao/screenshots/`):
 
-- **G25.** Primeira tela, pico (serviços no alto da tela) e final, em 375 e 1440, e foco em 1440. Mudança de interface se confere olhando cada uma.
+- **G25.** Primeira tela, pico (serviços no alto da tela), Quem faz e final, em 375 e 1440, e foco em 1440. Mudança de interface se confere olhando cada uma.
 
 A assinatura de autoria (`componentes/AssinaturaStory.tsx`, estilo Story) é autocontida, com paleta e fontes próprias, e fica fora das fontes do G22 e do G26 por exceção declarada em `scripts/checar-padroes.ts`, impressa a cada execução. O `app/icon0.svg` e o `app/manifest.json` ficam fora do G26 pela mesma via: são a arte e as cores do ícone da marca, e o manifesto não lê CSS. O "Developer" da assinatura, marcado com `lang="en"`, é a única exceção ao G19, que pede texto visível em português.
 
@@ -170,7 +171,7 @@ Criada em 2026-10-10. O foco é layout, design, UI e UX, com micro-interações 
 3. **Hero (`#topo`):** o nome completo gigante, uma palavra por linha (abreviado, no máximo, para "Lucas E. Dickmann"), que decodifica de 0 e 1 para as letras. Depois, o marquee de papéis, o h1 `Faço o site do seu negócio em Blumenau.`, o apoio e o botão de WhatsApp.
 4. **Serviços (`#servicos`):** título gigante, frase gigante do atendimento, barra tátil com chaves de serviço e botão de ruído, e a rede neural vertical em canvas (câmara óptica 12×12 clicável pixel a pixel, pooling 4×4, 16 entradas, duas camadas ocultas de 28 neurônios, três saídas com barra LED e valor em pt-BR). Ao entrar na tela (`IntersectionObserver`), a rede faz um ciclo finito pelos 3 ícones e para; passar o mouse, focar um cartão ou clicar nas chaves, nas saídas ou nos pixels do sensor dispara uma passada real em que o Dendê operador caminha até o conector e encosta o axônio para ligar o painel. No desktop (≥ 900 px), as três saídas alinham com o centro dos cartões e ligam-se a eles por trilhos verticais que acendem na cor vencedora. Com movimento reduzido, a rede mostra o quadro assentado sem onda e atualiza a vencedora de imediato.
 5. **Trabalhos (`#trabalhos`):** "T RA BA LHOS" em pedaços, como o "W O RK" do modelo. Os trabalhos de `TRABALHOS_REAIS` abrem em aba nova.
-6. **Quem faz (`#quem`):** texto de `lib/`, as coordenadas de Blumenau, o telefone formatado, trechos de script, uma faixa de bits e um pente de memória RAM cujas células acendem em leitura e escrita.
+6. **Quem faz (`#quem`):** dois blocos opacos de identidades distintas em grade 7:5 a partir de 1000 px, sobre trechos de script flutuantes nas margens. À esquerda, o documento de quem faz (filete azul, recorte de pixel no canto, cabeçalho com monograma e `./`, lide, atendimento, `linhasCondicionais()` de `lib/oferta.ts` e bandeja de rotas presencial e à distância com ícones de pixel). À direita, a placa de hardware com furos de canto, grade de pontos e trilhas em ângulo reto ligando o chip LCD interativo das coordenadas de Blumenau (`26,9189° S` / `49,0658° O`, alternando para decimal ao clicar), o pente de memória RAM num slot DIMM (8 chips clicáveis que guardam `"DLK"` em ASCII de 128 bits, rajadas finitas de leitura por `IntersectionObserver` e escrita em rosa ao ativar o telefone ou clicar num chip, com o Dendê rosa leitor na borda superior) e o mostrador de WhatsApp com o telefone sempre em linha única.
 7. **Perguntas (`#perguntas`):** as de `lib/oferta.ts`.
 8. **Contato (`#contato`):** "C ON TATO" em três pedaços que chegam em tempos diferentes, o texto de contato e o botão grande de WhatsApp. O rodapé fica fora de `main`, com a navegação do cabeçalho (a única abaixo de 768 px) e um link de volta ao topo, e a assinatura Story logo abaixo dele.
 
