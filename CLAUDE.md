@@ -26,6 +26,7 @@ pnpm verificar:testes tests/site.spec.ts -g "X2"   # um teste só, pelo código 
 - Fatos só em `lib/`, sem visual: dado pendente é `null`, e a frase que depende dele não aparece (`linhasCondicionais()` em `lib/oferta.ts`). Nada é inventado para preencher.
 - Regra que muda leva `docs/especificacao.md` e o teste que a prova no mesmo commit.
 - O site é uma exportação estática (`output: 'export'`, em `out/`): nada que precise de servidor (rotas de API, middleware, server actions, `headers()`, `redirects()` ou `rewrites()` no `next.config.ts`, `next/image` com o loader padrão). Cabeçalho de hospedagem vai em `public/_headers`.
+- Código limpo, tipagem estrita (sem `as any`, `@ts-ignore` ou `!` em código novo/alterado), JSDoc em exportados e controles de segurança/supply chain ficam em `.claude/rules/codigo.md` e `.claude/rules/seguranca.md`.
 
 ## Fluxo
 

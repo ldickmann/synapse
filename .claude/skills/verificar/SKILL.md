@@ -39,7 +39,9 @@ Leia o diff da branch e o que está fora de commit (`git diff develop...HEAD` e 
 - limite que passou a aceitar mais (bytes, fração de pixels, largura do contorno, notas do Lighthouse, quantidade de elementos), `timeout` ou `retries` maiores;
 - exceção nova em `EXCECOES` ou pasta a menos em `PASTAS_DO_SITE` (`scripts/checar-padroes.ts`), ou regex que passou a pegar menos;
 - `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `as any`, regra desligada no ESLint, arquivo novo em ignore (ESLint, Prettier, `exclude` do tsconfig);
-- critério que mudou na especificação sem o teste mudar junto, ou o contrário.
+- critério que mudou na especificação sem o teste mudar junto, ou o contrário;
+- violações de `.claude/rules/codigo.md`: função/componente exportado sem JSDoc (salvo trivial de 1 linha), comentário desatualizado/falso/narrando tarefa, non-null assertion (`!`) ou acesso indexado sem checagem em código novo/alterado, `useEffect` sem limpeza ou sem guarda contra StrictMode, ou asserção de teste vacua/falso positivo;
+- violações de `.claude/rules/seguranca.md`: `dangerouslySetInnerHTML`/`innerHTML`/`eval`, URL dinâmica sem validação de protocolo, `target="_blank"` sem `rel="noopener noreferrer"`, valor não validado em `style`/`setProperty()`, risco de Prototype Pollution em chave externa ou GitHub Action em `.github/workflows/` sem commit SHA.
 
 Cada achado vai com `arquivo:linha`, o que mudou e se a especificação mudou no mesmo commit. Mudança de limite combinada com o Lucas e registrada na especificação não é afrouxamento, mas aparece no relatório.
 
