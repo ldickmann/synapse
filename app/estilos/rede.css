@@ -1,0 +1,484 @@
+/* Serviços: letras que se espalham, painel de rede neural vertical, Dendê operador, cartões e frase gigante. */
+
+.sinapse-titulo-gigante {
+  font-family: var(--fonte-sinapse-display), sans-serif;
+  font-size: clamp(42px, 10.5vw, 150px);
+  line-height: 0.9;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* As letras se espalham conforme a rolagem usando só transform (sem reflow de margem). */
+.sinapse-letra {
+  display: inline-block;
+  transform: translate(calc(var(--p, 1) * var(--i) * 0.16em), calc((1 - var(--p, 1)) * (0.12em + var(--i) * 0.03em)));
+  opacity: calc(0.35 + var(--p, 1) * 0.65);
+}
+
+.sinapse-servicos-apoio {
+  margin-top: 18px;
+  padding: 10px 14px;
+  color: var(--color-sinapse-texto-suave);
+  max-width: 50ch;
+  background: var(--color-sinapse-fundo-baixo);
+  background: color-mix(in srgb, var(--color-sinapse-fundo-baixo) 82%, transparent);
+  border-left: 2px solid var(--color-sinapse-ceu);
+}
+
+.sinapse-servicos-grade {
+  display: grid;
+  gap: 32px;
+  margin-top: 40px;
+}
+
+/* A rede vertical em canvas, num painel de hardware com parafusos de pixel, chaves táteis e o Dendê operador. */
+.sinapse-rede-moldura {
+  --parafuso: var(--color-sinapse-linha);
+  position: relative;
+  z-index: 1;
+  max-width: none;
+  padding: 8px;
+  background-color: var(--color-sinapse-fundo-baixo);
+  background-image:
+    linear-gradient(var(--parafuso), var(--parafuso)), linear-gradient(var(--parafuso), var(--parafuso)),
+    linear-gradient(var(--parafuso), var(--parafuso)), linear-gradient(var(--parafuso), var(--parafuso));
+  background-size: 4px 4px;
+  background-position:
+    4px 4px,
+    calc(100% - 4px) 4px,
+    4px calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 4px);
+  background-repeat: no-repeat;
+  border: 2px solid var(--color-sinapse-linha);
+  box-shadow: 8px 8px 0 color-mix(in srgb, var(--color-sinapse-ceu) 45%, transparent);
+  transition: border-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+.sinapse-rede-moldura[data-ligada="true"] {
+  --parafuso: var(--color-sinapse-dourado);
+  border-color: var(--color-sinapse-ceu);
+}
+
+@media (min-width: 768px) {
+  .sinapse-rede-moldura {
+    padding: 12px;
+  }
+}
+
+.sinapse-rede-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 2px 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--color-sinapse-linha);
+}
+
+.sinapse-rede-chaves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sinapse-rede-chave,
+.sinapse-rede-acao {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 6px 8px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-sinapse-texto);
+  background: var(--color-sinapse-fundo);
+  border: 1px solid var(--color-sinapse-ceu);
+  border-radius: var(--radius-sinapse-botao);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    border-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+@media (min-width: 560px) {
+  .sinapse-rede-barra {
+    gap: 8px;
+    padding: 4px 4px 10px;
+  }
+
+  .sinapse-rede-chaves {
+    gap: 6px;
+  }
+
+  .sinapse-rede-chave,
+  .sinapse-rede-acao {
+    gap: 6px;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+}
+
+.sinapse-rede-chave[data-servico="site"] {
+  --cor: var(--color-sinapse-azul);
+}
+
+.sinapse-rede-chave[data-servico="sistema"] {
+  --cor: var(--color-sinapse-dourado);
+}
+
+.sinapse-rede-chave[data-servico="manutencao"] {
+  --cor: var(--color-sinapse-pessego);
+}
+
+.sinapse-rede-acao {
+  --cor: var(--color-sinapse-rosa);
+}
+
+.sinapse-rede-chave-led,
+.sinapse-rede-acao-led {
+  width: 6px;
+  height: 6px;
+  background: var(--color-sinapse-linha);
+}
+
+.sinapse-rede-acao-led {
+  background: var(--color-sinapse-rosa);
+}
+
+.sinapse-rede-chave[aria-pressed="true"] {
+  background: var(--color-sinapse-fundo-alto);
+  border-color: var(--cor);
+  box-shadow: inset 0 -2px 0 var(--cor);
+}
+
+.sinapse-rede-chave[aria-pressed="true"] .sinapse-rede-chave-led {
+  background: var(--cor);
+}
+
+.sinapse-rede-chave[data-ativo="true"],
+.sinapse-rede-acao[data-ativo="true"] {
+  background: var(--cor);
+  color: var(--color-sinapse-fundo-baixo);
+  border-color: var(--cor);
+}
+
+.sinapse-rede-chave[data-ativo="true"] .sinapse-rede-chave-led,
+.sinapse-rede-acao[data-ativo="true"] .sinapse-rede-acao-led {
+  background: var(--color-sinapse-fundo-baixo);
+}
+
+.sinapse-rede-palco {
+  position: relative;
+}
+
+.sinapse-rede {
+  display: block;
+  width: 100%;
+  height: clamp(476px, 37vw, 516px);
+  font-family: var(--fonte-sinapse-texto), sans-serif;
+  touch-action: manipulation;
+}
+
+/* O Dendê operador: caminha pela pista superior até o conector da câmara (--leitor-x, --leitor-y),
+   encosta o axônio para ligar a rede e volta ao repouso. A transição só liga andando/voltando
+   para redimensionamentos não deslizarem o mascote parado. */
+.sinapse-operador {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  width: 39px;
+  --x: 0;
+  transform: translate(
+    calc(var(--leitor-inicio, 12px) + var(--x) * (var(--leitor-x, 56px) - var(--leitor-inicio, 12px))),
+    var(--leitor-y, 70px)
+  );
+  transition: none;
+  pointer-events: none;
+}
+
+.sinapse-operador[data-estado="andando"],
+.sinapse-operador[data-estado="voltando"] {
+  transition: transform 2200ms steps(28, end);
+}
+
+.sinapse-operador[data-estado="andando"][data-rapido="true"],
+.sinapse-operador[data-estado="voltando"][data-rapido="true"] {
+  transition-duration: 900ms;
+  transition-timing-function: steps(12, end);
+}
+
+.sinapse-operador[data-estado="andando"],
+.sinapse-operador[data-estado="batendo"] {
+  --x: 1;
+}
+
+.sinapse-operador[data-estado="parado"] .sinapse-mascote {
+  transform: scaleX(1);
+}
+
+.sinapse-operador[data-estado="voltando"] .sinapse-mascote {
+  transform: scaleX(-1);
+}
+
+.sinapse-operador .sinapse-mascote {
+  transform-origin: 50% 100%;
+}
+
+/* Andando ou encostando o axônio, o operador suspende o ciclo base de poses e disparos ociosos. */
+.sinapse-operador:not([data-estado="parado"])
+  :is(
+    .sinapse-mascote-copa,
+    .sinapse-mascote-pescoco,
+    .sinapse-mascote-corpo,
+    .sinapse-mascote-braco-e,
+    .sinapse-mascote-braco-d,
+    .sinapse-mascote-pe-e,
+    .sinapse-mascote-pe-d,
+    .sinapse-mascote-ponta-1,
+    .sinapse-mascote-ponta-2,
+    .sinapse-mascote-ponta-3,
+    .sinapse-mascote-olhos
+  ) {
+  animation: none;
+}
+
+.sinapse-operador:is([data-estado="andando"], [data-estado="voltando"]) .sinapse-mascote-pe-e {
+  animation: sinapse-passo 320ms steps(2) infinite;
+}
+
+.sinapse-operador:is([data-estado="andando"], [data-estado="voltando"]) .sinapse-mascote-pe-d {
+  animation: sinapse-passo 320ms steps(2) 160ms infinite;
+}
+
+.sinapse-operador:is([data-estado="andando"], [data-estado="voltando"]) .sinapse-mascote {
+  animation: sinapse-balanco 320ms steps(2) infinite;
+}
+
+/* Sinapse do operador: 3 quadros do axônio se estendendo e botão terminal acendendo em 50% (350 ms = aoEncostar). */
+.sinapse-operador[data-estado="batendo"] .sinapse-mascote-axonio {
+  visibility: visible;
+}
+
+.sinapse-operador[data-estado="batendo"] .sinapse-mascote-axonio-inicio {
+  animation: sinapse-axonio-1 700ms steps(1) 1 forwards;
+}
+
+.sinapse-operador[data-estado="batendo"] .sinapse-mascote-axonio-haste {
+  animation: sinapse-axonio-2 700ms steps(1) 1 forwards;
+}
+
+.sinapse-operador[data-estado="batendo"] .sinapse-mascote-axonio-botao {
+  fill: var(--color-sinapse-dourado);
+  animation: sinapse-axonio-3 700ms steps(1) 1 forwards;
+}
+
+@keyframes sinapse-axonio-1 {
+  0%,
+  14% {
+    visibility: hidden;
+  }
+  15%,
+  92% {
+    visibility: visible;
+  }
+  93%,
+  100% {
+    visibility: hidden;
+  }
+}
+
+@keyframes sinapse-axonio-2 {
+  0%,
+  30% {
+    visibility: hidden;
+  }
+  31%,
+  92% {
+    visibility: visible;
+  }
+  93%,
+  100% {
+    visibility: hidden;
+  }
+}
+
+@keyframes sinapse-axonio-3 {
+  0%,
+  42% {
+    visibility: hidden;
+  }
+  43%,
+  49% {
+    visibility: visible;
+    fill: var(--color-sinapse-dourado);
+  }
+  50%,
+  86% {
+    visibility: visible;
+    fill: var(--color-sinapse-estrela);
+  }
+  87%,
+  100% {
+    visibility: hidden;
+  }
+}
+
+.sinapse-servicos-lista {
+  display: grid;
+  gap: 2px;
+}
+
+.sinapse-servico[data-servico="site"] {
+  --cor: var(--color-sinapse-azul);
+}
+
+.sinapse-servico[data-servico="sistema"] {
+  --cor: var(--color-sinapse-dourado);
+}
+
+.sinapse-servico[data-servico="manutencao"] {
+  --cor: var(--color-sinapse-pessego);
+}
+
+.sinapse-servico {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 6px 16px;
+  padding: 22px 20px 22px 16px;
+  color: var(--color-sinapse-texto);
+  background: var(--color-sinapse-fundo-baixo);
+  border-left: 4px solid var(--color-sinapse-linha);
+  text-decoration: none;
+  transition:
+    background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    border-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    transform var(--dur-sinapse-curta) var(--ease-sinapse-pulso);
+}
+
+/* O nó de saída do serviço: três células, a dele acesa; :where() permite o estado ativo sobrescrever todas. */
+.sinapse-servico-no {
+  grid-row: 1 / 3;
+  display: flex;
+  gap: 4px;
+  padding-top: 8px;
+}
+
+.sinapse-servico-no i {
+  width: 8px;
+  height: 8px;
+  background: var(--color-sinapse-linha);
+  transition: background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+:where(.sinapse-servico[data-servico="site"]) .sinapse-servico-no i:nth-child(1),
+:where(.sinapse-servico[data-servico="sistema"]) .sinapse-servico-no i:nth-child(2),
+:where(.sinapse-servico[data-servico="manutencao"]) .sinapse-servico-no i:nth-child(3) {
+  background: var(--cor);
+}
+
+.sinapse-servico-nome {
+  font-size: clamp(20px, 2.2vw, 26px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.sinapse-servico-linha {
+  color: var(--color-sinapse-texto-suave);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.sinapse-servico[data-vencedora="true"] {
+  border-color: var(--cor);
+}
+
+.sinapse-servico[data-ativo="true"] {
+  background: var(--color-sinapse-fundo-alto);
+  border-left-color: var(--cor);
+  transform: translateX(6px);
+}
+
+.sinapse-servico[data-ativo="true"] .sinapse-servico-nome {
+  color: var(--cor);
+}
+
+.sinapse-servico[data-ativo="true"] .sinapse-servico-no i {
+  background: var(--color-sinapse-acento);
+}
+
+@media (min-width: 900px) {
+  .sinapse-servicos-lista {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .sinapse-servico {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto 1fr;
+    padding: 24px 22px 26px;
+    border-left: 0;
+    border-top: 4px solid var(--color-sinapse-linha);
+  }
+
+  .sinapse-servico::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 4px);
+    width: 2px;
+    height: 32px;
+    transform: translateX(-50%);
+    background: var(--color-sinapse-linha);
+    pointer-events: none;
+    transition: background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+  }
+
+  .sinapse-servico[data-vencedora="true"]::before {
+    background: var(--cor);
+  }
+
+  .sinapse-servico-no {
+    grid-row: 1;
+    padding-top: 0;
+    margin-bottom: 14px;
+  }
+
+  .sinapse-servico[data-ativo="true"] {
+    border-top-color: var(--cor);
+    transform: translateY(-6px);
+  }
+}
+
+/* Frase gigante: cada palavra entra conforme a rolagem, em degraus. */
+.sinapse-frase {
+  margin-top: clamp(64px, 9vw, 128px);
+  font-family: var(--fonte-sinapse-display), sans-serif;
+  font-size: clamp(30px, 5.4vw, 80px);
+  line-height: 0.98;
+  text-transform: uppercase;
+  max-width: 16ch;
+  text-shadow: 4px 4px 0 var(--color-sinapse-fundo-baixo);
+}
+
+.sinapse-frase-palavra {
+  --w: clamp(0, calc(var(--p, 1) * var(--n) * 1.15 - var(--i)), 1);
+  display: inline-block;
+  white-space: pre;
+  opacity: calc(0.12 + var(--w) * 0.88);
+  transform: translateY(calc((1 - var(--w)) * 0.3em));
+  color: var(--color-sinapse-texto);
+}
+
+.sinapse-frase-palavra:nth-child(4n + 2) {
+  color: var(--color-sinapse-dourado);
+}
+
+.sinapse-frase-palavra:nth-child(4n + 4) {
+  color: var(--color-sinapse-pessego);
+}
