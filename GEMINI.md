@@ -12,6 +12,8 @@ Antes de editar ou criar arquivos, leia obrigatoriamente:
    - `.claude/rules/conteudo.md` ao tocar `lib/**`.
    - `.claude/rules/interface.md` ao tocar `app/**` ou `componentes/**`.
    - `.claude/rules/testes.md` ao tocar `tests/**`, `playwright.config.ts` ou `scripts/**`.
+   - `.claude/rules/codigo.md` ao criar ou editar código em `app/**`, `componentes/**`, `lib/**`, `scripts/**` ou `tests/**`.
+   - `.claude/rules/seguranca.md` ao alterar código da página, scripts, `public/_headers`, `next.config.ts`, dependências ou `.github/**`.
 4. `CONTRIBUTING.md` ao criar branches, commits ou sugestões de PR.
 
 ## Convenções técnicas e de Git (obrigatórias)
@@ -73,3 +75,4 @@ pnpm verificar:testes
 - Se houve mudança em `app/` ou `componentes/`, execute também `pnpm verificar:screenshots` contra `pnpm start` e inspecione cada imagem gerada em `verificacao/screenshots/`.
 - No Windows/PowerShell, se a porta `3000` já estiver em uso por outro servidor (ex.: `pnpm dev`), defina outra porta antes dos testes: `$env:PORTA = '3100'; pnpm verificar:testes`.
 - Em `scripts/*.ts`, use apenas sintaxe aceita pelo Node com `erasableSyntaxOnly` (sem `enum` ou `namespace`).
+- **Revisão obrigatória do diff:** antes de commitar, audite `git diff` contra `.claude/rules/codigo.md` e `.claude/rules/seguranca.md` (JSDoc em exportados e comentários fiéis, limpeza StrictMode/timers/observers, ausência de `!`/`as any`/`@ts-ignore` em código novo ou alterado, acessos indexados checados, ausência de sinks XSS/URLs sem validação/Prototype Pollution, Actions pinadas por SHA e testes sem falsos positivos).
