@@ -7,7 +7,20 @@ const config = {
     'scope-enum': [
       1,
       'always',
-      ['hero', 'rede', 'mascote', 'fundo', 'trabalhos', 'contato', 'conteudo', 'testes', 'deps', 'claude', 'release'],
+      [
+        'hero',
+        'rede',
+        'mascote',
+        'fundo',
+        'trabalhos',
+        'sobre',
+        'contato',
+        'conteudo',
+        'testes',
+        'deps',
+        'claude',
+        'release',
+      ],
     ],
   },
 }
