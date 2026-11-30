@@ -41,7 +41,7 @@ git switch -c fix/foco-do-cabecalho
 | `chore`    | o que não cabe nos outros (configuração do repositório, versões) | nenhuma |
 | `revert`   | desfaz um commit anterior                                        | PATCH   |
 
-- **Escopo**, opcional: `hero`, `rede`, `robos`, `fundo`, `trabalhos`, `contato`, `conteudo`, `testes`, `deps`, `claude` ou `release`. Outro escopo só gera aviso.
+- **Escopo**, opcional: `hero`, `rede`, `mascote`, `fundo`, `trabalhos`, `contato`, `conteudo`, `testes`, `deps`, `claude` ou `release`. Outro escopo só gera aviso.
 - **Descrição**: no presente, começando por verbo em minúscula e sem ponto final, como em `fix(contato): corrige o foco do botão grande`. O título tem até 100 caracteres.
 - **Corpo**: depois de uma linha em branco, com linhas de até 100 caracteres.
 - **Quebra**: `!` antes dos dois-pontos, como em `feat(trabalhos)!: troca as âncoras das seções`. O rodapé `BREAKING CHANGE: <o que quebra>` explica, se precisar.
