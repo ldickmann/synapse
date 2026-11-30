@@ -2,17 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { SERVICOS, type Servico } from '@/lib/oferta'
-import { FRASE_GIGANTE, SERVICOS_APOIO, SERVICOS_LINHAS, SERVICOS_TITULO } from '@/lib/texto'
+import { FRASE_GIGANTE, ROTULOS_SERVICOS_CURTOS, SERVICOS_APOIO, SERVICOS_LINHAS, SERVICOS_TITULO } from '@/lib/texto'
 import { useAtivo } from './ativo'
 import { Operador, type PedidoOperador } from './Operador'
 import { Rede, type AcaoRede } from './Rede'
 import { useProgresso, useRevelar } from './revelar'
 
-const ROTULOS_CHAVE: Readonly<Record<Servico, string>> = {
-  site: 'Site',
-  sistema: 'Sistema',
-  manutencao: 'Manutenção',
-}
+const LETRAS_TITULO: readonly string[] = [...SERVICOS_TITULO]
+const PALAVRAS_FRASE: readonly string[] = FRASE_GIGANTE.split(' ')
 
 function ChaveServico({ id, ativa, aoClicar }: { id: Servico; ativa: boolean; aoClicar: (id: Servico) => void }) {
   const { ativo, props } = useAtivo()
@@ -28,7 +25,7 @@ function ChaveServico({ id, ativa, aoClicar }: { id: Servico; ativa: boolean; ao
       {...props}
     >
       <span className="sinapse-rede-chave-led" aria-hidden="true" />
-      {ROTULOS_CHAVE[id]}
+      {ROTULOS_SERVICOS_CURTOS[id]}
     </button>
   )
 }
@@ -50,15 +47,15 @@ function BotaoRuido({ aoClicar }: { aoClicar: () => void }) {
   )
 }
 
-function Servico({
+function CartaoServico({
   id,
   nome,
-  indice,
+  vencedora,
   aoAtivar,
 }: {
   id: Servico
   nome: string
-  indice: number
+  vencedora: boolean
   aoAtivar: (s: Servico) => void
 }) {
   const { ativo, props } = useAtivo()
@@ -75,9 +72,9 @@ function Servico({
       href="#contato"
       className="sinapse-servico"
       data-servico={id}
+      data-vencedora={vencedora ? 'true' : 'false'}
       data-efeito=""
       data-ativo={ativo ? 'true' : 'false'}
-      style={{ '--i': indice } as React.CSSProperties}
       {...props}
     >
       <span className="sinapse-servico-no" aria-hidden="true">
@@ -91,7 +88,11 @@ function Servico({
   )
 }
 
-// `mascote`: o mascote ignora a preferência de movimento reduzido; só depende da hidratação.
+/**
+ * Seção de Serviços (`#servicos`): título com letras espalhadas ao rolar, painel interativo da rede
+ * neural vertical (chaves táteis, ruído, canvas e Dendê operador), os 3 cartões alinhados às saídas
+ * no desktop (X5) e a frase gigante do atendimento. `mascote` segue a exceção do X4/G7.
+ */
 export function Servicos({ movimento, mascote }: { movimento: boolean; mascote: boolean }) {
   const [lendo, setLendo] = useState<Servico | null>(null)
   const [vencedora, setVencedora] = useState<Servico>('site')
@@ -100,17 +101,15 @@ export function Servicos({ movimento, mascote }: { movimento: boolean; mascote: 
   const [ligada, setLigada] = useState(false)
   const seqAcao = useRef(0)
   const seqOperador = useRef(0)
-  const timerLigada = useRef(0)
   const palcoRef = useRef<HTMLDivElement>(null)
   const gradeRef = useRef<HTMLDivElement>(null)
   const titulo = useProgresso<HTMLHeadingElement>(movimento, 0.4)
   const [ref, visto] = useRevelar<HTMLElement>(movimento)
   const frase = useProgresso<HTMLParagraphElement>(movimento, 0.3)
-  const palavras = FRASE_GIGANTE.split(' ')
 
   const dispararServico = useCallback((servico: Servico) => {
     setLendo(servico)
-    setAcao({ id: ++seqAcao.current, tipo: 'servico', servico, origem: 'usuario' })
+    setAcao({ id: ++seqAcao.current, tipo: 'servico', servico })
   }, [])
 
   const dispararRuido = useCallback(() => {
@@ -120,15 +119,6 @@ export function Servicos({ movimento, mascote }: { movimento: boolean; mascote: 
   const pedirOperador = useCallback((rapido: boolean, aoEncostar: () => void) => {
     setPedidoOperador({ id: ++seqOperador.current, rapido, aoEncostar })
   }, [])
-
-  const aoLigar = useCallback((ligadaAte: number) => {
-    setLigada(true)
-    window.clearTimeout(timerLigada.current)
-    const restante = Math.max(0, ligadaAte - performance.now())
-    timerLigada.current = window.setTimeout(() => setLigada(false), restante)
-  }, [])
-
-  useEffect(() => () => window.clearTimeout(timerLigada.current), [])
 
   const selecionado = lendo ?? vencedora
 
@@ -142,7 +132,7 @@ export function Servicos({ movimento, mascote }: { movimento: boolean; mascote: 
     >
       <div className="sinapse-conteudo">
         <h2 id="sinapse-servicos-titulo" ref={titulo} className="sinapse-titulo-gigante">
-          {[...SERVICOS_TITULO].map((letra, i) => (
+          {LETRAS_TITULO.map((letra, i) => (
             <span key={i} className="sinapse-letra" style={{ '--i': i } as React.CSSProperties}>
               {letra}
             </span>
@@ -173,27 +163,32 @@ export function Servicos({ movimento, mascote }: { movimento: boolean; mascote: 
                 aoPedirOperador={pedirOperador}
                 aoLendo={setLendo}
                 aoVencer={setVencedora}
-                aoLigar={aoLigar}
-                aoSelecionarSaida={setLendo}
+                aoLigadaMudar={setLigada}
               />
               <Operador ativo={mascote} pedido={pedidoOperador} />
             </div>
           </div>
           <div className="sinapse-servicos-lista">
-            {SERVICOS.map((s, i) => (
-              <Servico key={s.id} id={s.id} nome={s.nome} indice={i} aoAtivar={dispararServico} />
+            {SERVICOS.map((s) => (
+              <CartaoServico
+                key={s.id}
+                id={s.id}
+                nome={s.nome}
+                vencedora={vencedora === s.id}
+                aoAtivar={dispararServico}
+              />
             ))}
           </div>
         </div>
         <p ref={frase} className="sinapse-frase">
-          {palavras.map((palavra, i) => (
+          {PALAVRAS_FRASE.map((palavra, i) => (
             <span
               key={i}
               className="sinapse-frase-palavra"
-              style={{ '--i': i, '--n': palavras.length } as React.CSSProperties}
+              style={{ '--i': i, '--n': PALAVRAS_FRASE.length } as React.CSSProperties}
             >
               {palavra}
-              {i < palavras.length - 1 ? ' ' : ''}
+              {i < PALAVRAS_FRASE.length - 1 ? ' ' : ''}
             </span>
           ))}
         </p>
