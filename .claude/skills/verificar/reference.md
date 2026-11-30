@@ -24,7 +24,7 @@ Os critérios estão em `docs/especificacao.md` §5. Os títulos dos testes come
 | X1       | primeira tela e largura                               | `tests/site.spec.ts`                                   | em 375×667 e 390×844: monograma, `h1` e `whatsapp-hero` dentro da tela; `scrollWidth` até a largura da janela     |
 | X2       | hover e foco iguais                                   | `tests/site.spec.ts`                                   | todo `[data-efeito]` com `data-ativo="true"` por hover e por Tab, em 1440                                         |
 | X3       | paridade de texto                                     | `tests/site.spec.ts`                                   | texto de `main` igual nos três modos, mais de 100 caracteres, um `h1`, nenhuma palavra só na camada `aria-hidden` |
-| X4       | movimento reduzido completo                           | `tests/site.spec.ts`                                   | pelo menos 3 `section`, todas visíveis sem rolar, e o mesmo texto do modo normal e da página sem JavaScript       |
+| X4       | movimento reduzido completo                           | `tests/site.spec.ts`                                   | pelo menos 3 `section`, todas visíveis sem rolar, mesmo texto do modo normal e sem JS, e pose do cabeçalho ≥ 1 s  |
 
 Outros números que, se mudarem, afrouxam a verificação:
 

@@ -460,6 +460,11 @@ test.describe('X4 movimento reduzido: página estática e completa (1440)', () =
     await page.goto('/')
     await expect(page.locator('[data-motion="reduzido"]').first()).toBeAttached()
     await esperarEntrada(page)
+    // Exceção do X4: o reset de movimento reduzido em app/globals.css não pode zerar a duração das poses.
+    const duracaoPose = await page
+      .locator('.sinapse-cabecalho .sinapse-robo-cabeca')
+      .evaluate((el) => Number.parseFloat(getComputedStyle(el).animationDuration))
+    expect(duracaoPose, 'duração da pose do robô no cabeçalho com movimento reduzido (s)').toBeGreaterThanOrEqual(1)
     // Visíveis antes de rolar: nada espera a rolagem para aparecer.
     const visiveis = await page.evaluate(() =>
       Array.from(document.querySelectorAll('section')).map((secao) => {

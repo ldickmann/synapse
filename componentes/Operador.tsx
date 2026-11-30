@@ -74,7 +74,7 @@ export function Operador({
   }, [ativo, chamado, alvo])
 
   return (
-    <span className="sinapse-operador" data-estado={estado} aria-hidden="true">
+    <span className="sinapse-operador" data-estado={estado} data-mascote="" aria-hidden="true">
       <Robo variante="passeio" className="sinapse-robo-azul" />
       <span className="sinapse-operador-faisca" />
     </span>

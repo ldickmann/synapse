@@ -12,9 +12,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  /* Exceção do X4: o mascote (e o operador, animado por transition) mantém a duração real das poses. */
+  *:not([data-mascote], [data-mascote] *),
+  *:not([data-mascote], [data-mascote] *)::before,
+  *:not([data-mascote], [data-mascote] *)::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;

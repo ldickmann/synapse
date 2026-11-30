@@ -45,6 +45,7 @@ export function Robo({ variante, className = '' }: { variante: Variante; classNa
       aria-hidden="true"
       focusable="false"
       shapeRendering="crispEdges"
+      data-mascote=""
     >
       <g className="sinapse-robo-pernas" fill="currentColor">
         {PERNAS.map(([x, y, w, h], i) => (

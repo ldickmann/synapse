@@ -104,7 +104,7 @@ Cada critério tem a verificação que o prova, agrupado aqui pelo comando que r
 - **X1.** Em 375×667 e 390×844 não há rolagem horizontal, e monograma, h1 e botão de WhatsApp aparecem sem rolar.
 - **X2.** Todo elemento com efeito (`data-efeito`) chega ao mesmo estado (`data-ativo="true"`) por hover e por foco, em 1440.
 - **X3.** Paridade de texto (§2), comparando o modo normal, o movimento reduzido e a página sem JavaScript, e todo texto decorativo `aria-hidden` também existe fora dele.
-- **X4.** Com movimento reduzido, a página fica estática e completa: todas as `section` visíveis antes de rolar e o mesmo texto do modo normal. Os robôs continuam se mexendo (poses, piscada, passeio na barra, operador, aceno), porque são quadros discretos de poucos pixels; param a sequência de carregamento, o marquee, a varredura, a digitação dos trechos e as entradas de texto.
+- **X4.** Com movimento reduzido, a página fica estática e completa: todas as `section` visíveis antes de rolar e o mesmo texto do modo normal. Os robôs continuam se mexendo com a duração real das poses (pelo menos 1 s no cabeçalho; poses, piscada, passeio na barra, operador, aceno), porque são quadros discretos de poucos pixels; param a sequência de carregamento, o marquee, a varredura, a digitação dos trechos e as entradas de texto.
 
 **Na leitura dos arquivos** (`pnpm verificar:padroes`, `scripts/checar-padroes.ts`), em `app/`, `componentes/` e `lib/`:
 
