@@ -1110,6 +1110,7 @@ body {
   position: absolute;
   left: 12px;
   bottom: 8px;
+  z-index: 1;
   width: 39px;
   --x: 0;
   transform: translateX(calc(var(--x) * (100cqw - 63px)));
@@ -1191,7 +1192,7 @@ body {
 
 @keyframes sinapse-balanco {
   50% {
-    transform: translateY(-1px);
+    translate: 0 -1px;
   }
 }
 
