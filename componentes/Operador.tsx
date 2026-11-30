@@ -20,6 +20,14 @@ const ANDAR_CICLO_MS = 2200
 const ANDAR_RAPIDO_MS = 900
 const BATER_MS = 640
 
+/**
+ * Controla o Dendê operador que liga a rede ao encostar o axônio no conector do sensor.
+ * `ativo` segue a exceção do mascote em movimento reduzido (X4/G7), e `data-mascote` protege
+ * a `transition` do reset de `app/globals.css`. Cada `pedido` recebido interrompe qualquer
+ * caminhada em curso sem trava de ocupação (para cumprir o prazo do X5), escolhe a velocidade
+ * conforme `rapido` e dispara `aoEncostar` na metade do estado `batendo`, sincronizado com o
+ * quadro do brilho terminal do axônio.
+ */
 export function Operador({ ativo, pedido }: { ativo: boolean; pedido: PedidoOperador | null }) {
   const [estado, setEstado] = useState<Estado>('parado')
   const [rapido, setRapido] = useState(false)
