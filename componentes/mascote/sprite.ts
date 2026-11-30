@@ -6,6 +6,7 @@ export const LARGURA_MASCOTE = 13
 export const ALTURA_MASCOTE = 14
 export const VIEWBOX_MASCOTE = `0 0 ${LARGURA_MASCOTE} ${ALTURA_MASCOTE}`
 
+/** Retângulo de pixel no espaço do `viewBox` do mascote (`[x, y, largura, altura]`). */
 export type Retangulo = readonly [x: number, y: number, w: number, h: number]
 
 export const SPRITE_DENDE: readonly string[] = [
@@ -27,27 +28,38 @@ export const SPRITE_DENDE: readonly string[] = [
 
 /**
  * Converte linhas ASCII em retângulos SVG, juntando sequências horizontais contíguas.
- * `linhas` e `colunas` recortam a matriz para separar cada grupo animado do sprite.
+ * `linhas` e `colunas` recortam a matriz para separar cada grupo animado do sprite;
+ * células fora dos limites da linha são ignoradas sem gerar retângulos fantasmas.
  */
 export function extrairRetangulos(
   grade: readonly string[],
   simbolos: string,
-  linhas: readonly [inicio: number, fim: number] = [0, grade.length - 1],
-  colunas: readonly [inicio: number, fim: number] = [0, (grade[0]?.length ?? 0) - 1],
+  linhas: readonly [inicio: number, fim: number] = [0, Math.max(0, grade.length - 1)],
+  colunas: readonly [inicio: number, fim: number] = [0, Math.max(0, (grade[0]?.length ?? 0) - 1)],
 ): Retangulo[] {
   const retangulos: Retangulo[] = []
-  const [yInicio, yFim] = linhas
-  const [xInicio, xFim] = colunas
+  const yInicio = Math.max(0, linhas[0])
+  const yFim = Math.min(grade.length - 1, linhas[1])
+  const xInicio = Math.max(0, colunas[0])
+  const xFim = colunas[1]
+
   for (let y = yInicio; y <= yFim; y++) {
-    const linha = grade[y] ?? ''
+    const linha = grade[y]
+    if (linha === undefined) continue
+    const limiteX = Math.min(xFim, linha.length - 1)
     let x = xInicio
-    while (x <= xFim) {
-      if (!simbolos.includes(linha[x] ?? '')) {
+    while (x <= limiteX) {
+      const ch = linha[x]
+      if (ch === undefined || !simbolos.includes(ch)) {
         x++
         continue
       }
       const inicio = x
-      while (x <= xFim && simbolos.includes(linha[x] ?? '')) x++
+      while (x <= limiteX) {
+        const atual = linha[x]
+        if (atual === undefined || !simbolos.includes(atual)) break
+        x++
+      }
       retangulos.push([inicio, y, x - inicio, 1])
     }
   }
@@ -59,8 +71,9 @@ function fundirVerticais(retangulos: readonly Retangulo[]): Retangulo[] {
   const saida: Retangulo[] = []
   for (const [x, y, w, h] of retangulos) {
     const acima = saida.findIndex(([ox, oy, ow, oh]) => ox === x && ow === w && oy + oh === y)
-    if (acima !== -1) {
-      const [ox, oy, ow, oh] = saida[acima]
+    const existente = acima !== -1 ? saida[acima] : undefined
+    if (existente !== undefined) {
+      const [ox, oy, ow, oh] = existente
       saida[acima] = [ox, oy, ow, oh + h]
     } else {
       saida.push([x, y, w, h])

@@ -14,13 +14,24 @@ const PEDACOS = [
   TRABALHOS_TITULO.slice(5),
 ]
 
+/** Aceita apenas URLs `https:` em links externos de trabalhos, bloqueando protocolos inseguros. */
+function urlExternaSegura(bruta: string | null): string {
+  if (!bruta) return '#'
+  try {
+    const url = new URL(bruta)
+    return url.protocol === 'https:' ? url.href : '#'
+  } catch {
+    return '#'
+  }
+}
+
 function Cartao({ nome, tipo, imagem, link }: { nome: string; tipo: string; imagem: string | null; link: string }) {
   const { ativo, props } = useAtivo()
   return (
     <a
       href={link}
       target="_blank"
-      rel="noreferrer"
+      rel="noopener noreferrer"
       className="sinapse-trabalho"
       data-efeito=""
       data-ativo={ativo ? 'true' : 'false'}
@@ -42,6 +53,7 @@ function Cartao({ nome, tipo, imagem, link }: { nome: string; tipo: string; imag
   )
 }
 
+/** Seção de trabalhos publicados (`TRABALHOS_REAIS`); oculta a seção se não houver trabalhos com link. */
 export function Trabalhos({ movimento }: { movimento: boolean }) {
   const [ref, visto] = useRevelar<HTMLElement>(movimento)
   if (TRABALHOS_REAIS.length === 0) return null
@@ -67,7 +79,7 @@ export function Trabalhos({ movimento }: { movimento: boolean }) {
         <p className="sinapse-servicos-apoio">{TRABALHOS_APOIO}</p>
         <div className="sinapse-trabalhos-lista">
           {TRABALHOS_REAIS.map((t) => (
-            <Cartao key={t.id} nome={t.nome} tipo={t.tipo} imagem={t.imagem} link={t.link ?? '#'} />
+            <Cartao key={t.id} nome={t.nome} tipo={t.tipo} imagem={t.imagem} link={urlExternaSegura(t.link)} />
           ))}
         </div>
       </div>

@@ -33,32 +33,54 @@ export const SOBRE_ROTAS = {
 /** Blumenau, SC: as coordenadas mostradas na placa de Quem faz. */
 export const COORDENADAS = { lat: '-26.9189', lon: '-49.0658' } as const
 
-/** Converte COORDENADAS em graus com vírgula e hemisfério ("26,9189° S" e "49,0658° O"). */
+/**
+ * Converte COORDENADAS em graus com vírgula e hemisfério ("26,9189° S" e "49,0658° O").
+ * Valida faixa geográfica e finitude para falhar explicitamente em build caso os dados fiquem inválidos.
+ */
 export function coordenadaFormatada(coordenadas: { readonly lat: string; readonly lon: string } = COORDENADAS): {
   readonly lat: string
   readonly lon: string
 } {
-  const formatar = (bruto: string, positivo: string, negativo: string) => {
-    const numero = Number(bruto)
+  const formatar = (bruto: string, positivo: string, negativo: string, limite: number) => {
+    const limpo = bruto.trim()
+    if (limpo === '') throw new RangeError('Coordenada vazia não pode ser formatada')
+    const numero = Number(limpo)
+    if (!Number.isFinite(numero) || Math.abs(numero) > limite) {
+      throw new RangeError(`Coordenada fora da faixa válida: ${bruto}`)
+    }
     const absoluto = Math.abs(numero).toFixed(4).replace('.', ',')
     return `${absoluto}° ${numero < 0 ? negativo : positivo}`
   }
   return {
-    lat: formatar(coordenadas.lat, 'N', 'S'),
-    lon: formatar(coordenadas.lon, 'L', 'O'),
+    lat: formatar(coordenadas.lat, 'N', 'S', 90),
+    lon: formatar(coordenadas.lon, 'L', 'O', 180),
   }
 }
 
-/** 5547988420692 vira +55 (47) 98842-0692. */
+/**
+ * Formata telefone brasileiro com DDI+DDD: aceita 13 dígitos (celular `5-4`, ex.: `+55 (47) 98842-0692`)
+ * ou 12 dígitos (fixo `4-4`), ignorando caracteres não numéricos; devolve o valor original se fora do padrão.
+ */
 export function numeroFormatado(numero: string = NUMERO_WHATSAPP): string {
-  const pais = numero.slice(0, 2)
-  const ddd = numero.slice(2, 4)
-  const resto = numero.slice(4)
-  return `+${pais} (${ddd}) ${resto.slice(0, 5)}-${resto.slice(5)}`
+  const digitos = numero.replace(/\D/g, '')
+  if (digitos.length !== 13 && digitos.length !== 12) return numero
+  const pais = digitos.slice(0, 2)
+  const ddd = digitos.slice(2, 4)
+  const resto = digitos.slice(4)
+  const corte = digitos.length === 13 ? 5 : 4
+  return `+${pais} (${ddd}) ${resto.slice(0, corte)}-${resto.slice(corte)}`
 }
 
 export const SERVICOS_TITULO = 'Serviços'
 export const SERVICOS_APOIO = 'Você me conta do negócio; o Dendê liga a rede e ela decide o que entregar.'
+
+/** Rótulos curtos compartilhados pelas chaves táteis e pelas saídas da rede neural. */
+export const ROTULOS_SERVICOS_CURTOS: Readonly<Record<Servico, string>> = {
+  site: 'Site',
+  sistema: 'Sistema',
+  manutencao: 'Manutenção',
+}
+
 export const SERVICOS_LINHAS: Readonly<Record<Servico, string>> = {
   site: 'Carrega rápido, funciona no celular e diz o que você faz e como falar com você.',
   sistema: 'Um painel ou sistema feito para o jeito que o seu negócio trabalha.',
@@ -78,7 +100,7 @@ export const CONTATO_TEXTO = 'Me conta o que o seu negócio precisa. Eu respondo
 export const RODAPE_TOPO = 'Voltar ao topo'
 
 /** Trechos de script que flutuam atrás do texto (decorativos, aria-hidden). "01000100 01001100 01001011" é DLK em ASCII. */
-export const TRECHOS: readonly string[][] = [
+export const TRECHOS: readonly (readonly string[])[] = [
   ['const disparar = (x) =>', '  x > limiar ? x : 0', 'rede.camadas.map(disparar)'],
   ['01000100 01001100 01001011', 'peso += taxa * erro', 'while (erro > 0.01) treinar()'],
   ['fetch("/orcamento")', '  .then(ler)', '  .then(responder)'],
