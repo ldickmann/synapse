@@ -23,6 +23,7 @@ import {
 // Os grupos (copa, pescoço, corpo, olhos, núcleo, braços, pés e quadros alternativos de aceno e
 // axônio) animam por quadros discretos em CSS (steps), sem interpolação, mantendo a exceção do X4.
 
+/** Variante de pose do mascote Dendê, vinculada às classes `.sinapse-mascote-*` do CSS. */
 export type Variante = 'passeio' | 'pousado' | 'acenando' | 'boot' | 'operador' | 'leitor'
 
 const Retangulos = ({ lista, className }: { lista: readonly Retangulo[]; className?: string }) => (
@@ -33,6 +34,11 @@ const Retangulos = ({ lista, className }: { lista: readonly Retangulo[]; classNa
   </>
 )
 
+/**
+ * Renderiza o SVG decorativo do Dendê (`aria-hidden="true"` para preservar X3).
+ * Leva `data-mascote=""` para manter as poses animadas sob movimento reduzido (exceção do X4/G7)
+ * e monta os grupos extras de aceno ou axônio apenas nas variantes que os utilizam.
+ */
 export function Mascote({ variante, className = '' }: { variante: Variante; className?: string }) {
   const classes = `sinapse-mascote sinapse-mascote-${variante}${className ? ` ${className}` : ''}`
   return (
@@ -53,29 +59,34 @@ export function Mascote({ variante, className = '' }: { variante: Variante; clas
       <g className="sinapse-mascote-braco-e" fill="currentColor">
         <Retangulos lista={BRACO_E} />
       </g>
-      <g className="sinapse-mascote-braco-d" fill="currentColor">
-        <Retangulos lista={BRACO_D} />
-      </g>
-      <g className="sinapse-mascote-braco-d-alto" fill="currentColor">
-        <Retangulos lista={BRACO_D_ALTO_BASE} />
-        <g className="sinapse-mascote-braco-d-alto-a">
-          <Retangulos lista={BRACO_D_ALTO_PONTA_A} />
+      {variante === 'acenando' ? (
+        <g className="sinapse-mascote-braco-d-alto" fill="currentColor">
+          <Retangulos lista={BRACO_D_ALTO_BASE} />
+          <g className="sinapse-mascote-braco-d-alto-a">
+            <Retangulos lista={BRACO_D_ALTO_PONTA_A} />
+          </g>
+          <g className="sinapse-mascote-braco-d-alto-b">
+            <Retangulos lista={BRACO_D_ALTO_PONTA_B} />
+          </g>
         </g>
-        <g className="sinapse-mascote-braco-d-alto-b">
-          <Retangulos lista={BRACO_D_ALTO_PONTA_B} />
+      ) : (
+        <g className="sinapse-mascote-braco-d" fill="currentColor">
+          <Retangulos lista={BRACO_D} />
         </g>
-      </g>
-      <g className="sinapse-mascote-axonio" fill="currentColor">
-        <g className="sinapse-mascote-axonio-inicio">
-          <Retangulos lista={AXONIO_INICIO} />
+      )}
+      {variante === 'operador' && (
+        <g className="sinapse-mascote-axonio" fill="currentColor">
+          <g className="sinapse-mascote-axonio-inicio">
+            <Retangulos lista={AXONIO_INICIO} />
+          </g>
+          <g className="sinapse-mascote-axonio-haste">
+            <Retangulos lista={AXONIO_HASTE} />
+          </g>
+          <g className="sinapse-mascote-axonio-botao">
+            <Retangulos lista={AXONIO_BOTAO} />
+          </g>
         </g>
-        <g className="sinapse-mascote-axonio-haste">
-          <Retangulos lista={AXONIO_HASTE} />
-        </g>
-        <g className="sinapse-mascote-axonio-botao">
-          <Retangulos lista={AXONIO_BOTAO} />
-        </g>
-      </g>
+      )}
       <g className="sinapse-mascote-corpo" fill="currentColor">
         <Retangulos lista={CORPO} />
         <g className="sinapse-mascote-olhos">

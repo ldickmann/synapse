@@ -20,6 +20,11 @@ import { Memoria, type ModoRam, type PulsoRam } from './Memoria'
 import { Monograma } from './Monograma'
 import { useRevelar } from './revelar'
 
+const COORDENADA_GRAUS = coordenadaFormatada()
+const LINHAS_CONDICIONAIS = linhasCondicionais()
+const TELEFONE_FORMATADO = numeroFormatado()
+const WHATSAPP_HREF = linkWhatsApp()
+
 /** Os trechos de script são desenhados por `content: attr(...)`: decoração que não vira texto (X3). */
 function Trechos() {
   return (
@@ -111,6 +116,11 @@ function IconeConversa() {
   )
 }
 
+/**
+ * Seção Quem faz (`#quem`): documento de apresentação à esquerda (com `linhasCondicionais()` do §6)
+ * e placa de hardware interativa à direita (leitor LCD de coordenadas, pente de RAM em slot DIMM com
+ * Dendê leitor e mostrador de WhatsApp em linha única validado pelo X7).
+ */
 export function Sobre({ movimento }: { movimento: boolean }) {
   const [ref, visto] = useRevelar<HTMLElement>(movimento)
   const numero = useAtivo()
@@ -122,14 +132,15 @@ export function Sobre({ movimento }: { movimento: boolean }) {
   const seqPulso = useRef(0)
   const timerPulso = useRef(0)
 
-  const formatada = coordenadaFormatada()
-  const condicionais = linhasCondicionais()
-
-  const pulsarTrilhas = useCallback((modo: ModoRam) => {
-    setPulso(modo)
-    window.clearTimeout(timerPulso.current)
-    timerPulso.current = window.setTimeout(() => setPulso('nenhum'), 900)
-  }, [])
+  const pulsarTrilhas = useCallback(
+    (modo: ModoRam) => {
+      if (!movimento) return
+      setPulso(modo)
+      window.clearTimeout(timerPulso.current)
+      timerPulso.current = window.setTimeout(() => setPulso('nenhum'), 900)
+    },
+    [movimento],
+  )
 
   useEffect(() => () => window.clearTimeout(timerPulso.current), [])
 
@@ -170,7 +181,7 @@ export function Sobre({ movimento }: { movimento: boolean }) {
             {SOBRE_ATENDIMENTO}
           </p>
 
-          {condicionais.map((linha) => (
+          {LINHAS_CONDICIONAIS.map((linha) => (
             <p key={linha} className="sinapse-sobre-condicional">
               {linha}
             </p>
@@ -206,9 +217,10 @@ export function Sobre({ movimento }: { movimento: boolean }) {
                   <span className="sinapse-coordenadas-tag" data-tag={decimal ? 'decimal' : 'graus'} />
                 </span>
                 <span className="sinapse-coordenadas-linhas">
-                  <span className="sinapse-coordenada">{decimal ? COORDENADAS.lat : formatada.lat}</span>{' '}
-                  <span className="sinapse-coordenada">{decimal ? COORDENADAS.lon : formatada.lon}</span>
+                  <span className="sinapse-coordenada">{decimal ? COORDENADAS.lat : COORDENADA_GRAUS.lat}</span>{' '}
+                  <span className="sinapse-coordenada">{decimal ? COORDENADAS.lon : COORDENADA_GRAUS.lon}</span>
                 </span>
+                <span className="sinapse-so-leitor">, alternar entre graus e decimal</span>
               </button>
               <span className="sinapse-placa-trilha sinapse-placa-trilha-topo" aria-hidden="true" />
             </div>
@@ -220,6 +232,7 @@ export function Sobre({ movimento }: { movimento: boolean }) {
 
           <Memoria
             ativo={movimento}
+            modo={modoRam}
             escrevendo={numero.ativo}
             pulsoExterno={pulsoExterno}
             aoMudarModo={setModoRam}
@@ -229,7 +242,7 @@ export function Sobre({ movimento }: { movimento: boolean }) {
           <div className="sinapse-placa-base">
             <span className="sinapse-placa-trilha sinapse-placa-trilha-base" aria-hidden="true" />
             <a
-              href={linkWhatsApp()}
+              href={WHATSAPP_HREF}
               className="sinapse-numero"
               data-efeito=""
               data-ativo={numero.ativo ? 'true' : 'false'}
@@ -239,7 +252,7 @@ export function Sobre({ movimento }: { movimento: boolean }) {
                 <IconeConversa />
                 <span className="sinapse-numero-rotulo">WhatsApp </span>
               </span>
-              <span className="sinapse-numero-digitos">{numeroFormatado()}</span>
+              <span className="sinapse-numero-digitos">{TELEFONE_FORMATADO}</span>
             </a>
           </div>
         </div>
