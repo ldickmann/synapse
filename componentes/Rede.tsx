@@ -10,20 +10,20 @@ import { SERVICOS, type Servico } from '@/lib/oferta'
 // e dourado, os neurônios brilham, os valores das saídas se mexem e a vencedora ganha a caixa.
 // Passar sobre um serviço força a saída dele a vencer. As cores vêm dos tokens (G26).
 
-/** Evento que o robô operador dispara no canvas ao bater na rede. */
+/** Evento que o Dendê operador dispara no canvas ao encostar o axônio na rede. */
 export const EVENTO_LIGAR = 'sinapse-ligar'
 
 const ENTRADAS = 16
 const OCULTOS = 28
 const PERIODO_MS = 2600
 const DURACAO_ONDA_MS = 1500
-/** Depois da batida do robô a rede trabalha por este tempo e depois para no último estado. */
+/** Depois do contato do operador a rede trabalha por este tempo e depois para no último estado. */
 const LIGADA_MS = 9000
 const GRADE = 12
 
 type Camada = { x: number; n: number }
 
-/** Glifos de 12×12 que a entrada "lê": d, L, K e o robô. */
+/** Glifos de 12×12 que a entrada "lê": d, L e K. */
 const GLIFOS: readonly string[][] = [
   [
     '........####',
@@ -66,20 +66,6 @@ const GLIFOS: readonly string[][] = [
     '.###....###.',
     '.###.....###',
     '............',
-  ],
-  [
-    '.....##.....',
-    '.....#......',
-    '..########..',
-    '..########..',
-    '..#.####.#..',
-    '..########..',
-    '..#....#.#..',
-    '..########..',
-    '.....##.....',
-    '...######...',
-    '.#.######.#.',
-    '...##..##...',
   ],
 ]
 
@@ -326,7 +312,7 @@ export function Rede({ destaque, ativo }: { destaque: Servico | null; ativo: boo
       quadro = visivel && ativo && agora < ligadaAte ? requestAnimationFrame(tique) : 0
     }
 
-    // A batida do robô: a rede liga, com uma onda nova na hora (a saída em destaque vence).
+    // O contato do operador: a rede liga, com uma onda nova na hora (a saída em destaque vence).
     const ligar = () => {
       const agora = performance.now()
       inicioOnda = agora

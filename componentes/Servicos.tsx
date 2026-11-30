@@ -57,8 +57,8 @@ function Servico({
   )
 }
 
-// `robos`: os robôs ignoram a preferência de movimento reduzido; só dependem da hidratação.
-export function Servicos({ movimento, robos }: { movimento: boolean; robos: boolean }) {
+// `mascote`: o mascote ignora a preferência de movimento reduzido; só depende da hidratação.
+export function Servicos({ movimento, mascote }: { movimento: boolean; mascote: boolean }) {
   const [destaque, setDestaque] = useState<Servico | null>(null)
   const moldura = useRef<HTMLDivElement>(null)
   const titulo = useProgresso<HTMLHeadingElement>(movimento, 0.4)
@@ -86,7 +86,7 @@ export function Servicos({ movimento, robos }: { movimento: boolean; robos: bool
         <div className="sinapse-servicos-grade">
           <div ref={moldura} className="sinapse-rede-moldura">
             <Rede destaque={destaque} ativo={movimento} />
-            <Operador ativo={robos} chamado={destaque} alvo={moldura} />
+            <Operador ativo={mascote} chamado={destaque} alvo={moldura} />
           </div>
           <div className="sinapse-servicos-lista">
             {SERVICOS.map((s, i) => (

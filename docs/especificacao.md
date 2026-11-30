@@ -40,7 +40,7 @@ O que a página precisa fazer, o piso de qualidade, os limites de desempenho, os
 - Contraste mínimo de 4,5:1 em texto corrido e de 3:1 em texto de 24 px ou mais e em elementos de interface. Os pares aprovados estão anotados em `app/tokens.css`.
 - Foco visível em todo elemento interativo, com contorno de pelo menos 3 px (G12).
 - Todo efeito de hover tem o mesmo estado por foco de teclado (X2).
-- Movimento reduzido: a página fica estática e completa, sem sequência automática e sem inércia, com a exceção dos robôs (X4).
+- Movimento reduzido: a página fica estática e completa, sem sequência automática e sem inércia, com a exceção do mascote (X4).
 - Movimento automático: no máximo uma sequência orquestrada por página, sempre disparada por ação do visitante (toque ou passagem da rolagem) e executada uma vez.
 - Paridade de texto: o texto de `main`, sem os nós `aria-hidden`, é o mesmo no modo normal, com movimento reduzido e sem JavaScript, e há um único `h1` (X3).
 - Cor só em `app/tokens.css` (G26).
@@ -93,7 +93,7 @@ Cada critério tem a verificação que o prova, agrupado aqui pelo comando que r
 **Nos testes do Playwright** (`pnpm verificar:testes`, `tests/site.spec.ts`, contra `pnpm start`):
 
 - **G4.** Todo link de WhatsApp (`a[href^="https://wa.me/"]`) é igual a `linkWhatsApp()`, e há pelo menos um.
-- **G7.** Com movimento reduzido, a página marca `data-motion="reduzido"`, e duas capturas com 3 s de intervalo depois da carga diferem em menos de 0,5 % dos pixels, com os robôs mascarados (X4).
+- **G7.** Com movimento reduzido, a página marca `data-motion="reduzido"`, e duas capturas com 3 s de intervalo depois da carga diferem em menos de 0,5 % dos pixels, com o mascote mascarado (X4).
 - **G10.** Transferência e JS dentro dos limites do §4, somando o `transferSize` das respostas em 390×844.
 - **G12.** Foco visível: depois de `Tab` repetido, cada um de 5 elementos focados mostra contorno de pelo menos 3 px, em 1440.
 - **G14.** Nenhuma requisição a `fonts.googleapis.com` ou `fonts.gstatic.com`.
@@ -104,7 +104,7 @@ Cada critério tem a verificação que o prova, agrupado aqui pelo comando que r
 - **X1.** Em 375×667 e 390×844 não há rolagem horizontal, e monograma, h1 e botão de WhatsApp aparecem sem rolar.
 - **X2.** Todo elemento com efeito (`data-efeito`) chega ao mesmo estado (`data-ativo="true"`) por hover e por foco, em 1440.
 - **X3.** Paridade de texto (§2), comparando o modo normal, o movimento reduzido e a página sem JavaScript, e todo texto decorativo `aria-hidden` também existe fora dele.
-- **X4.** Com movimento reduzido, a página fica estática e completa: todas as `section` visíveis antes de rolar e o mesmo texto do modo normal. Os robôs continuam se mexendo com a duração real das poses (pelo menos 1 s no cabeçalho; poses, piscada, passeio na barra, operador, aceno), porque são quadros discretos de poucos pixels; param a sequência de carregamento, o marquee, a varredura, a digitação dos trechos e as entradas de texto.
+- **X4.** Com movimento reduzido, a página fica estática e completa: todas as `section` visíveis antes de rolar e o mesmo texto do modo normal. O mascote continua se mexendo com a duração real das poses (pelo menos 1 s no cabeçalho; poses, piscada, passeio na barra, operador, aceno), porque são quadros discretos de poucos pixels; param a sequência de carregamento, o marquee, a varredura, a digitação dos trechos e as entradas de texto.
 
 **Na leitura dos arquivos** (`pnpm verificar:padroes`, `scripts/checar-padroes.ts`), em `app/`, `componentes/` e `lib/`:
 
@@ -144,7 +144,7 @@ Dado pendente é `null` em `lib/`, e o texto que depende dele não é renderizad
 
 Criada em 2026-10-10. O foco é layout, design, UI e UX, com micro-interações no centro.
 
-**Modelo.** [meesverberne.com](https://meesverberne.com/): nome gigante, marquee, bloco "sobre" com coordenadas e telefone, título de trabalhos com letras espalhadas ("W O RK") e contato em pedaços ("C ON NECT"). No lugar dos pássaros do modelo entram mini IAs em pixel art, trechos de script, binários e redes neurais.
+**Modelo.** [meesverberne.com](https://meesverberne.com/): nome gigante, marquee, bloco "sobre" com coordenadas e telefone, título de trabalhos com letras espalhadas ("W O RK") e contato em pedaços ("C ON NECT"). No lugar dos pássaros do modelo entra o Dendê, um neurônio piramidal em pixel art, junto com trechos de script, binários e redes neurais.
 
 **Técnica.** Sem WebGL: CSS, SVG e canvas 2D. O invólucro (`componentes/Pagina.tsx`) fica sempre em `data-render="css"`, com `data-motion` (`"normal"` ou `"reduzido"`) e `data-pronto` (`true` depois da hidratação, quando entram os canvas e os efeitos por JavaScript). O HTML do servidor já traz o texto inteiro e o quadriculado em CSS.
 
@@ -164,9 +164,9 @@ Criada em 2026-10-10. O foco é layout, design, UI e UX, com micro-interações 
 **Seções, na ordem.** Textos em `lib/texto.ts`; fatos nos outros arquivos de `lib/`.
 
 1. **Carregamento:** sequência só em CSS ("iniciando sinapses") que vem no HTML, roda uma vez e some sozinha. É `aria-hidden` e não aparece com movimento reduzido.
-2. **Cabeçalho fixo:** monograma, nome, navegação por âncoras (Serviços, Trabalhos, Quem, Perguntas, Contato) e uma mini IA que passeia pela barra.
+2. **Cabeçalho fixo:** monograma, nome, navegação por âncoras (Serviços, Trabalhos, Quem, Perguntas, Contato) e o Dendê passeando pela barra.
 3. **Hero (`#topo`):** o nome completo gigante, uma palavra por linha (abreviado, no máximo, para "Lucas E. Dickmann"), que decodifica de 0 e 1 para as letras. Depois, o marquee de papéis, o h1 `Faço o site do seu negócio em Blumenau.`, o apoio e o botão de WhatsApp.
-4. **Serviços (`#servicos`):** título gigante, os três serviços, uma frase gigante do atendimento e a rede neural em canvas (16 entradas, duas camadas ocultas de 28 neurônios, três saídas). Uma onda de ativação atravessa a rede a cada 2,6 s, e passar sobre um serviço força a saída dele a vencer. Um robô operador caminha até a rede e a liga com uma batidinha.
+4. **Serviços (`#servicos`):** título gigante, os três serviços, uma frase gigante do atendimento e a rede neural em canvas (16 entradas, duas camadas ocultas de 28 neurônios, três saídas). Uma onda de ativação atravessa a rede a cada 2,6 s, e passar sobre um serviço força a saída dele a vencer. O Dendê operador caminha até a rede e a liga encostando o axônio.
 5. **Trabalhos (`#trabalhos`):** "T RA BA LHOS" em pedaços, como o "W O RK" do modelo. Os trabalhos de `TRABALHOS_REAIS` abrem em aba nova.
 6. **Quem faz (`#quem`):** texto de `lib/`, as coordenadas de Blumenau, o telefone formatado, trechos de script, uma faixa de bits e um pente de memória RAM cujas células acendem em leitura e escrita.
 7. **Perguntas (`#perguntas`):** as de `lib/oferta.ts`.
@@ -174,6 +174,6 @@ Criada em 2026-10-10. O foco é layout, design, UI e UX, com micro-interações 
 
 **Fundo.** A nebulosa em pixels num canvas 2D: céu marinho com estrelas em cima, azul aberto no meio e, embaixo, a crista de poeira desenhada por ruído em blocos, igual em toda visita. Por cima, sinapses: células acendem sozinhas e no rastro do ponteiro e apagam em meio segundo. Sem laço de animação quando não há faísca.
 
-**Texto decorativo.** Trechos de script, bits, endereços da memória e as camadas que ciclam 0 e 1 são `aria-hidden` ou desenhados por `content: attr(...)`, para não entrarem na paridade de texto (X3). Os robôs são SVG de 12×14 células com cor por `currentColor` e trocam de pose em quadros segurados por tempos desiguais, sem interpolação, como o pássaro do modelo.
+**Texto decorativo.** Trechos de script, bits, endereços da memória e as camadas que ciclam 0 e 1 são `aria-hidden` ou desenhados por `content: attr(...)`, para não entrarem na paridade de texto (X3). O mascote é o Dendê, um neurônio piramidal em pixel art, SVG de 13×14 células com cor por `currentColor`, que troca de pose em quadros segurados por tempos desiguais, sem interpolação, como o pássaro do modelo.
 
 **Pedido do Lucas.** Criatividade e detalhe nas transições, nos carregamentos e nas interações: "expressivo, interativo e harmônico".

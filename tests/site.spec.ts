@@ -93,8 +93,8 @@ test.describe('G7 movimento reduzido', () => {
     await page.goto('/')
     await expect(page.locator('[data-motion="reduzido"]').first()).toBeAttached()
     await esperarEntrada(page)
-    // Os robôs continuam se mexendo com movimento reduzido (exceção do X4): ficam fora da comparação.
-    const mask = [page.locator('.sinapse-robo'), page.locator('.sinapse-operador-faisca')]
+    // O mascote continua se mexendo com movimento reduzido (exceção do X4): fica fora da comparação.
+    const mask = [page.locator('.sinapse-mascote')]
     const antes = await page.screenshot({ mask })
     await page.waitForTimeout(3000)
     const depois = await page.screenshot({ mask })
@@ -462,9 +462,9 @@ test.describe('X4 movimento reduzido: página estática e completa (1440)', () =
     await esperarEntrada(page)
     // Exceção do X4: o reset de movimento reduzido em app/globals.css não pode zerar a duração das poses.
     const duracaoPose = await page
-      .locator('.sinapse-cabecalho .sinapse-robo-cabeca')
+      .locator('.sinapse-cabecalho .sinapse-mascote-copa')
       .evaluate((el) => Number.parseFloat(getComputedStyle(el).animationDuration))
-    expect(duracaoPose, 'duração da pose do robô no cabeçalho com movimento reduzido (s)').toBeGreaterThanOrEqual(1)
+    expect(duracaoPose, 'duração da pose do mascote no cabeçalho com movimento reduzido (s)').toBeGreaterThanOrEqual(1)
     // Visíveis antes de rolar: nada espera a rolagem para aparecer.
     const visiveis = await page.evaluate(() =>
       Array.from(document.querySelectorAll('section')).map((secao) => {

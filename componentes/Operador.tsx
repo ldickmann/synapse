@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Servico } from '@/lib/oferta'
 import { EVENTO_LIGAR } from './Rede'
-import { Robo } from './Robo'
+import { Mascote } from './Mascote'
 
-// O robô operador: caminha pela base do painel até a rede, dá uma batidinha, a rede liga e ele
-// volta a caminhar. Repete de tempos em tempos; passar sobre um serviço chama o robô na hora.
+// O Dendê operador: caminha pela base do painel até a rede, encosta o axônio, a rede liga e ele
+// volta a caminhar. Repete de tempos em tempos; passar sobre um serviço chama o operador na hora.
 // Estados em data-estado: "parado", "andando", "batendo" e "voltando"; a posição vai em --x (0 a 1).
 
 type Estado = 'parado' | 'andando' | 'batendo' | 'voltando'
@@ -67,7 +67,7 @@ export function Operador({
     }
   }, [ativo, alvo])
 
-  // Um serviço em destaque chama o robô para bater na rede (a rede lê o destaque na batida).
+  // Um serviço em destaque chama o Dendê operador para ligar a rede (a rede lê o destaque no contato).
   useEffect(() => {
     if (!ativo || !chamado) return
     alvo.current?.dispatchEvent(new CustomEvent('sinapse-chamar'))
@@ -75,8 +75,7 @@ export function Operador({
 
   return (
     <span className="sinapse-operador" data-estado={estado} data-mascote="" aria-hidden="true">
-      <Robo variante="passeio" className="sinapse-robo-azul" />
-      <span className="sinapse-operador-faisca" />
+      <Mascote variante="operador" className="sinapse-mascote-azul" />
     </span>
   )
 }

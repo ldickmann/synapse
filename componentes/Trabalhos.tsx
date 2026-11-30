@@ -3,10 +3,10 @@
 import { TRABALHOS_REAIS } from '@/lib/trabalhos'
 import { TRABALHOS_APOIO, TRABALHOS_LINK, TRABALHOS_TITULO } from '@/lib/texto'
 import { useAtivo } from './ativo'
+import { Mascote } from './Mascote'
 import { useRevelar } from './revelar'
-import { Robo } from './Robo'
 
-/** "T RA BA LHOS" como o "W O RK" do modelo: pedaços com respiro, o robô dourado em cima do último. */
+/** "T RA BA LHOS" como o "W O RK" do modelo: pedaços com respiro, o Dendê dourado em cima do último. */
 const PEDACOS = [
   TRABALHOS_TITULO.slice(0, 1),
   TRABALHOS_TITULO.slice(1, 3),
@@ -60,8 +60,8 @@ export function Trabalhos({ movimento }: { movimento: boolean }) {
               {pedaco}
             </span>
           ))}
-          <span className="sinapse-trabalhos-robo" aria-hidden="true">
-            <Robo variante="pousado" className="sinapse-robo-dourado" />
+          <span className="sinapse-trabalhos-mascote" aria-hidden="true">
+            <Mascote variante="pousado" className="sinapse-mascote-dourado" />
           </span>
         </h2>
         <p className="sinapse-servicos-apoio">{TRABALHOS_APOIO}</p>

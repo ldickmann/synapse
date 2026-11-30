@@ -4,7 +4,7 @@ import { NOME_COMPLETO } from '@/lib/marca'
 import { NAV } from '@/lib/texto'
 import { useAtivo } from './ativo'
 import { Monograma } from './Monograma'
-import { Robo } from './Robo'
+import { Mascote } from './Mascote'
 
 function LinkNav({ href, rotulo }: { href: string; rotulo: string }) {
   const { ativo, props } = useAtivo()
@@ -16,7 +16,7 @@ function LinkNav({ href, rotulo }: { href: string; rotulo: string }) {
   )
 }
 
-/** Cabeçalho fixo: monograma, nome, navegação e a mini IA que passeia pela barra como o pássaro do modelo. */
+/** Cabeçalho fixo: monograma, nome, navegação e o Dendê passeando pela barra como o pássaro do modelo. */
 export function Cabecalho() {
   return (
     <header className="sinapse-cabecalho">
@@ -30,7 +30,7 @@ export function Cabecalho() {
         ))}
       </nav>
       <div className="sinapse-passeio" aria-hidden="true">
-        <Robo variante="passeio" />
+        <Mascote variante="passeio" className="sinapse-mascote-dourado" />
       </div>
     </header>
   )

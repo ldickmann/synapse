@@ -1,7 +1,7 @@
 /* Sinapse: layout, estados e movimento. As cores só por tokens (G26).
    Modelo: nome gigante, marquee, bloco "quem" com coordenadas e faixa de bits, "S E R V I Ç O S" com
    letras que se espalham ao rolar, frase gigante, perguntas e "C ON TATO". No lugar dos pássaros,
-   mini IAs em pixel art; no lugar do código de barras, uma faixa de bits lida por um feixe. */
+   o mascote Dendê em pixel art; no lugar do código de barras, uma faixa de bits lida por um feixe. */
 
 /* O fundo no html: é ele que aparece na rolagem elástica do Safari, acima e abaixo da página. */
 html {
@@ -107,10 +107,9 @@ body {
   gap: 18px;
 }
 
-.sinapse-boot .sinapse-robo {
-  width: 48px;
+.sinapse-boot .sinapse-mascote {
+  width: 52px;
   color: var(--color-sinapse-acento);
-  animation: sinapse-boot-robo 600ms steps(2) infinite;
 }
 
 .sinapse-boot-barra {
@@ -148,9 +147,10 @@ body {
   }
 }
 
-@keyframes sinapse-boot-robo {
-  50% {
-    transform: translateY(-4px);
+@keyframes sinapse-boot-ponta {
+  to {
+    opacity: 1;
+    fill: var(--color-sinapse-estrela);
   }
 }
 
@@ -259,23 +259,24 @@ body {
   }
 }
 
-/* A mini IA que passeia pela barra: vai e volta entre o nome e a navegação, virando de lado. */
+/* O Dendê que passeia pela barra: vai e volta entre o nome e a navegação, virando de lado. */
 .sinapse-passeio {
   position: absolute;
   left: auto;
   right: 12px;
   width: 72px;
   bottom: 0;
-  height: 28px;
+  height: 30px;
+  overflow: visible;
   pointer-events: none;
+  container-type: inline-size;
 }
 
-.sinapse-passeio .sinapse-robo {
+.sinapse-passeio .sinapse-mascote {
   position: absolute;
   left: 0;
   bottom: 2px;
-  width: 22px;
-  color: var(--color-sinapse-dourado);
+  width: 26px;
   animation: sinapse-passeio 28s steps(140) infinite;
 }
 
@@ -284,10 +285,10 @@ body {
     transform: translateX(0) scaleX(1);
   }
   48% {
-    transform: translateX(calc(100cqw - 22px)) scaleX(1);
+    transform: translateX(calc(100cqw - 26px)) scaleX(1);
   }
   50% {
-    transform: translateX(calc(100cqw - 22px)) scaleX(-1);
+    transform: translateX(calc(100cqw - 26px)) scaleX(-1);
   }
   98% {
     transform: translateX(0) scaleX(-1);
@@ -295,10 +296,6 @@ body {
   100% {
     transform: translateX(0) scaleX(1);
   }
-}
-
-.sinapse-passeio {
-  container-type: inline-size;
 }
 
 @media (min-width: 768px) {
@@ -309,163 +306,400 @@ body {
   }
 }
 
-/* ---------- Robô em pixel art ---------- */
+/* ---------- Mascote Dendê em pixel art (13×14) ---------- */
 
-.sinapse-robo {
+.sinapse-mascote {
   display: block;
   overflow: visible;
+  height: auto;
+  --mascote-nucleo: var(--color-sinapse-dourado);
+  --mascote-faisca: var(--color-sinapse-dourado);
 }
 
-.sinapse-robo-olho,
-.sinapse-robo-boca {
+.sinapse-mascote-olho {
   fill: var(--color-sinapse-fundo-baixo);
 }
 
-.sinapse-robo-peito {
-  fill: var(--color-sinapse-dourado);
-  animation: sinapse-peito 1.6s steps(1) infinite;
+.sinapse-mascote-nucleo {
+  fill: var(--mascote-nucleo);
+  animation: sinapse-mascote-nucleo 1.6s steps(1) infinite;
 }
 
-.sinapse-robo-olhos {
-  transform-origin: 50% 32%;
-  animation: sinapse-piscada 4.2s steps(1) infinite;
+.sinapse-mascote-ponta {
+  fill: var(--mascote-faisca);
 }
 
-/* Ciclo de poses, como o pássaro do modelo: quadros segurados por tempos desiguais, sem
-   interpolação (steps). Cabeça, tronco, braço e pernas trocam juntos de pose; cada robô tem a
-   sua duração e o seu atraso, para nenhum dois ficarem em sincronia. As unidades são as células. */
-.sinapse-robo-cabeca,
-.sinapse-robo-tronco,
-.sinapse-robo-braco,
-.sinapse-robo-pernas {
-  animation-duration: var(--poses, 3.4s);
+.sinapse-mascote-olhos {
+  transform-origin: 6.5px 9px;
+  animation: sinapse-mascote-piscada 4.2s steps(1) infinite;
+}
+
+.sinapse-mascote-braco-d-alto,
+.sinapse-mascote-axonio {
+  visibility: hidden;
+}
+
+/* Ciclo base em 8 quadros (parado, agachado, pulinho, parado, olhando, parado, disparo, parado),
+   sem interpolação (steps). Cada instância tem a sua duração e atraso para não sincronizarem. */
+.sinapse-mascote-pousado .sinapse-mascote-copa,
+.sinapse-mascote-pousado .sinapse-mascote-pescoco,
+.sinapse-mascote-pousado .sinapse-mascote-corpo,
+.sinapse-mascote-pousado .sinapse-mascote-braco-e,
+.sinapse-mascote-pousado .sinapse-mascote-braco-d,
+.sinapse-mascote-pousado .sinapse-mascote-pe-e,
+.sinapse-mascote-pousado .sinapse-mascote-pe-d,
+.sinapse-mascote-leitor .sinapse-mascote-copa,
+.sinapse-mascote-leitor .sinapse-mascote-pescoco,
+.sinapse-mascote-leitor .sinapse-mascote-corpo,
+.sinapse-mascote-leitor .sinapse-mascote-braco-e,
+.sinapse-mascote-leitor .sinapse-mascote-braco-d,
+.sinapse-mascote-leitor .sinapse-mascote-pe-e,
+.sinapse-mascote-leitor .sinapse-mascote-pe-d,
+.sinapse-mascote-operador .sinapse-mascote-copa,
+.sinapse-mascote-operador .sinapse-mascote-pescoco,
+.sinapse-mascote-operador .sinapse-mascote-corpo,
+.sinapse-mascote-operador .sinapse-mascote-braco-e,
+.sinapse-mascote-operador .sinapse-mascote-braco-d,
+.sinapse-mascote-operador .sinapse-mascote-pe-e,
+.sinapse-mascote-operador .sinapse-mascote-pe-d,
+.sinapse-mascote-acenando .sinapse-mascote-copa,
+.sinapse-mascote-acenando .sinapse-mascote-pescoco,
+.sinapse-mascote-acenando .sinapse-mascote-corpo,
+.sinapse-mascote-acenando .sinapse-mascote-braco-e,
+.sinapse-mascote-acenando .sinapse-mascote-braco-d-alto,
+.sinapse-mascote-acenando .sinapse-mascote-pe-e,
+.sinapse-mascote-acenando .sinapse-mascote-pe-d {
+  animation-duration: var(--poses, 3.8s);
   animation-delay: var(--poses-atraso, 0s);
   animation-timing-function: steps(1, end);
   animation-iteration-count: infinite;
 }
 
-.sinapse-robo-cabeca {
-  animation-name: sinapse-pose-cabeca;
+.sinapse-mascote-pousado .sinapse-mascote-copa,
+.sinapse-mascote-leitor .sinapse-mascote-copa,
+.sinapse-mascote-operador .sinapse-mascote-copa,
+.sinapse-mascote-acenando .sinapse-mascote-copa {
+  animation-name: sinapse-pose-copa;
 }
 
-.sinapse-robo-tronco {
-  animation-name: sinapse-pose-tronco;
+.sinapse-mascote-pousado .sinapse-mascote-pescoco,
+.sinapse-mascote-pousado .sinapse-mascote-corpo,
+.sinapse-mascote-leitor .sinapse-mascote-pescoco,
+.sinapse-mascote-leitor .sinapse-mascote-corpo,
+.sinapse-mascote-operador .sinapse-mascote-pescoco,
+.sinapse-mascote-operador .sinapse-mascote-corpo,
+.sinapse-mascote-acenando .sinapse-mascote-pescoco,
+.sinapse-mascote-acenando .sinapse-mascote-corpo,
+.sinapse-mascote-acenando .sinapse-mascote-braco-d-alto {
+  animation-name: sinapse-pose-corpo;
 }
 
-.sinapse-robo-braco {
-  animation-name: sinapse-pose-braco;
+.sinapse-mascote-pousado .sinapse-mascote-braco-e,
+.sinapse-mascote-leitor .sinapse-mascote-braco-e,
+.sinapse-mascote-operador .sinapse-mascote-braco-e,
+.sinapse-mascote-acenando .sinapse-mascote-braco-e {
+  animation-name: sinapse-pose-braco-e;
 }
 
-.sinapse-robo-pernas {
-  animation-name: sinapse-pose-pernas;
+.sinapse-mascote-pousado .sinapse-mascote-braco-d,
+.sinapse-mascote-leitor .sinapse-mascote-braco-d,
+.sinapse-mascote-operador .sinapse-mascote-braco-d {
+  animation-name: sinapse-pose-braco-d;
 }
 
-/* 0 a 22 %: parado. 22 a 34 %: agachado. 34 a 46 %: pulinho. 46 a 58 %: parado.
-   58 a 74 %: olhando para o lado, braço no ar. 74 a 86 %: parado. 86 a 94 %: agachadinho. */
-@keyframes sinapse-pose-cabeca {
-  0%,
-  46%,
-  74%,
-  94% {
-    transform: translate(0, 0);
-  }
-  22% {
-    transform: translate(0, 1px);
-  }
-  34% {
-    transform: translate(0, -3px);
-  }
-  58% {
-    transform: translate(1px, 0);
-  }
-  86% {
-    transform: translate(0, 1px);
-  }
+.sinapse-mascote-pousado .sinapse-mascote-pe-e,
+.sinapse-mascote-pousado .sinapse-mascote-pe-d,
+.sinapse-mascote-leitor .sinapse-mascote-pe-e,
+.sinapse-mascote-leitor .sinapse-mascote-pe-d,
+.sinapse-mascote-operador .sinapse-mascote-pe-e,
+.sinapse-mascote-operador .sinapse-mascote-pe-d,
+.sinapse-mascote-acenando .sinapse-mascote-pe-e,
+.sinapse-mascote-acenando .sinapse-mascote-pe-d {
+  animation-name: sinapse-pose-pes;
 }
 
-@keyframes sinapse-pose-tronco {
-  0%,
-  46%,
-  58%,
-  74%,
-  94% {
-    transform: translate(0, 0);
-  }
-  22% {
-    transform: translate(0, 1px);
-  }
-  34% {
-    transform: translate(0, -2px);
-  }
-  86% {
-    transform: translate(0, 1px);
-  }
+.sinapse-mascote-pousado .sinapse-mascote-olhos,
+.sinapse-mascote-leitor .sinapse-mascote-olhos,
+.sinapse-mascote-operador .sinapse-mascote-olhos {
+  animation:
+    sinapse-mascote-piscada 4.2s steps(1) infinite,
+    sinapse-pose-olhos var(--poses, 3.8s) steps(1, end) var(--poses-atraso, 0s) infinite;
 }
 
-@keyframes sinapse-pose-braco {
-  0%,
-  46%,
-  74%,
-  94% {
-    transform: translate(0, 0);
-  }
-  22% {
-    transform: translate(0, 1px);
-  }
-  34% {
-    transform: translate(1px, -4px);
-  }
-  58% {
-    transform: translate(1px, -3px);
-  }
-  86% {
-    transform: translate(0, 1px);
-  }
+.sinapse-mascote-pousado .sinapse-mascote-ponta-1,
+.sinapse-mascote-leitor .sinapse-mascote-ponta-1,
+.sinapse-mascote-operador .sinapse-mascote-ponta-1 {
+  animation: sinapse-disparo-1 var(--poses, 3.8s) steps(1, end) var(--poses-atraso, 0s) infinite;
 }
 
-@keyframes sinapse-pose-pernas {
-  0%,
-  46%,
-  58%,
-  74%,
-  94% {
-    transform: translate(0, 0);
-  }
-  22%,
-  86% {
-    transform: translate(0, -1px);
-  }
-  34% {
-    transform: translate(0, -2px) scaleX(1.3);
-    transform-origin: 50% 100%;
-  }
+.sinapse-mascote-pousado .sinapse-mascote-ponta-2,
+.sinapse-mascote-leitor .sinapse-mascote-ponta-2,
+.sinapse-mascote-operador .sinapse-mascote-ponta-2 {
+  animation: sinapse-disparo-2 var(--poses, 3.8s) steps(1, end) var(--poses-atraso, 0s) infinite;
 }
 
-.sinapse-robo-passeio {
-  --poses: 2.6s;
+.sinapse-mascote-pousado .sinapse-mascote-ponta-3,
+.sinapse-mascote-leitor .sinapse-mascote-ponta-3,
+.sinapse-mascote-operador .sinapse-mascote-ponta-3 {
+  animation: sinapse-disparo-3 var(--poses, 3.8s) steps(1, end) var(--poses-atraso, 0s) infinite;
 }
 
-.sinapse-robo-pousado {
+/* Passeio no cabeçalho: pés alternam a 320 ms; copa balança 1 célula num ciclo de 2,6 s (>= 1 s para o X4). */
+.sinapse-mascote-passeio .sinapse-mascote-pe-e {
+  animation: sinapse-passo 320ms steps(2) infinite;
+}
+
+.sinapse-mascote-passeio .sinapse-mascote-pe-d {
+  animation: sinapse-passo 320ms steps(2) 160ms infinite;
+}
+
+.sinapse-mascote-passeio .sinapse-mascote-copa {
+  animation: sinapse-copa-passeio 2.6s steps(1, end) infinite;
+}
+
+/* Boot: a copa acende ponta a ponta durante os 1 300 ms do carregamento. */
+.sinapse-mascote-boot .sinapse-mascote-ponta {
+  opacity: 0.25;
+}
+
+.sinapse-mascote-boot .sinapse-mascote-ponta-1 {
+  animation: sinapse-boot-ponta 220ms steps(1) 200ms forwards;
+}
+
+.sinapse-mascote-boot .sinapse-mascote-ponta-2 {
+  animation: sinapse-boot-ponta 220ms steps(1) 540ms forwards;
+}
+
+.sinapse-mascote-boot .sinapse-mascote-ponta-3 {
+  animation: sinapse-boot-ponta 220ms steps(1) 880ms forwards;
+}
+
+/* Acenando: esconde o braço direito em repouso e alterna os dois quadros do braço erguido. */
+.sinapse-mascote-acenando .sinapse-mascote-braco-d {
+  visibility: hidden;
+}
+
+.sinapse-mascote-acenando .sinapse-mascote-braco-d-alto {
+  visibility: visible;
+}
+
+.sinapse-mascote-acenando .sinapse-mascote-braco-d-alto-a {
+  animation: sinapse-aceno-a 560ms steps(1) infinite;
+}
+
+.sinapse-mascote-acenando .sinapse-mascote-braco-d-alto-b {
+  animation: sinapse-aceno-b 560ms steps(1) infinite;
+}
+
+.sinapse-mascote-pousado {
   --poses: 3.8s;
   --poses-atraso: -1.1s;
 }
 
-.sinapse-robo-acenando {
-  --poses: 3.1s;
+.sinapse-mascote-leitor {
+  --poses: 3.4s;
+  --poses-atraso: -0.6s;
+}
+
+.sinapse-mascote-operador {
+  --poses: 3.6s;
+}
+
+.sinapse-mascote-acenando {
+  --poses: 3.2s;
   --poses-atraso: -2s;
 }
 
-.sinapse-robo-boot {
-  --poses: 1.4s;
+@keyframes sinapse-pose-copa {
+  0%,
+  36%,
+  60%,
+  88%,
+  100% {
+    transform: translate(0, 0);
+  }
+  12% {
+    transform: translate(0, 1px);
+  }
+  24% {
+    transform: translate(0, -2px);
+  }
+  48% {
+    transform: translate(0, 0);
+  }
+  72% {
+    transform: translate(0, -1px);
+  }
 }
 
-@keyframes sinapse-peito {
+@keyframes sinapse-pose-corpo {
+  0%,
+  36%,
+  48%,
+  60%,
+  72%,
+  88%,
+  100% {
+    transform: translate(0, 0);
+  }
+  12% {
+    transform: translate(0, 1px);
+  }
+  24% {
+    transform: translate(0, -2px);
+  }
+}
+
+@keyframes sinapse-pose-braco-e {
+  0%,
+  36%,
+  48%,
+  60%,
+  72%,
+  88%,
+  100% {
+    transform: translate(0, 0);
+  }
+  12% {
+    transform: translate(-1px, 0);
+  }
+  24% {
+    transform: translate(-1px, -2px);
+  }
+}
+
+@keyframes sinapse-pose-braco-d {
+  0%,
+  36%,
+  48%,
+  60%,
+  72%,
+  88%,
+  100% {
+    transform: translate(0, 0);
+  }
+  12% {
+    transform: translate(1px, 0);
+  }
+  24% {
+    transform: translate(1px, -2px);
+  }
+}
+
+@keyframes sinapse-pose-pes {
+  0%,
+  36%,
+  48%,
+  60%,
+  72%,
+  88%,
+  100% {
+    transform: translate(0, 0);
+  }
+  24% {
+    transform: translate(0, -2px);
+  }
+}
+
+@keyframes sinapse-pose-olhos {
+  0%,
+  47%,
+  60%,
+  100% {
+    transform: translateX(0);
+  }
+  48%,
+  59% {
+    transform: translateX(1px);
+  }
+}
+
+@keyframes sinapse-disparo-1 {
+  0%,
+  71%,
+  78%,
+  100% {
+    fill: var(--mascote-faisca);
+  }
+  72%,
+  77% {
+    fill: var(--color-sinapse-estrela);
+  }
+}
+
+@keyframes sinapse-disparo-2 {
+  0%,
+  76%,
+  83%,
+  100% {
+    fill: var(--mascote-faisca);
+  }
+  77%,
+  82% {
+    fill: var(--color-sinapse-estrela);
+  }
+}
+
+@keyframes sinapse-disparo-3 {
+  0%,
+  81%,
+  88%,
+  100% {
+    fill: var(--mascote-faisca);
+  }
+  82%,
+  87% {
+    fill: var(--color-sinapse-estrela);
+  }
+}
+
+@keyframes sinapse-copa-passeio {
+  0%,
+  25%,
+  50%,
+  75%,
+  100% {
+    transform: translateX(0);
+  }
+  12.5%,
+  62.5% {
+    transform: translateX(1px);
+  }
+  37.5%,
+  87.5% {
+    transform: translateX(-1px);
+  }
+}
+
+@keyframes sinapse-aceno-a {
+  0%,
+  49% {
+    visibility: visible;
+  }
+  50%,
+  100% {
+    visibility: hidden;
+  }
+}
+
+@keyframes sinapse-aceno-b {
+  0%,
+  49% {
+    visibility: hidden;
+  }
+  50%,
+  100% {
+    visibility: visible;
+  }
+}
+
+@keyframes sinapse-mascote-nucleo {
   50% {
     fill: var(--color-sinapse-azul);
   }
 }
 
-@keyframes sinapse-piscada {
+@keyframes sinapse-mascote-piscada {
   0%,
   92%,
   100% {
@@ -523,22 +757,23 @@ body {
   white-space: nowrap;
 }
 
-/* A mini IA pousada na primeira linha do nome, com o balão "01" que aparece de vez em quando. */
+/* O Dendê pousado na primeira linha do nome, com o balão "oi" que aparece de vez em quando. */
 /* Em pé sobre a última letra da primeira linha: os pés encostam no topo das maiúsculas. */
 .sinapse-pouso {
   position: absolute;
   right: 0.04em;
-  top: -0.37em;
+  top: -0.35em;
   width: 0.34em;
   color: var(--color-sinapse-acento);
 }
 
-.sinapse-pouso .sinapse-robo {
+.sinapse-pouso .sinapse-mascote {
   width: 100%;
   animation: sinapse-pouso-espiar 9s steps(1) infinite;
 }
 
-.sinapse-hero:hover .sinapse-pouso .sinapse-robo {
+/* Comemora quando o botão de WhatsApp do hero fica ativo, por mouse ou teclado (paridade do X2). */
+.sinapse-hero:has([data-ativo="true"]) .sinapse-pouso .sinapse-mascote {
   animation: sinapse-pulo 700ms steps(7) infinite;
 }
 
@@ -852,7 +1087,7 @@ body {
   margin-top: 40px;
 }
 
-/* A rede em canvas, num painel escuro com moldura de pixels, e o robô azul que opera o painel. */
+/* A rede em canvas, num painel escuro com moldura de pixels, e o Dendê azul que opera o painel. */
 .sinapse-rede-moldura {
   position: relative;
   max-width: 960px;
@@ -869,15 +1104,15 @@ body {
   font-family: var(--fonte-sinapse-texto), sans-serif;
 }
 
-/* O robô operador: caminha pela base do painel (--x de 0 a 1), bate na rede e volta.
-   O deslocamento em degraus (steps) e as pernas alternando dão o passo de pixel. */
+/* O Dendê operador: caminha pela base do painel (--x de 0 a 1), encosta o axônio na rede e volta.
+   O deslocamento em degraus (steps) e os pés alternando dão o passo de pixel. */
 .sinapse-operador {
   position: absolute;
   left: 12px;
   bottom: 8px;
-  width: 36px;
+  width: 39px;
   --x: 0;
-  transform: translateX(calc(var(--x) * (100cqw - 60px)));
+  transform: translateX(calc(var(--x) * (100cqw - 63px)));
   transition: transform 2200ms steps(28, end);
   pointer-events: none;
 }
@@ -891,61 +1126,61 @@ body {
   --x: 0.24;
 }
 
-.sinapse-operador[data-estado="voltando"] .sinapse-robo,
-.sinapse-operador[data-estado="parado"] .sinapse-robo {
+.sinapse-operador[data-estado="voltando"] .sinapse-mascote,
+.sinapse-operador[data-estado="parado"] .sinapse-mascote {
   transform: scaleX(1);
 }
 
-.sinapse-operador[data-estado="voltando"] .sinapse-robo {
+.sinapse-operador[data-estado="voltando"] .sinapse-mascote {
   transform: scaleX(-1);
 }
 
-.sinapse-operador .sinapse-robo {
+.sinapse-operador .sinapse-mascote {
   transform-origin: 50% 100%;
 }
 
-/* Andando, o operador não troca de pose: só as pernas alternam e o corpo balança. */
-.sinapse-operador:not([data-estado="parado"]) .sinapse-robo-cabeca,
-.sinapse-operador:not([data-estado="parado"]) .sinapse-robo-tronco,
-.sinapse-operador:not([data-estado="parado"]) .sinapse-robo-pernas,
-.sinapse-operador[data-estado="andando"] .sinapse-robo-braco,
-.sinapse-operador[data-estado="voltando"] .sinapse-robo-braco {
+/* Andando ou encostando o axônio, o operador suspende o ciclo base de poses. */
+.sinapse-operador:not([data-estado="parado"]) .sinapse-mascote-copa,
+.sinapse-operador:not([data-estado="parado"]) .sinapse-mascote-pescoco,
+.sinapse-operador:not([data-estado="parado"]) .sinapse-mascote-corpo,
+.sinapse-operador:not([data-estado="parado"]) .sinapse-mascote-braco-e,
+.sinapse-operador:not([data-estado="parado"]) .sinapse-mascote-braco-d,
+.sinapse-operador:not([data-estado="parado"]) .sinapse-mascote-pe-e,
+.sinapse-operador:not([data-estado="parado"]) .sinapse-mascote-pe-d {
   animation: none;
 }
 
-.sinapse-operador[data-estado="andando"] .sinapse-robo-perna-e,
-.sinapse-operador[data-estado="voltando"] .sinapse-robo-perna-e {
+.sinapse-operador[data-estado="andando"] .sinapse-mascote-pe-e,
+.sinapse-operador[data-estado="voltando"] .sinapse-mascote-pe-e {
   animation: sinapse-passo 320ms steps(2) infinite;
 }
 
-.sinapse-operador[data-estado="andando"] .sinapse-robo-perna-d,
-.sinapse-operador[data-estado="voltando"] .sinapse-robo-perna-d {
+.sinapse-operador[data-estado="andando"] .sinapse-mascote-pe-d,
+.sinapse-operador[data-estado="voltando"] .sinapse-mascote-pe-d {
   animation: sinapse-passo 320ms steps(2) 160ms infinite;
 }
 
-.sinapse-operador[data-estado="andando"] .sinapse-robo,
-.sinapse-operador[data-estado="voltando"] .sinapse-robo {
+.sinapse-operador[data-estado="andando"] .sinapse-mascote,
+.sinapse-operador[data-estado="voltando"] .sinapse-mascote {
   animation: sinapse-balanco 320ms steps(2) infinite;
 }
 
-/* A batida: o braço direito sobe e desce; a faísca aparece na ponta. */
-.sinapse-operador[data-estado="batendo"] .sinapse-robo-braco {
-  animation: sinapse-batida 700ms steps(1) 1;
-  transform-origin: 9px 9px;
+/* Sinapse do operador: 3 quadros do axônio se estendendo e botão terminal brilhando. */
+.sinapse-operador[data-estado="batendo"] .sinapse-mascote-axonio {
+  visibility: visible;
 }
 
-.sinapse-operador-faisca {
-  position: absolute;
-  right: -12px;
-  top: 4px;
-  width: 10px;
-  height: 10px;
-  background: var(--color-sinapse-dourado);
-  opacity: 0;
+.sinapse-operador[data-estado="batendo"] .sinapse-mascote-axonio-inicio {
+  animation: sinapse-axonio-1 700ms steps(1) 1;
 }
 
-.sinapse-operador[data-estado="batendo"] .sinapse-operador-faisca {
-  animation: sinapse-faisca 700ms steps(1) 1;
+.sinapse-operador[data-estado="batendo"] .sinapse-mascote-axonio-haste {
+  animation: sinapse-axonio-2 700ms steps(1) 1;
+}
+
+.sinapse-operador[data-estado="batendo"] .sinapse-mascote-axonio-botao {
+  fill: var(--color-sinapse-dourado);
+  animation: sinapse-axonio-3 700ms steps(1) 1;
 }
 
 @keyframes sinapse-passo {
@@ -960,48 +1195,71 @@ body {
   }
 }
 
-@keyframes sinapse-batida {
+@keyframes sinapse-axonio-1 {
   0%,
+  14% {
+    visibility: hidden;
+  }
+  15%,
+  92% {
+    visibility: visible;
+  }
+  93%,
   100% {
-    transform: translateY(0);
-  }
-  30% {
-    transform: translate(1px, -4px);
-  }
-  55% {
-    transform: translate(2px, 0);
+    visibility: hidden;
   }
 }
 
-@keyframes sinapse-faisca {
+@keyframes sinapse-axonio-2 {
   0%,
-  45% {
-    opacity: 0;
+  34% {
+    visibility: hidden;
   }
-  50%,
-  70% {
-    opacity: 1;
+  35%,
+  92% {
+    visibility: visible;
   }
+  93%,
   100% {
-    opacity: 0;
+    visibility: hidden;
   }
 }
 
-/* Robôs de outras cores. */
-.sinapse-robo-azul {
+@keyframes sinapse-axonio-3 {
+  0%,
+  48% {
+    visibility: hidden;
+  }
+  49%,
+  64% {
+    visibility: visible;
+    fill: var(--color-sinapse-dourado);
+  }
+  65%,
+  88% {
+    visibility: visible;
+    fill: var(--color-sinapse-estrela);
+  }
+  89%,
+  100% {
+    visibility: hidden;
+  }
+}
+
+/* Cores do mascote com pontas e núcleo contrastando sobre o próprio corpo. */
+.sinapse-mascote-azul {
   color: var(--color-sinapse-azul);
 }
 
-.sinapse-robo-rosa {
+.sinapse-mascote-rosa {
   color: var(--color-sinapse-rosa);
+  --mascote-faisca: var(--color-sinapse-azul);
 }
 
-.sinapse-robo-dourado {
+.sinapse-mascote-dourado {
   color: var(--color-sinapse-dourado);
-}
-
-.sinapse-robo-pessego {
-  color: var(--color-sinapse-pessego);
+  --mascote-faisca: var(--color-sinapse-estrela);
+  --mascote-nucleo: var(--color-sinapse-acento);
 }
 
 .sinapse-servicos-lista {
@@ -1209,10 +1467,10 @@ body {
   color: var(--color-sinapse-azul);
 }
 
-/* Memória RAM: o pente com oito chips, os contatos dourados, o endereço vivo e o robô rosa. */
+/* Memória RAM: o pente com oito chips, os contatos dourados, o endereço vivo e o Dendê rosa. */
 .sinapse-ram {
   position: relative;
-  padding: 36px 0 8px;
+  padding: 44px 0 8px;
 }
 
 .sinapse-ram-pente {
@@ -1285,11 +1543,15 @@ body {
   color: var(--color-sinapse-rosa);
 }
 
-.sinapse-ram-robo {
+.sinapse-ram-mascote {
   position: absolute;
   right: 14px;
-  top: 2px;
-  width: 30px;
+  top: 0;
+  width: 39px;
+}
+
+.sinapse-ram-endereco[data-modo="escrita"] ~ .sinapse-ram-mascote .sinapse-mascote-rosa {
+  --mascote-faisca: var(--color-sinapse-estrela);
 }
 
 .sinapse-numero {
@@ -1399,7 +1661,7 @@ body {
   width: fit-content;
 }
 
-.sinapse-trabalhos-robo {
+.sinapse-trabalhos-mascote {
   position: absolute;
   right: -0.5em;
   top: -0.34em;
@@ -1682,21 +1944,6 @@ body {
   color: var(--color-sinapse-pessego);
 }
 
-.sinapse-aceno .sinapse-robo {
-  transform-origin: 50% 100%;
-  animation: sinapse-acenar 1.8s steps(3) infinite;
-}
-
-@keyframes sinapse-acenar {
-  0%,
-  100% {
-    transform: rotate(-6deg);
-  }
-  50% {
-    transform: rotate(6deg);
-  }
-}
-
 .sinapse-contato-texto {
   margin-top: 28px;
   font-size: clamp(20px, 2.4vw, 28px);
@@ -1750,9 +1997,10 @@ body {
 }
 
 /* ---------- Movimento reduzido: nada grande roda sozinho, tudo fica visível (X4) ----------
-   Exceção decidida em 2026-10-24: os robôs continuam se mexendo (poses, piscada, peito,
-   passeio na barra, operador, aceno e pulo no hover). São quadros discretos de poucos pixels.
-   O que para: boot, marquee, varredura, digitação dos trechos, chips da RAM, nome e título. */
+   Exceção decidida em 2026-10-24: o mascote continua se mexendo (poses, piscada, núcleo,
+   passeio na barra, operador, aceno e pulo quando o botão do hero fica ativo). São quadros
+   discretos de poucos pixels. O que para: boot, marquee, varredura, digitação dos trechos,
+   chips da RAM, nome e título. */
 
 @media (prefers-reduced-motion: reduce) {
   .sinapse-boot,

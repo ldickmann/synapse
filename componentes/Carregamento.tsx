@@ -1,5 +1,5 @@
 import { BOOT_TEXTO } from '@/lib/texto'
-import { Robo } from './Robo'
+import { Mascote } from './Mascote'
 
 // Sequência de carregamento só em CSS: vem no HTML do servidor, roda uma vez e some sozinha
 // (animação com fill forwards), sem depender de JavaScript. Com movimento reduzido o reset global
@@ -10,7 +10,7 @@ export function Carregamento() {
   return (
     <div className="sinapse-boot" aria-hidden="true">
       <div className="sinapse-boot-centro">
-        <Robo variante="boot" />
+        <Mascote variante="boot" />
         <div className="sinapse-boot-barra">
           {BITS.map((grupo, i) => (
             <span key={i} className="sinapse-boot-bit" style={{ '--i': i } as React.CSSProperties}>

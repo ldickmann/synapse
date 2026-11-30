@@ -3,7 +3,7 @@
 import { APOIO, H1, NOME_GIGANTE, PAPEIS } from '@/lib/texto'
 import { BotaoWhatsApp } from './BotaoWhatsApp'
 import { Decodificar } from './Decodificar'
-import { Robo } from './Robo'
+import { Mascote } from './Mascote'
 
 /** Marquee de papéis: a primeira cópia é lida; as outras são aria-hidden (paridade X3). */
 function Marquee() {
@@ -39,7 +39,7 @@ export function Hero({ movimento }: { movimento: boolean }) {
             <Decodificar texto={palavra} ativo={movimento} atraso={1500 + i * 180} duracao={720} />
             {i === 0 && (
               <span className="sinapse-pouso" aria-hidden="true">
-                <Robo variante="pousado" />
+                <Mascote variante="pousado" />
                 <span className="sinapse-balao" />
               </span>
             )}

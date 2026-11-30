@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { Robo } from './Robo'
+import { Mascote } from './Mascote'
 
 // Memória RAM: um pente com oito chips de 16 células. As células acendem em leitura (ciano) e
 // escrita (rosa) em tempos diferentes, só em CSS; o endereço em hexadecimal muda por JavaScript
-// num atributo lido por `content: attr()` (X3). Um robô rosa cuida do pente.
+// num atributo lido por `content: attr()` (X3). O Dendê rosa lê o pente.
 
 const CHIPS = 8
 const CELULAS = 16
@@ -37,8 +37,8 @@ export function Memoria({ ativo }: { ativo: boolean }) {
         <span className="sinapse-ram-contatos" />
       </div>
       <span ref={endereco} className="sinapse-ram-endereco" data-endereco="0x0000" data-modo="leitura" />
-      <span className="sinapse-ram-robo">
-        <Robo variante="acenando" className="sinapse-robo-rosa" />
+      <span className="sinapse-ram-mascote">
+        <Mascote variante="leitor" className="sinapse-mascote-rosa" />
       </span>
     </div>
   )
