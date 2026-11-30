@@ -1,0 +1,47 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/settings.json",
+  "permissions": {
+    "allow": [
+      "command(pnpm lint)",
+      "command(pnpm typecheck)",
+      "command(pnpm build)",
+      "command(pnpm formatar)",
+      "command(pnpm formatar:checar)",
+      "command(pnpm verificar:padroes)",
+      "command(pnpm verificar:testes)",
+      "command(pnpm verificar:screenshots)",
+      "command(pnpm verificar:lighthouse)",
+      "command(git switch -c)",
+      "command(git add)",
+      "command(git commit)",
+      "command(gh pr view)",
+      "command(gh pr checks)",
+      "command(gh run view)"
+    ],
+    "ask": ["command(gh api)"],
+    "deny": [
+      "read_file(.env)",
+      "read_file(.env.local)",
+      "read_file(.env.*.local)",
+      "write_file(.env)",
+      "write_file(.env.local)",
+      "write_file(.env.*.local)",
+      "write_file(pnpm-lock.yaml)",
+      "write_file(CHANGELOG.md)",
+      "write_file(.release-please-manifest.json)",
+      "command(git push)",
+      "command(regex:^git(\\s+(-[Cc]|--git-dir|--work-tree|--namespace|--config-env)\\s+\\S+|\\s+--(git-dir|work-tree|namespace|config-env)=\\S+)*\\s+push(\\s|$))",
+      "command(gh pr create)",
+      "command(regex:^gh\\s+pr\\s+create(\\s|$))",
+      "command(gh pr merge)",
+      "command(regex:^gh\\s+pr\\s+merge(\\s|$))",
+      "command(gh release)",
+      "command(regex:^gh\\s+release(\\s|$))",
+      "command(wrangler)",
+      "command(npx wrangler)",
+      "command(pnpm dlx wrangler)",
+      "command(pnpx wrangler)",
+      "command(regex:^(npx\\s+|pnpm\\s+dlx\\s+|pnpx\\s+)?wrangler(\\s|$))"
+    ]
+  }
+}
