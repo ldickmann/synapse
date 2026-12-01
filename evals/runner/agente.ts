@@ -70,7 +70,7 @@ export type OpcoesDoAgente = {
   tetoUsd: number
   token: string
   transcricao: string
-  /** Skills que o `system/init` precisa mostrar; vazio na sonda, que só registra. */
+  /** Skills conferidas no `system/init`; em `rodada` a ausência para a execução, na `sonda` entra em `marcas`. */
   skillsEsperadas: string[]
   log: (mensagem: string) => void
 }

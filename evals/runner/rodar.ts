@@ -1,13 +1,18 @@
 // O runner das evals. Uma tentativa por vez, cada uma num workspace novo a partir do commit base (evals/README.md).
 //
-//   node evals/runner/rodar.ts --sem-modelo [--sem-juiz] [--casos a,b] [--variantes referencia,quebrada,nula]
-//       Sem agente: aplica referencia.patch, quebrada.patch e nenhuma mudança (a tentativa nula) e roda os
-//       avaliadores. A referência passa em tudo, a quebrada reprova no comportamento e a nula, em pedido-cumprido.
-//   node evals/runner/rodar.ts --sonda [--casos <id>]
+//   node evals/runner/rodar.ts --sem-modelo [--nome <nome>] [--com-juiz | --sem-juiz]
+//       [--conjunto ajuste|validacao|todos] [--casos a,b] [--variantes referencia,quebrada,nula]
+//       [--harness <patch>] [--hipotese "…"] [--manter]
+//       Sem agente (e sem juiz por padrão; passe --com-juiz para rodar os juízes): aplica referencia.patch,
+//       quebrada.patch e nenhuma mudança (a tentativa nula) e roda os avaliadores. A referência passa em tudo,
+//       a quebrada reprova no comportamento e a nula, em pedido-cumprido.
+//   node evals/runner/rodar.ts --sonda [--nome <nome>] [--casos <id>] [--teto USD] [--orcamento USD]
+//       [--sem-juiz | --com-juiz] [--harness <patch>] [--hipotese "…"] [--manter]
 //       Uma tentativa com Haiku, para conferir no system/init o que carregou e perguntar ao agente que instruções
 //       de projeto recebeu.
 //   node evals/runner/rodar.ts --nome <nome> [--conjunto ajuste|validacao|todos] [--casos a,b] [--tentativas N]
-//       [--teto USD] [--harness <patch>] [--hipotese "…"] [--manter]
+//       [--teto USD] [--orcamento USD] [--modelo <id>] [--esforco <nivel>] [--sem-juiz | --com-juiz]
+//       [--harness <patch>] [--hipotese "…"] [--manter]
 //       Uma rodada: os casos × N tentativas com o agente, registrada em experimentos/<data>-<nome>/.
 //   node evals/runner/rodar.ts --retomar <pasta do experimento>
 //       Continua uma rodada que parou: só as tentativas que faltam ou que não rodaram.

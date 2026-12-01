@@ -20,6 +20,10 @@
     "verificar:lighthouse": "node scripts/lighthouse.mjs",
     "verificar:padroes": "node scripts/checar-padroes.ts",
     "verificar:testes": "playwright test",
+    "evals:rodar": "node evals/runner/rodar.ts",
+    "evals:relatorio": "node evals/runner/relatorio.ts",
+    "evals:comparar": "node evals/runner/comparar.ts",
+    "evals:rotular": "node evals/runner/rotular.ts",
     "analisar": "ANALYZE=1 next build --webpack",
     "prepare": "husky"
   },
