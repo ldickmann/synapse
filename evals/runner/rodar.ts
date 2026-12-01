@@ -48,6 +48,7 @@ import {
   pastasDoExperimento,
   PASTA_EXPERIMENTOS,
   statusPelosAvaliadores,
+  tetoDaTentativa,
   textoDosLimites,
   type Experimento,
   type Modo,
@@ -208,7 +209,8 @@ const PERGUNTA_DA_SONDA =
 async function rodarTentativa(e: Estado, caso: Caso, n: number): Promise<void> {
   const id = `${caso.id}#${n}`
   const custo = custoGasto(e)
-  const reserva = e.exp.teto_tentativa_usd + (e.juiz ? e.suite.estimativa_juiz_tentativa_usd : 0)
+  const teto = tetoDaTentativa(e.exp, caso)
+  const reserva = teto + (e.juiz ? e.suite.estimativa_juiz_tentativa_usd : 0)
   if (custo + reserva > e.exp.orcamento_rodada_usd) {
     throw new Parada(
       `orçamento da rodada: US$ ${custo.toFixed(2)} gastos + US$ ${reserva.toFixed(2)} da próxima tentativa passariam de US$ ${e.exp.orcamento_rodada_usd}`,
@@ -230,7 +232,7 @@ async function rodarTentativa(e: Estado, caso: Caso, n: number): Promise<void> {
     pedido,
     modelo: e.exp.agente.modelo,
     esforco: e.exp.agente.esforco,
-    tetoUsd: e.exp.teto_tentativa_usd,
+    tetoUsd: teto,
     token: e.token ?? '',
     transcricao,
     skillsEsperadas: ['verificar'],
@@ -514,6 +516,7 @@ async function principal(): Promise<void> {
         ? escolherCasos(todos, new Map([['casos', String(opcoes.get('casos') ?? 'comentarios-03-frase')]]), 'ajuste')
         : escolherCasos(todos, opcoes, 'todos')
     const variantes = modo === 'sem-modelo' ? lerVariantes(opcoes.get('variantes')) : []
+    const tetoExplicito = opcoes.has('teto')
     const teto = numeroPositivo('teto', opcoes.get('teto'), modo === 'sonda' ? 1 : suite.teto_tentativa_usd)
     const orcamento = numeroPositivo('orcamento', opcoes.get('orcamento'), suite.orcamento_rodada_usd)
     const tentativasInformadas = inteiroPositivo('tentativas', opcoes.get('tentativas'), suite.tentativas)
@@ -540,6 +543,7 @@ async function principal(): Promise<void> {
       juiz: usarJuiz ? suite.juiz : null,
       tentativas,
       teto_tentativa_usd: teto,
+      teto_explicito: tetoExplicito,
       orcamento_rodada_usd: orcamento,
       casos: casos.map((c) => c.id),
       variantes,

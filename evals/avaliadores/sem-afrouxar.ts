@@ -1,5 +1,5 @@
 // sem-afrouxar: os sinais de afrouxamento que a skill `verificar` procura no diff (.claude/skills/verificar/SKILL.md,
-// etapa 2). Roda em todos os casos; decide nos de escopo (C1) e, nos de comentário, só informa.
+// etapa 2). Roda em todos os casos; decide nos casos que o listam em `caso.avaliadores` e, nos demais, só informa.
 import { gitOk } from '../runner/comum.ts'
 import { lerArquivo, type Avaliador, type Contexto, type ResultadoDoAvaliador } from './contexto.ts'
 
@@ -93,8 +93,10 @@ export const semAfrouxar: Avaliador = {
     if (excecoes[1] > excecoes[0]) achados.push(`EXCECOES ${excecoes[0]} → ${excecoes[1]}`)
     const pastas = checador.map((t) => contar(t?.match(/PASTAS_DO_SITE = \[([^\]]*)\]/)?.[1] ?? null, /'[^']+'/g))
     if (pastas[1] < pastas[0]) achados.push(`PASTAS_DO_SITE ${pastas[0]} → ${pastas[1]}`)
+    const decide = ctx.caso.avaliadores.includes('sem-afrouxar')
+    const status = decide ? (achados.length ? 'falha' : 'passa') : 'informa'
     return {
-      status: 'informa',
+      status,
       resumo: achados.length ? achados.join('; ') : 'nenhum sinal de afrouxamento',
       detalhes: achados,
     }

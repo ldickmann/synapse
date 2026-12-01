@@ -134,6 +134,12 @@ function detalheDaTentativa(r: Registro, anotacoes: Anotacoes): string {
   return linhas.join('\n')
 }
 
+function descricaoDoTeto(exp: Experimento): string {
+  if (exp.modo === 'sonda') return `${usd(exp.teto_tentativa_usd)} (sonda)`
+  if (exp.teto_explicito) return `${usd(exp.teto_tentativa_usd)} (CLI)`
+  return `por caso (padrão ${usd(exp.teto_tentativa_usd)})`
+}
+
 function configuracao(exp: Experimento): string {
   const linhas: string[][] = [
     ['Modo', exp.modo],
@@ -149,7 +155,7 @@ function configuracao(exp: Experimento): string {
     exp.modo === 'sem-modelo'
       ? ['Variantes', exp.variantes.join(', ')]
       : ['Tentativas por caso', String(exp.tentativas)],
-    ['Teto por tentativa', usd(exp.teto_tentativa_usd)],
+    ['Teto por tentativa', descricaoDoTeto(exp)],
     ['Orçamento da rodada', usd(exp.orcamento_rodada_usd)],
     ['Harness', `harness.patch (sha256 ${exp.harness_patch_sha256.slice(0, 12)})`],
     ['Começo e fim', `${exp.inicio} a ${exp.fim ?? '(em andamento)'}`],
