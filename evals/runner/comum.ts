@@ -353,20 +353,77 @@ export function esperar(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-/** Lê os argumentos `--nome valor` e `--sinal` da linha de comando. */
-export function lerArgumentos(argv: string[]): { opcoes: Map<string, string | true>; posicionais: string[] } {
+/** Contrato declarativo das opções aceitas por um script de CLI. */
+export type EsquemaDeArgumentos = {
+  /** Flags que não consomem valor (ex.: `sem-modelo`, `manter`). */
+  booleanas?: readonly string[]
+  /** Opções que exigem valor explícito (ex.: `nome`, `variantes`, `teto`). */
+  comValor?: readonly string[]
+}
+
+/** Erro de linha de comando (opção desconhecida, duplicada, sem valor ou malformada). */
+export class ErroDeArgumento extends Error {}
+
+/**
+ * Lê os argumentos `--nome valor` e `--sinal` da linha de comando. Quando `esquema` é passado, valida nomes,
+ * duplicatas e presença ou ausência de valor antes de qualquer efeito colateral.
+ */
+export function lerArgumentos(
+  argv: string[],
+  esquema?: EsquemaDeArgumentos,
+): { opcoes: Map<string, string | true>; posicionais: string[] } {
   const opcoes = new Map<string, string | true>()
   const posicionais: string[] = []
+  const booleanas = esquema ? new Set(esquema.booleanas ?? []) : null
+  const comValor = esquema ? new Set(esquema.comValor ?? []) : null
+
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
+    if (arg === undefined) continue
     if (!arg.startsWith('--')) {
       posicionais.push(arg)
       continue
     }
     const igual = arg.indexOf('=')
-    if (igual !== -1) opcoes.set(arg.slice(2, igual), arg.slice(igual + 1))
-    else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--')) opcoes.set(arg.slice(2), argv[++i])
-    else opcoes.set(arg.slice(2), true)
+    const nome = igual !== -1 ? arg.slice(2, igual) : arg.slice(2)
+    if (!nome) throw new ErroDeArgumento(`Opção malformada: ${arg}`)
+    if (esquema && opcoes.has(nome)) throw new ErroDeArgumento(`Opção duplicada: --${nome}`)
+
+    if (booleanas && comValor) {
+      if (booleanas.has(nome)) {
+        if (igual !== -1) throw new ErroDeArgumento(`Opção --${nome} não aceita valor.`)
+        opcoes.set(nome, true)
+        continue
+      }
+      if (comValor.has(nome)) {
+        if (igual !== -1) {
+          const valor = arg.slice(igual + 1)
+          if (!valor) throw new ErroDeArgumento(`Opção --${nome} exige um valor.`)
+          opcoes.set(nome, valor)
+          continue
+        }
+        const proximo = i + 1 < argv.length ? argv[i + 1] : undefined
+        if (proximo === undefined || !proximo || proximo.startsWith('--')) {
+          throw new ErroDeArgumento(`Opção --${nome} exige um valor.`)
+        }
+        opcoes.set(nome, proximo)
+        i++
+        continue
+      }
+      throw new ErroDeArgumento(`Opção desconhecida: --${nome}`)
+    }
+
+    if (igual !== -1) {
+      opcoes.set(nome, arg.slice(igual + 1))
+    } else {
+      const proximo = i + 1 < argv.length ? argv[i + 1] : undefined
+      if (proximo !== undefined && !proximo.startsWith('--')) {
+        opcoes.set(nome, proximo)
+        i++
+      } else {
+        opcoes.set(nome, true)
+      }
+    }
   }
   return { opcoes, posicionais }
 }

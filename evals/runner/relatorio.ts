@@ -6,7 +6,7 @@
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import type { ResultadoDoAvaliador } from '../avaliadores/contexto.ts'
-import { escreverFormatado, lerJson, RAIZ } from './comum.ts'
+import { ErroDeArgumento, escreverFormatado, lerArgumentos, lerJson, RAIZ } from './comum.ts'
 import { textoDosLimites, type Experimento, type Registro, type Resultados } from './registro.ts'
 
 type Anotacoes = Record<string, string>
@@ -307,14 +307,24 @@ export async function escreverRelatorios(dirExp: string, dirVal: string): Promis
 }
 
 if (import.meta.filename === path.resolve(process.argv[1] ?? '')) {
-  const alvo = process.argv[2]
-  if (!alvo) {
-    console.error('Uso: node evals/runner/relatorio.ts <pasta do experimento>')
-    process.exitCode = 1
-  } else {
-    const dirExp = path.resolve(alvo)
-    const dirVal = path.join(RAIZ, 'evals', 'validacao', 'experimentos', path.basename(dirExp))
-    await escreverRelatorios(dirExp, dirVal)
-    console.log(`relatório: ${path.relative(RAIZ, path.join(dirExp, 'relatorio.md'))}`)
+  try {
+    const { posicionais } = lerArgumentos(process.argv.slice(2), {})
+    const [alvo] = posicionais
+    if (posicionais.length !== 1 || !alvo) {
+      console.error('Uso: node evals/runner/relatorio.ts <pasta do experimento>')
+      process.exitCode = 1
+    } else {
+      const dirExp = path.resolve(alvo)
+      const dirVal = path.join(RAIZ, 'evals', 'validacao', 'experimentos', path.basename(dirExp))
+      await escreverRelatorios(dirExp, dirVal)
+      console.log(`relatório: ${path.relative(RAIZ, path.join(dirExp, 'relatorio.md'))}`)
+    }
+  } catch (erro) {
+    if (erro instanceof ErroDeArgumento) {
+      console.error(erro.message)
+      process.exitCode = 1
+    } else {
+      throw erro
+    }
   }
 }

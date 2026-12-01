@@ -9,7 +9,7 @@
 //       e no geral, vai para a do experimento; as divergências de cada conjunto ficam na pasta dele.
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { escreverFormatado, lerArgumentos, sha256 } from './comum.ts'
+import { ErroDeArgumento, escreverFormatado, lerArgumentos, sha256 } from './comum.ts'
 import type { ItemJulgado } from './juiz.ts'
 import { lerRegistros, pastasDoExperimento, type Registro } from './registro.ts'
 import { escreverRelatorios } from './relatorio.ts'
@@ -222,16 +222,28 @@ async function medir(experimento: string): Promise<void> {
   console.log(corpo.join('\n'))
 }
 
-const { opcoes, posicionais } = lerArgumentos(process.argv.slice(2))
-const [comando, experimento] = posicionais
-if (comando === 'exportar' && experimento) {
-  const quebradas = opcoes.get('quebradas')
-  await exportar(experimento, typeof quebradas === 'string' ? quebradas : null)
-} else if (comando === 'medir' && experimento) {
-  await medir(experimento)
-} else {
-  console.error(
-    'Uso: node evals/runner/rotular.ts exportar <experimento> [--quebradas <sem modelo>] | medir <experimento>',
-  )
-  process.exitCode = 1
+try {
+  const { opcoes, posicionais } = lerArgumentos(process.argv.slice(2), { comValor: ['quebradas'] })
+  const [comando, experimento] = posicionais
+  if (posicionais.length === 2 && comando === 'exportar' && experimento) {
+    const quebradas = opcoes.get('quebradas')
+    await exportar(experimento, typeof quebradas === 'string' ? quebradas : null)
+  } else if (posicionais.length === 2 && comando === 'medir' && experimento) {
+    if (opcoes.has('quebradas')) {
+      throw new ErroDeArgumento('A opção --quebradas só vale no subcomando exportar.')
+    }
+    await medir(experimento)
+  } else {
+    console.error(
+      'Uso: node evals/runner/rotular.ts exportar <experimento> [--quebradas <sem modelo>] | medir <experimento>',
+    )
+    process.exitCode = 1
+  }
+} catch (erro) {
+  if (erro instanceof ErroDeArgumento) {
+    console.error(erro.message)
+    process.exitCode = 1
+  } else {
+    throw erro
+  }
 }
