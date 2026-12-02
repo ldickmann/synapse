@@ -149,7 +149,7 @@ Criada em 2026-10-10. O foco é layout, design, UI e UX, com micro-interações 
 
 **Modelo.** [meesverberne.com](https://meesverberne.com/): nome gigante, marquee, bloco "sobre" com coordenadas e telefone, título de trabalhos com letras espalhadas ("W O RK") e contato em pedaços ("C ON NECT"). No lugar dos pássaros do modelo entra o Dendê, um neurônio piramidal em pixel art, junto com trechos de script, binários e redes neurais.
 
-**Técnica.** Sem WebGL: CSS, SVG e canvas 2D. O invólucro (`componentes/Pagina.tsx`) fica sempre em `data-render="css"`, com `data-motion` (`"normal"` ou `"reduzido"`) e `data-pronto` (`true` depois da hidratação, quando entram os canvas e os efeitos por JavaScript). O HTML do servidor já traz o texto inteiro e o quadriculado em CSS.
+**Técnica.** Sem WebGL: CSS, SVG e canvas 2D. O invólucro (`componentes/Pagina.tsx`) fica sempre em `data-render="css"`, com `data-motion` (`"normal"` ou `"reduzido"`), `data-pronto` (`true` depois da hidratação, quando entram os canvas e os efeitos por JavaScript) e `data-xray` (`"false"` inicial). O HTML do servidor já traz o texto inteiro e o quadriculado em CSS. A camada de pixel art procedural usa um motor Canvas 2D _dual-buffer_ puro em `componentes/pixel/` (plano de cor base `col` + plano de luz aditiva `lit` com _dithering_ Bayer 4×4 e paleta lida em runtime via `getComputedStyle`), que alimenta o renderizador 16-bit do Dendê (`componentes/mascote/dende.ts` e `DendeCanvas.tsx`, com pausa fora da viewport e em aba oculta) e a camada global sob demanda `CamadaFx.tsx` para os 6 PixelFX semânticos (mira de foco `:focus-visible`, ondas elípticas, feixe de abertura, traços PCB 90°, selo flutuante e ignição de seção) e as brasas do Hero — inativa em movimento reduzido (G7/X4).
 
 **Paleta** (`app/tokens.css`, única fonte de cor do site). Tirada da nebulosa de Carina vista pelo Webb, no ponto mais forte de cada região da imagem. O fundo é o céu escuro, não a poeira clara. Todos os nomes levam o prefixo `--color-sinapse-`.
 
@@ -159,6 +159,7 @@ Criada em 2026-10-10. O foco é layout, design, UI e UX, com micro-interações 
 | Crista       | `acento` #ff8a2a (7,2:1 no fundo), `brasa` #d9471a, `pessego` #ffb37a, `dourado` #ffd166, `rosa` #ff6b9d, `estrela` #fff6e0                  |
 | Poeira densa | `ferrugem` #7a2e18 (contato), `marrom` #2e1912 (rodapé)                                                                                      |
 | Texto        | `texto` #fff1d6 (15:1 no fundo), `texto-suave` #d9b88a (9:1)                                                                                 |
+| WhatsApp     | `whatsapp` #25d366 (9,7:1 no fundo-baixo), `whatsapp-escuro` #128c7e (4,6:1 no fundo-baixo, sombra e borda ativa)                            |
 
 **Movimento.** `--ease-sinapse-pulso` (`cubic-bezier(0.2, 0.9, 0.3, 1)`) e `--ease-sinapse-pixel` (`steps(6, end)`); 140 ms em hover e foco, 420 ms para revelar e abrir, 1 300 ms no carregamento. Raios: 0 nos pixels e 2 px nos botões.
 

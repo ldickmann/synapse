@@ -49,7 +49,12 @@ function misturar(a: string, b: string, t: number): string {
     .join('')}`
 }
 
-export function Fundo({ ativo }: { ativo: boolean }) {
+/**
+ * Fundo da nebulosa de Carina em pixels com sinapses interativas (Canvas 2D).
+ * Não monta em movimento reduzido (G7/X4), protege contra viewports 0x0 e reage
+ * de forma passiva ao rastro do mouse e a toques/cliques (`pointerdown`, G15).
+ */
+export function Fundo({ ativo }: { readonly ativo: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -84,8 +89,9 @@ export function Fundo({ ativo }: { ativo: boolean }) {
     let ultimo = 0
 
     function desenharBase() {
-      if (!base) return
-      const b = base.getContext('2d')
+      const baseAtual = base
+      if (!baseAtual) return
+      const b = baseAtual.getContext('2d')
       if (!b) return
       const t = CELULA * dpr
       for (let l = 0; l < linhas; l++) {
@@ -94,7 +100,7 @@ export function Fundo({ ativo }: { ativo: boolean }) {
         const ceu =
           y < 0.5 ? misturar(cores.baixo, cores.fundo, y * 2) : misturar(cores.fundo, cores.ceu, (y - 0.5) * 1.3)
         b.fillStyle = ceu
-        b.fillRect(0, l * t, base!.width, t)
+        b.fillRect(0, l * t, baseAtual.width, t)
         for (let c = 0; c < colunas; c++) {
           // Textura do céu: blocos um tom mais claros, irregulares.
           if (ruido(c >> 1, l >> 1, 1) > 0.58 && ruido(c, l, 2) > 0.3) {
@@ -134,30 +140,34 @@ export function Fundo({ ativo }: { ativo: boolean }) {
     }
 
     function medir() {
+      if (!canvas) return
+      if (window.innerWidth < 16 || window.innerHeight < 16) return
       dpr = Math.min(window.devicePixelRatio || 1, 2)
-      canvas!.width = Math.ceil(window.innerWidth * dpr)
-      canvas!.height = Math.ceil(window.innerHeight * dpr)
-      canvas!.style.width = `${window.innerWidth}px`
-      canvas!.style.height = `${window.innerHeight}px`
+      canvas.width = Math.ceil(window.innerWidth * dpr)
+      canvas.height = Math.ceil(window.innerHeight * dpr)
+      canvas.style.width = `${window.innerWidth}px`
+      canvas.style.height = `${window.innerHeight}px`
       colunas = Math.ceil(window.innerWidth / CELULA)
       linhas = Math.ceil(window.innerHeight / CELULA)
-      base = document.createElement('canvas')
-      base.width = canvas!.width
-      base.height = canvas!.height
+      const novaBase = document.createElement('canvas')
+      novaBase.width = canvas.width
+      novaBase.height = canvas.height
+      base = novaBase
       desenharBase()
       desenhar()
     }
 
     function desenhar() {
-      if (!base) return
-      ctx!.drawImage(base, 0, 0)
+      const baseAtual = base
+      if (!baseAtual || !ctx) return
+      ctx.drawImage(baseAtual, 0, 0)
       const t = CELULA * dpr
       for (const f of faiscas) {
-        ctx!.globalAlpha = Math.pow(Math.max(0, f.vida), 1.4)
-        ctx!.fillStyle = f.cor
-        ctx!.fillRect(f.c * t, f.l * t, t, t)
+        ctx.globalAlpha = Math.pow(Math.max(0, f.vida), 1.4)
+        ctx.fillStyle = f.cor
+        ctx.fillRect(f.c * t, f.l * t, t, t)
       }
-      ctx!.globalAlpha = 1
+      ctx.globalAlpha = 1
     }
 
     function tique(agora: number) {
@@ -186,7 +196,7 @@ export function Fundo({ ativo }: { ativo: boolean }) {
 
     // Sinapses espontâneas: uma célula e, às vezes, uma vizinha, como um sinal que passa.
     const intervalo = window.setInterval(() => {
-      if (document.hidden) return
+      if (document.hidden || colunas <= 0 || linhas <= 0) return
       const c = Math.floor(Math.random() * colunas)
       const l = Math.floor(Math.random() * linhas)
       const sorteio = Math.random()
@@ -204,6 +214,12 @@ export function Fundo({ ativo }: { ativo: boolean }) {
       ultimaCelula = chave
       acender(c, l, cores.acento)
     }
+    const aoTocar = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return
+      const c = Math.floor(e.clientX / CELULA)
+      const l = Math.floor(e.clientY / CELULA)
+      acender(c, l, cores.dourado)
+    }
     const aoVisibilidade = () => {
       if (document.hidden && quadro) {
         cancelAnimationFrame(quadro)
@@ -214,11 +230,13 @@ export function Fundo({ ativo }: { ativo: boolean }) {
     medir()
     window.addEventListener('resize', medir)
     window.addEventListener('pointermove', aoMover, { passive: true })
+    window.addEventListener('pointerdown', aoTocar, { passive: true })
     document.addEventListener('visibilitychange', aoVisibilidade)
     return () => {
       window.clearInterval(intervalo)
       window.removeEventListener('resize', medir)
       window.removeEventListener('pointermove', aoMover)
+      window.removeEventListener('pointerdown', aoTocar)
       document.removeEventListener('visibilitychange', aoVisibilidade)
       if (quadro) cancelAnimationFrame(quadro)
     }

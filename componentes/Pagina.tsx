@@ -1,16 +1,24 @@
 'use client'
 
-import { useSyncExternalStore, type ReactNode } from 'react'
+import { useState, useSyncExternalStore, type ReactNode } from 'react'
 import { prefereMovimentoReduzido } from '@/lib/capacidades'
+import type { Servico } from '@/lib/oferta'
 import { Cabecalho } from './Cabecalho'
 import { Carregamento } from './Carregamento'
 import { Contato, Rodape } from './Contato'
 import { Fundo } from './Fundo'
 import { Hero } from './Hero'
 import { Perguntas } from './Perguntas'
+import { CamadaFx } from './pixel/CamadaFx'
 import { Servicos } from './Servicos'
 import { Sobre } from './Sobre'
 import { Trabalhos } from './Trabalhos'
+
+/** Pedido externo para pré-selecionar e disparar um serviço específico na rede neural. */
+export type PedidoServicoExterno = {
+  readonly id: number
+  readonly servico: Servico
+}
 
 const semAssinatura = () => () => undefined
 
@@ -21,12 +29,13 @@ function assinarMovimento(aoMudar: () => void): () => void {
 }
 
 /**
- * Invólucro da página, dono de `data-motion` ("normal" ou "reduzido") e `data-pronto`
- * (true depois da hidratação, quando o canvas das sinapses e os efeitos por JavaScript entram).
+ * Invólucro da página, dono de `data-motion` ("normal" ou "reduzido"), `data-pronto`
+ * (true depois da hidratação, quando o canvas das sinapses e os efeitos por JavaScript entram)
+ * e dos estados compartilhados (`raioX`, `aberturaSeq`, `servicoExterno`).
  * O HTML do servidor já tem o texto inteiro e o quadriculado em CSS (X3, X4).
  * A `assinatura` chega renderizada de app/page.tsx, de servidor, para não entrar no JS do cliente.
  */
-export function Pagina({ assinatura }: { assinatura: ReactNode }) {
+export function Pagina({ assinatura }: { readonly assinatura: ReactNode }) {
   const pronto = useSyncExternalStore(
     semAssinatura,
     () => true,
@@ -34,15 +43,22 @@ export function Pagina({ assinatura }: { assinatura: ReactNode }) {
   )
   const reduzido = useSyncExternalStore(assinarMovimento, prefereMovimentoReduzido, () => false)
   const movimento = pronto && !reduzido
+  const [raioX] = useState(false)
+  const [aberturaSeq] = useState(0)
+  const [servicoExterno] = useState<PedidoServicoExterno | null>(null)
 
   return (
     <div
       className="sinapse-invol"
       data-motion={reduzido ? 'reduzido' : 'normal'}
       data-pronto={pronto ? 'true' : 'false'}
+      data-xray={raioX ? 'true' : 'false'}
+      data-abertura-seq={aberturaSeq}
+      data-servico-externo={servicoExterno?.servico}
     >
       <Carregamento />
       <Fundo ativo={movimento} />
+      <CamadaFx ativo={movimento} />
       <Cabecalho />
       <main>
         <Hero movimento={movimento} />
