@@ -5,12 +5,15 @@ import { blocoDoPixel, type AlvoToqueRede, type GeometriaRede, type Ponto } from
 import { BLOCOS, ENTRADAS, GRADE, OCULTOS, SERVICOS_ORDEM, type ResultadoPassada } from './modelo'
 import type { HaloCor, PaletaRede } from './paleta'
 import {
+  contarAtivos,
   controleBezierVertical,
   inspecionarNeuronio,
+  LIMIAR_ATIVACAO_CONTA,
   pontoBezierVertical,
   subcurvaBezierVertical,
   type ArestaAtiva,
   type CachePassada,
+  type InspecaoNeuronio,
 } from './sinapses'
 
 // Renderização pura do quadro vivo da rede neural vertical em canvas 2D:
@@ -57,7 +60,12 @@ const MINI_ICONES: Readonly<Record<Servico, readonly string[]>> = {
 }
 
 const NOMES_CAMADA_INSPECAO: readonly [string, string, string] = ['entrada', 'oculta 1', 'oculta 2']
-const LIMIAR_CONTA_ATIVA = 0.14
+const ALTURA_PILL_CAMADA = 13
+
+function deslocamentoPillCamada(celular: boolean, k: 1 | 2 | 3): number {
+  if (k === 3) return celular ? 28 : 32
+  return celular ? 21 : 25
+}
 
 /** Estado imutável necessário para renderizar um quadro completo da rede neural. */
 export type EstadoQuadroRede = {
@@ -251,10 +259,20 @@ function desenharSensorEPoolingVivos(ctx: CanvasRenderingContext2D, st: EstadoQu
   }
 
   for (const r of faixasAtivas) {
+    if (r === faixaVarredura) continue
     const yOrigem = Math.round(sensor.y + (r + 0.5) * (sensor.h / BLOCOS))
     const yDestino = Math.round(pooling.y + r * pooling.passo + pooling.cel / 2)
     const meioX = Math.floor(curvaSensorPoolingX(geo, r))
-    ctx.fillStyle = r === faixaVarredura ? paleta.dourado : paleta.azul
+    ctx.fillStyle = paleta.azul
+    ctx.fillRect(meioX - 1, yOrigem - 1, 3, 3)
+    ctx.fillRect(meioX - 1, yDestino - 1, 3, 3)
+  }
+
+  if (faixaVarredura >= 0) {
+    const yOrigem = Math.round(sensor.y + (faixaVarredura + 0.5) * (sensor.h / BLOCOS))
+    const yDestino = Math.round(pooling.y + faixaVarredura * pooling.passo + pooling.cel / 2)
+    const meioX = Math.floor(curvaSensorPoolingX(geo, faixaVarredura))
+    ctx.fillStyle = paleta.dourado
     ctx.fillRect(meioX - 1, yOrigem - 1, 3, 3)
     ctx.fillRect(meioX - 1, yDestino - 1, 3, 3)
   }
@@ -336,12 +354,15 @@ function tracarCurvasArestas(
   offsetDestinoY: number,
   parcial: number,
   limite?: number,
+  filtroDestino?: number,
 ) {
   const total = limite !== undefined ? Math.min(limite, arestas.length) : arestas.length
+  let desenhou = false
   ctx.beginPath()
   for (let idx = 0; idx < total; idx++) {
     const par = arestas[idx]
     if (par === undefined) continue
+    if (filtroDestino !== undefined && par[1] !== filtroDestino) continue
     const o = camadaOrigem[par[0]]
     const d = camadaDestino[par[1]]
     if (o === undefined || d === undefined) continue
@@ -357,8 +378,9 @@ function tracarCurvasArestas(
       const [q1x, q1y, q2x, q2y, px, py] = subcurvaBezierVertical(ox, oy, dx, dy, parcial)
       ctx.bezierCurveTo(q1x, q1y, q2x, q2y, px, py)
     }
+    desenhou = true
   }
-  ctx.stroke()
+  if (desenhou) ctx.stroke()
 }
 
 function desenharOndaSinaptica(ctx: CanvasRenderingContext2D, st: EstadoQuadroRede, frente: number) {
@@ -392,14 +414,23 @@ function desenharOndaSinaptica(ctx: CanvasRenderingContext2D, st: EstadoQuadroRe
       const offsetDestinoY = k === 2 ? raioSaida : (raiosNo[k + 1] ?? 5) + 2
 
       if (k === 2) {
-        // Tier 1 da saída: agrupado por classe para manter a cor suave própria de cada serviço.
+        // Tier 1 da saída: agrupado por classe sem alocações por quadro para manter a cor suave própria de cada serviço.
         ctx.lineWidth = 1
         for (let classe = 0; classe < 3; classe++) {
-          const arestasClasse = tiers.tier1.filter((par) => par[1] === classe)
           const corSuave = paleta.coresSaidaSuave[classe]
-          if (arestasClasse.length === 0 || corSuave === undefined) continue
+          if (corSuave === undefined) continue
           ctx.strokeStyle = corSuave
-          tracarCurvasArestas(ctx, arestasClasse, camadaOrigem, camadaDestino, offsetOrigemY, offsetDestinoY, parcial)
+          tracarCurvasArestas(
+            ctx,
+            tiers.tier1,
+            camadaOrigem,
+            camadaDestino,
+            offsetOrigemY,
+            offsetDestinoY,
+            parcial,
+            undefined,
+            classe,
+          )
         }
 
         // Tier 2 da saída: fluxo forte na cor da classe vencedora.
@@ -512,14 +543,13 @@ function desenharOndaSinaptica(ctx: CanvasRenderingContext2D, st: EstadoQuadroRe
   }
 }
 
-function desenharCurvasInspecao(ctx: CanvasRenderingContext2D, st: EstadoQuadroRede) {
-  const { geo, paleta, resultado, neuronioFoco } = st
-  if (neuronioFoco === null) return
+function desenharCurvasInspecao(ctx: CanvasRenderingContext2D, st: EstadoQuadroRede, info: InspecaoNeuronio | null) {
+  const { geo, paleta, neuronioFoco } = st
+  if (neuronioFoco === null || info === null) return
   const { celular, posicoes, raiosNo } = geo
   const origem = posicoes[neuronioFoco.k][neuronioFoco.i]
   if (origem === undefined) return
 
-  const info = inspecionarNeuronio(neuronioFoco.k, neuronioFoco.i, resultado)
   const raioOrigem = raiosNo[neuronioFoco.k]
   const raioSaida = celular ? 7 : 10
   const camadaSeguinte = posicoes[neuronioFoco.k + 1]
@@ -602,7 +632,7 @@ function desenharSoquetesNeuronios(ctx: CanvasRenderingContext2D, st: EstadoQuad
       const focado = neuronioFoco?.k === k && neuronioFoco?.i === i
       const emHover =
         (alvoHover?.tipo === 'neuronio' && alvoHover.k === k && alvoHover.i === i) || (k === 0 && blocoHover === i)
-      const aceso = passou && a > LIMIAR_CONTA_ATIVA
+      const aceso = passou && a > LIMIAR_ATIVACAO_CONTA
 
       let corAtiva = paleta.linha
       if (focado) {
@@ -630,7 +660,7 @@ function desenharSoquetesNeuronios(ctx: CanvasRenderingContext2D, st: EstadoQuad
       // Moldura externa 1 px + cavidade escura fundo-baixo.
       const x0 = p.x - r
       const y0 = p.y - r
-      ctx.fillStyle = focado ? paleta.estrela : aceso || emHover ? corAtiva : paleta.linha
+      ctx.fillStyle = focado ? paleta.estrela : aceso ? corAtiva : emHover ? paleta.azul : paleta.linha
       ctx.fillRect(x0, y0, lado, lado)
       ctx.fillStyle = paleta.baixo
       ctx.fillRect(x0 + 1, y0 + 1, cavidade, cavidade)
@@ -748,28 +778,34 @@ function desenharModulosSaida(ctx: CanvasRenderingContext2D, st: EstadoQuadroRed
     const nome = ROTULOS_SERVICOS_CURTOS[id]
     if (!celular) {
       const headerY = mod.y + 32
-      ctx.font = `700 14px ${fonte}`
       ctx.textBaseline = 'middle'
       ctx.textAlign = 'left'
-      const nomeW = Math.ceil(ctx.measureText(nome).width)
-      const conteudoW = 9 + 7 + nomeW
-      const badgeW = Math.min(mod.w - 16, conteudoW + 18)
-      const inicioX = Math.round(p.x - conteudoW / 2)
+      ctx.font = `700 14px ${fonte}`
+      let nomeW = Math.ceil(ctx.measureText(nome).width)
+      if (9 + 7 + nomeW + 18 > mod.w - 10) {
+        ctx.font = `700 12px ${fonte}`
+        nomeW = Math.ceil(ctx.measureText(nome).width)
+      }
+      const conteudoW = Math.min(mod.w - 22, 9 + 7 + nomeW)
+      const badgeW = Math.min(mod.w - 12, conteudoW + 16)
+      const badgeX = Math.round(p.x - badgeW / 2)
+      const inicioX = Math.max(badgeX + 6, Math.round(p.x - conteudoW / 2))
+      const maxTextoW = Math.max(20, badgeX + badgeW - (inicioX + 16) - 4)
 
       if (ganhou) {
         ctx.fillStyle = corServico
-        ctx.fillRect(Math.round(p.x - badgeW / 2), headerY - 11, badgeW, 22)
+        ctx.fillRect(badgeX, headerY - 11, badgeW, 22)
         desenharMiniIcone(ctx, id, inicioX, headerY - 4, paleta.baixo)
         ctx.fillStyle = paleta.baixo
       } else {
         if (naFila) {
           ctx.strokeStyle = corServico
-          ctx.strokeRect(Math.round(p.x - badgeW / 2) + 0.5, headerY - 10.5, badgeW - 1, 21)
+          ctx.strokeRect(badgeX + 0.5, headerY - 10.5, badgeW - 1, 21)
         }
         desenharMiniIcone(ctx, id, inicioX, headerY - 4, corServico)
         ctx.fillStyle = paleta.texto
       }
-      ctx.fillText(nome, inicioX + 16, headerY + 1)
+      ctx.fillText(nome, inicioX + 16, headerY + 1, maxTextoW)
 
       // Medidor VU LED de 16 segmentos com régua milimétrica (0/25/50/75/100%).
       const totalSegs = 16
@@ -830,12 +866,20 @@ function desenharModulosSaida(ctx: CanvasRenderingContext2D, st: EstadoQuadroRed
       ctx.fillStyle = ganhou ? corServico : paleta.suave
       ctx.fillText(formatarPtBr(valor), mod.x + mod.w - 12, rodapeY)
     } else {
-      // Versão mobile compacta: nome 12 px, VU LED 10 segmentos (h = 7 px) e valor pt-BR.
+      // Versão mobile compacta: ajusta fonte se o módulo ficar estreito para não vazar do badge.
       const headerY = mod.y + 24
-      ctx.font = `700 12px ${fonte}`
       ctx.textBaseline = 'middle'
       ctx.textAlign = 'center'
-      const nomeW = Math.ceil(ctx.measureText(nome).width)
+      ctx.font = `700 12px ${fonte}`
+      let nomeW = Math.ceil(ctx.measureText(nome).width)
+      if (nomeW > mod.w - 12) {
+        ctx.font = `700 11px ${fonte}`
+        nomeW = Math.ceil(ctx.measureText(nome).width)
+      }
+      if (nomeW > mod.w - 10) {
+        ctx.font = `700 10px ${fonte}`
+        nomeW = Math.ceil(ctx.measureText(nome).width)
+      }
       const badgeW = Math.min(mod.w - 6, nomeW + 10)
       if (ganhou) {
         ctx.fillStyle = corServico
@@ -844,7 +888,7 @@ function desenharModulosSaida(ctx: CanvasRenderingContext2D, st: EstadoQuadroRed
       } else {
         ctx.fillStyle = paleta.texto
       }
-      ctx.fillText(nome, p.x, headerY + 1)
+      ctx.fillText(nome, p.x, headerY + 1, Math.max(20, badgeW - 6))
 
       const totalSegs = 10
       const vuX = mod.x + 7
@@ -897,14 +941,6 @@ function desenharModulosSaida(ctx: CanvasRenderingContext2D, st: EstadoQuadroRed
   }
 
   ctx.textAlign = 'left'
-}
-
-function contarAtivosVetor(valores: readonly number[]): number {
-  let total = 0
-  for (let i = 0; i < valores.length; i++) {
-    if ((valores[i] ?? 0) > LIMIAR_CONTA_ATIVA) total++
-  }
-  return total
 }
 
 function desenharTelemetriaEConector(ctx: CanvasRenderingContext2D, st: EstadoQuadroRede, frente: number) {
@@ -977,11 +1013,16 @@ function desenharTelemetriaEConector(ctx: CanvasRenderingContext2D, st: EstadoQu
   ctx.fillRect(caixaLedX + 2, meioY - 2, 4, 4)
 
   if (resultado.trocados.length > 0) {
-    const tagTexto = `ruído ${resultado.trocados.length} px`
     ctx.font = `700 ${celular ? 10 : 11}px ${fonte}`
-    const tagTextoW = Math.ceil(ctx.measureText(tagTexto).width)
-    const tagW = tagTextoW + 12
-    const tagX = caixaLedX - tagW - 8
+    let tagTexto = `ruído ${resultado.trocados.length} px`
+    let tagW = Math.ceil(ctx.measureText(tagTexto).width) + 12
+    let tagX = caixaLedX - tagW - 8
+    // Em celulares muito estreitos (ex.: 320 px), compacta para não colidir com o rótulo `rede 16-28-28-3`.
+    if (celular && tagX < 114) {
+      tagTexto = `ruído ${resultado.trocados.length}`
+      tagW = Math.ceil(ctx.measureText(tagTexto).width) + 10
+      tagX = caixaLedX - tagW - 6
+    }
     const tagH = 16
     const tagY = meioY - Math.round(tagH / 2)
     ctx.fillStyle = paleta.baixo
@@ -995,7 +1036,7 @@ function desenharTelemetriaEConector(ctx: CanvasRenderingContext2D, st: EstadoQu
 
   ctx.textAlign = 'left'
 
-  const ativosEntrada = faseVarredura < 1 ? contarAtivosVetor(xParcial) : cache.ativosPorCamada[0]
+  const ativosEntrada = faseVarredura < 1 ? contarAtivos(xParcial) : cache.ativosPorCamada[0]
   const ativosOculta1 = frente >= 1 ? cache.ativosPorCamada[1] : 0
   const ativosOculta2 = frente >= 2 ? cache.ativosPorCamada[2] : 0
   const maxSaida = Math.max(valoresExibidos[0], valoresExibidos[1], valoresExibidos[2])
@@ -1036,18 +1077,26 @@ function desenharTelemetriaEConector(ctx: CanvasRenderingContext2D, st: EstadoQu
       ctx.fillText(info.conta, CHIP_TELEMETRIA.x + 16, yChip + 6)
     }
   } else {
-    // Celular e larguras intermediárias: micro-etiquetas opacas acima de cada camada sem colidir com fios.
+    // Celular e larguras intermediárias: micro-etiquetas opacas fora das pistas PCB e acima dos nós.
     ctx.font = `700 10px ${fonte}`
     ctx.textBaseline = 'middle'
+    const primeiroNoEntradaX = geo.posicoes[0][0]?.x ?? 0
     for (const k of camadas) {
       const info = telemetriaCamadas[k]
       const textoCompleto = `${info.rotulo}  ${info.conta}`
       const textoW = Math.ceil(ctx.measureText(textoCompleto).width)
       const pillW = textoW + 16
-      const pillH = 13
+      const pillH = ALTURA_PILL_CAMADA
       const pillX = 12
-      const deslocY = k === 3 ? (celular ? 28 : 32) : k === 0 ? (celular ? 20 : 24) : celular ? 21 : 25
-      const pillY = camadasY[k] - deslocY
+      let pillY: number
+      if (k === 0) {
+        const cabeNaMargemEsquerda = !celular && pillX + pillW + 8 <= primeiroNoEntradaX - geo.raiosNo[0]
+        pillY = cabeNaMargemEsquerda
+          ? Math.round(camadasY[0] - pillH / 2)
+          : Math.min(camadasY[0] - geo.raiosNo[0] - 2 - pillH - 2, geo.pistasPoolingY[3] + 4)
+      } else {
+        pillY = camadasY[k] - deslocamentoPillCamada(celular, k)
+      }
 
       ctx.fillStyle = paleta.baixo
       ctx.fillRect(pillX, pillY, pillW, pillH)
@@ -1065,13 +1114,12 @@ function desenharTelemetriaEConector(ctx: CanvasRenderingContext2D, st: EstadoQu
   }
 }
 
-function desenharTooltipInspecao(ctx: CanvasRenderingContext2D, st: EstadoQuadroRede) {
-  const { geo, paleta, fonte, resultado, neuronioFoco } = st
-  if (neuronioFoco === null) return
+function desenharTooltipInspecao(ctx: CanvasRenderingContext2D, st: EstadoQuadroRede, info: InspecaoNeuronio | null) {
+  const { geo, paleta, fonte, neuronioFoco } = st
+  if (neuronioFoco === null || info === null) return
   const origem = geo.posicoes[neuronioFoco.k][neuronioFoco.i]
   if (origem === undefined) return
 
-  const info = inspecionarNeuronio(neuronioFoco.k, neuronioFoco.i, resultado)
   const nomeCamada = NOMES_CAMADA_INSPECAO[neuronioFoco.k]
   // Sem zero à esquerda na numeração (#1, #2, #14) para cumprir G22.
   const titulo = `${nomeCamada} #${neuronioFoco.i + 1}`
@@ -1090,13 +1138,30 @@ function desenharTooltipInspecao(ctx: CanvasRenderingContext2D, st: EstadoQuadro
   const wAtiv = Math.ceil(ctx.measureText(ativTexto).width)
   const wPesos = Math.ceil(ctx.measureText(textoPesos).width)
 
+  // Mantém a etiqueta fora do canal esquerdo de telemetria no desktop (evita cobrir chips em 820..1440 px).
+  const minX = geo.canalRotulos > 0 ? CHIP_TELEMETRIA.x + CHIP_TELEMETRIA.w + 8 : 12
   const larguraLinha1 = wTitulo + 18 + 6 + wPos + 10 + 6 + wNeg
   const larguraLinha2 = wAtiv + 14 + wPesos
-  const boxW = Math.min(geo.largura - 24, Math.max(176, Math.max(larguraLinha1, larguraLinha2) + 22))
+  const boxW = Math.min(geo.largura - minX - 12, Math.max(176, Math.max(larguraLinha1, larguraLinha2) + 22))
   const boxH = 44
   const raio = geo.raiosNo[neuronioFoco.k]
-  const boxX = Math.max(12, Math.min(geo.largura - boxW - 12, Math.round(origem.x - boxW / 2)))
-  const ySugerido = neuronioFoco.k === 0 ? origem.y + raio + 10 : origem.y - raio - 10 - boxH
+  const boxX = Math.max(minX, Math.min(geo.largura - boxW - 12, Math.round(origem.x - boxW / 2)))
+
+  let ySugerido: number
+  if (neuronioFoco.k === 0) {
+    ySugerido = origem.y + raio + 10
+    if (geo.canalRotulos === 0) {
+      const tetoPillOculta1 = geo.camadasY[1] - deslocamentoPillCamada(geo.celular, 1) - 2
+      ySugerido = Math.min(ySugerido, tetoPillOculta1 - boxH)
+      ySugerido = Math.max(origem.y + raio + 3, ySugerido)
+    }
+  } else if (geo.canalRotulos === 0) {
+    // Em larguras sem canal lateral, posiciona acima da micro-etiqueta da camada para não recortar o rótulo.
+    const tetoPill = geo.camadasY[neuronioFoco.k] - deslocamentoPillCamada(geo.celular, neuronioFoco.k) - 2
+    ySugerido = tetoPill - boxH
+  } else {
+    ySugerido = origem.y - raio - 10 - boxH
+  }
   const boxY = Math.max(geo.barraTopoH + 6, Math.min(geo.altura - boxH - 6, Math.round(ySugerido)))
 
   ctx.fillStyle = paleta.baixo
@@ -1148,11 +1213,15 @@ export function desenharQuadroRede(
 
   // Frente da onda avança de 0 até 3,35 para que a terceira camada assente antes do fim de `faseOnda`.
   const frente = estado.faseOnda * 3.35
+  const inspecao =
+    estado.neuronioFoco !== null
+      ? inspecionarNeuronio(estado.neuronioFoco.k, estado.neuronioFoco.i, estado.resultado)
+      : null
   desenharSensorEPoolingVivos(ctx, estado)
   desenharOndaSinaptica(ctx, estado, frente)
-  desenharCurvasInspecao(ctx, estado)
+  desenharCurvasInspecao(ctx, estado, inspecao)
   desenharSoquetesNeuronios(ctx, estado, frente)
   desenharModulosSaida(ctx, estado, frente)
   desenharTelemetriaEConector(ctx, estado, frente)
-  desenharTooltipInspecao(ctx, estado)
+  desenharTooltipInspecao(ctx, estado, inspecao)
 }

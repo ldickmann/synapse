@@ -1,7 +1,8 @@
 // Critério X6 (docs/especificacao.md §5): modelo puro da rede neural de Serviços.
 // Uso: pnpm build && pnpm verificar:testes tests/rede.spec.ts
 import { expect, test } from '@playwright/test'
-import { blocoDoPixel, calcularGeometria, hitTestRede } from '../componentes/rede/geometria.ts'
+import { curvaSensorPoolingX, pinoPoolingX, posicoesEstagiosTopo } from '../componentes/rede/base.ts'
+import { blocoDoPixel, calcularGeometria, calcularPistaOperador, hitTestRede } from '../componentes/rede/geometria.ts'
 import {
   aplicarRuido,
   determinante3x3,
@@ -18,7 +19,9 @@ import {
 import {
   CONEXOES_BASE_CELULAR,
   CONEXOES_BASE_DESKTOP,
+  contarAtivos,
   inspecionarNeuronio,
+  LIMIAR_ATIVACAO_CONTA,
   pontoBezierVertical,
   prepararCachePassada,
   subcurvaBezierVertical,
@@ -175,11 +178,14 @@ test.describe('Geometria e sinapses puras da rede neural', () => {
       }
     }
 
-    // Outras larguras reais (celular 375, 900, 1024 e entradas degeneradas) preservam invariantes.
+    // Outras larguras reais (estreito 320, celular 375, 620, 768, 900, 940 e entradas degeneradas) preservam invariantes.
     const cenarios: readonly [number, number, readonly [number, number, number] | null, boolean][] = [
+      [260, 528, null, false],
       [315, 528, null, false],
+      [560, 528, null, false],
+      [660, 560, null, false],
       [792, 560, [119, 396, 673], true],
-      [916, 560, [140, 458, 776], true],
+      [832, 560, [134, 416, 698], true],
       [Number.NaN, Number.NaN, null, false],
     ]
     for (const [w, h, sx, alin] of cenarios) {
@@ -187,6 +193,15 @@ test.describe('Geometria e sinapses puras da rede neural', () => {
       for (let k = 1; k < g.camadasY.length; k++) {
         expect(g.camadasY[k] ?? 0, `camadas crescentes em ${w}x${h}`).toBeGreaterThan(g.camadasY[k - 1] ?? 0)
       }
+      if (g.canalRotulos === 0) {
+        expect(
+          g.camadasY[0] - g.pistasPoolingY[3],
+          `folga da micro-etiqueta entrada 16 abaixo das pistas PCB em ${w}x${h}`,
+        ).toBeGreaterThanOrEqual(24)
+      }
+      const pista = calcularPistaOperador(g)
+      expect(pista.inicioX, `doca do operador dentro do trilho lateral em ${w}x${h}`).toBeGreaterThanOrEqual(14)
+      expect(pista.destinoX, `destino >= inicio do operador em ${w}x${h}`).toBeGreaterThanOrEqual(pista.inicioX)
       for (const m of g.modulosSaida) {
         expect(m.x, `x >= 0 em ${w}x${h}`).toBeGreaterThanOrEqual(0)
         expect(m.x + m.w, `x+w <= largura em ${w}x${h}`).toBeLessThanOrEqual(g.largura)
@@ -195,6 +210,14 @@ test.describe('Geometria e sinapses puras da rede neural', () => {
     }
 
     expect(hitTestRede(geo, Number.NaN, 82), 'hitTest ignora NaN').toBeNull()
+    expect(Number.isFinite(pinoPoolingX(geo, Number.NaN)), 'pinoPoolingX protege NaN').toBe(true)
+    expect(pinoPoolingX(geo, -5), 'pinoPoolingX limita abaixo de 0').toBe(pinoPoolingX(geo, 0))
+    expect(pinoPoolingX(geo, 99), 'pinoPoolingX limita acima de 15').toBe(pinoPoolingX(geo, 15))
+    expect(Number.isFinite(curvaSensorPoolingX(geo, Number.NaN)), 'curvaSensorPoolingX protege NaN').toBe(true)
+    expect(
+      posicoesEstagiosTopo(Number.NaN).every((e) => Number.isFinite(e.ledX) && Number.isFinite(e.textoX)),
+      'posicoesEstagiosTopo protege NaN',
+    ).toBe(true)
   })
 
   test('blocoDoPixel mapeia cantos, centro e entradas fora de faixa para índices 0..15', () => {
@@ -250,9 +273,10 @@ test.describe('Geometria e sinapses puras da rede neural', () => {
         expect(unicas.size, `sem arestas duplicadas na camada ${k} (${servico})`).toBe(todas.length)
       }
 
-      expect(cache.ativosPorCamada[0]).toBe(res.x.filter((v) => v > 0.14).length)
-      expect(cache.ativosPorCamada[1]).toBe(res.h1.filter((v) => v > 0.14).length)
-      expect(cache.ativosPorCamada[2]).toBe(res.h2.filter((v) => v > 0.14).length)
+      expect(cache.ativosPorCamada[0]).toBe(contarAtivos(res.x))
+      expect(cache.ativosPorCamada[1]).toBe(contarAtivos(res.h1))
+      expect(cache.ativosPorCamada[2]).toBe(contarAtivos(res.h2))
+      expect(cache.ativosPorCamada[0]).toBe(res.x.filter((v) => v > LIMIAR_ATIVACAO_CONTA).length)
     }
 
     const resSistema = passada('sistema', 0, 0)

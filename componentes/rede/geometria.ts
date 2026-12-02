@@ -50,6 +50,7 @@ export type AlvoToqueRede =
 
 const LARGURA_MASCOTE = 39
 const ALCANCE_AXONIO = 12
+const MARGEM_ESQ_OPERADOR = 14
 const RAIO_NEURONIO_SQ = 9 * 9
 
 function posicaoNoEixo(inicio: number, faixa: number, i: number, n: number): number {
@@ -116,7 +117,7 @@ export function calcularGeometria(
   const conectorX = sensorX - 5
   const conectorY = Math.round(sensorY + sensorLado * 0.72)
 
-  const basePistas = sensorY + sensorLado + (celular ? 25 : 23)
+  const basePistas = sensorY + sensorLado + 23
   const passoPista = celular ? 4 : 6
   const pistasPoolingY: readonly [number, number, number, number] = [
     basePistas,
@@ -125,7 +126,9 @@ export function calcularGeometria(
     basePistas + passoPista * 3,
   ]
 
-  const yEntrada = Math.round(pistasPoolingY[3] + (celular ? 22 : 18))
+  // Com canal lateral ausente, reserva folga vertical extra para a micro-etiqueta `entrada 16` abaixo das pistas PCB.
+  const folgaEntrada = celular ? 28 : canalRotulos === 0 ? 24 : 18
+  const yEntrada = Math.round(pistasPoolingY[3] + folgaEntrada)
   const ySaida = Math.round(altura - (celular ? 100 : 132))
   const disponivel = Math.max(24, ySaida - yEntrada)
   const extraSaida = disponivel > 120 ? (celular ? 8 : 12) : 0
@@ -215,12 +218,12 @@ export function calcularGeometria(
 
 /**
  * Calcula início e fim da pista do Dendê operador alinhando a linha 11,5 do axônio (+12 px) ao conector.
- * Garante sempre `inicioX <= destinoX` para evitar deslocamento reverso em larguras estreitas.
+ * Garante sempre `MARGEM_ESQ_OPERADOR <= inicioX <= destinoX` para manter a doca dentro do trilho lateral.
  */
 export function calcularPistaOperador(geo: GeometriaRede): PistaOperador {
-  const destinoX = Math.max(8, Math.round(geo.conector.x - LARGURA_MASCOTE - ALCANCE_AXONIO))
+  const destinoX = Math.max(MARGEM_ESQ_OPERADOR, Math.round(geo.conector.x - LARGURA_MASCOTE - ALCANCE_AXONIO))
   const percurso = geo.celular ? 42 : 112
-  const inicioX = Math.max(8, Math.min(destinoX, destinoX - percurso))
+  const inicioX = Math.max(MARGEM_ESQ_OPERADOR, Math.min(destinoX, destinoX - percurso))
   const destinoY = Math.max(geo.barraTopoH + 2, Math.round(geo.conector.y - 35))
   return { inicioX, destinoX, destinoY }
 }

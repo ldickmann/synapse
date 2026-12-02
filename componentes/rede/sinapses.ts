@@ -4,7 +4,8 @@ import { GRADE, SERVICOS_ORDEM, W1, W2, W3, type ResultadoPassada } from './mode
 // em 3 tiers de contribuição real, curvas Bézier cúbicas S-verticais (De Casteljau) e inspeção de nós.
 
 const PESOS = [W1, W2, W3] as const
-const LIMIAR_ATIVACAO_CONTA = 0.14
+/** Limiar mínimo de ativação para considerar um neurônio disparado na telemetria e nos micro-soquetes. */
+export const LIMIAR_ATIVACAO_CONTA = 0.14
 const LIMIAR_ORIGEM_ONDA = 0.02
 const LIMIAR_CONTRIB_ONDA = 0.045
 const LIMIAR_PESO_INSPECAO = 0.08
@@ -110,7 +111,8 @@ export const CONEXOES_BASE_DESKTOP: readonly ConexaoBase[] = criarConexoesEstrut
 /** Malha base estrutural podada para celular (top-2 por neurônio oculto e top-6 por saída). */
 export const CONEXOES_BASE_CELULAR: readonly ConexaoBase[] = criarConexoesEstruturais(2, 6)
 
-function contarAtivos(valores: readonly number[]): number {
+/** Conta quantos neurônios de uma camada superam `LIMIAR_ATIVACAO_CONTA`. */
+export function contarAtivos(valores: readonly number[]): number {
   let total = 0
   for (let i = 0; i < valores.length; i++) {
     if ((valores[i] ?? 0) > LIMIAR_ATIVACAO_CONTA) total++

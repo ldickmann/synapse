@@ -27,7 +27,8 @@ const MATRIZ_ICONE: readonly string[] = ['#.#.#', '.###.', '#####', '.###.', '#.
 
 /** Calcula as posições dos 3 indicadores de estágio centralizados na barra superior (desktop >= 760 px). */
 export function posicoesEstagiosTopo(largura: number): readonly EstagioTopo[] {
-  const cx = Math.round(largura / 2)
+  const segura = Number.isFinite(largura) ? Math.max(240, largura) : 240
+  const cx = Math.round(segura / 2)
   return [
     { id: 'sensor', rotulo: 'sensor', ledX: cx - 102, textoX: cx - 94 },
     { id: 'camadas', rotulo: 'camadas', ledX: cx - 28, textoX: cx - 20 },
@@ -46,20 +47,22 @@ export function yChipCamada(geo: GeometriaRede, k: 0 | 1 | 2 | 3): number {
 
 /** Posição X (alinhada em meio pixel) do pino `i` (0..15) na base da moldura do pooling 4×4. */
 export function pinoPoolingX(geo: GeometriaRede, i: number): number {
+  const idx = Number.isFinite(i) ? Math.max(0, Math.min(ENTRADAS - 1, Math.trunc(i))) : 0
   const px = geo.pooling.x - 5
   const pw = geo.pooling.w + 10
   const margem = geo.celular ? 5 : 6
   const faixa = Math.max(8, pw - margem * 2)
-  return Math.round(px + margem + (i / (ENTRADAS - 1)) * faixa) + 0.5
+  return Math.round(px + margem + (idx / (ENTRADAS - 1)) * faixa) + 0.5
 }
 
 /** Coordenada X intermediária da trilha `r` (0..3) entre a câmara 12×12 e o pooling 4×4 (sem sobreposição vertical). */
 export function curvaSensorPoolingX(geo: GeometriaRede, r: number): number {
+  const faixa = Number.isFinite(r) ? Math.max(0, Math.min(BLOCOS - 1, Math.trunc(r))) : 0
   const direitaSensor = geo.sensor.x + geo.sensor.w + 5
   const esquerdaPool = geo.pooling.x - 5
   const meio = Math.round((direitaSensor + esquerdaPool) / 2)
   const desloc = geo.celular ? 3 : 6
-  const externo = r === 0 || r === 3
+  const externo = faixa === 0 || faixa === 3
   return (externo ? meio - desloc : meio + desloc) + 0.5
 }
 

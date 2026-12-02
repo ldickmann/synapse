@@ -357,6 +357,7 @@ export function Rede({
 
       dpr = medidas.dpr
       fonte = medidas.fonte
+      alvoHover = null
       canvas.width = Math.round(medidas.largura * dpr)
       canvas.height = Math.round(medidas.altura * dpr)
       geo = calcularGeometria(medidas.largura, medidas.altura, medidas.saidasX, medidas.alinhado)
