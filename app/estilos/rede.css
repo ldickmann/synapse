@@ -31,23 +31,41 @@
   margin-top: 40px;
 }
 
-/* A rede vertical em canvas, num painel de hardware com parafusos de pixel, chaves táteis e o Dendê operador. */
+/* A rede vertical em canvas, num painel de hardware com parafusos perfurados, chaves táteis e o Dendê operador. */
 .sinapse-rede-moldura {
   --parafuso: var(--color-sinapse-linha);
+  --pf: 2px;
+  --pf-furo: 4px;
   position: relative;
   z-index: 1;
   max-width: none;
   padding: 8px;
   background-color: var(--color-sinapse-fundo-baixo);
   background-image:
+    linear-gradient(var(--color-sinapse-fundo-baixo), var(--color-sinapse-fundo-baixo)),
+    linear-gradient(var(--color-sinapse-fundo-baixo), var(--color-sinapse-fundo-baixo)),
+    linear-gradient(var(--color-sinapse-fundo-baixo), var(--color-sinapse-fundo-baixo)),
+    linear-gradient(var(--color-sinapse-fundo-baixo), var(--color-sinapse-fundo-baixo)),
     linear-gradient(var(--parafuso), var(--parafuso)), linear-gradient(var(--parafuso), var(--parafuso)),
     linear-gradient(var(--parafuso), var(--parafuso)), linear-gradient(var(--parafuso), var(--parafuso));
-  background-size: 4px 4px;
+  background-size:
+    2px 2px,
+    2px 2px,
+    2px 2px,
+    2px 2px,
+    6px 6px,
+    6px 6px,
+    6px 6px,
+    6px 6px;
   background-position:
-    4px 4px,
-    calc(100% - 4px) 4px,
-    4px calc(100% - 4px),
-    calc(100% - 4px) calc(100% - 4px);
+    var(--pf-furo) var(--pf-furo),
+    calc(100% - var(--pf-furo)) var(--pf-furo),
+    var(--pf-furo) calc(100% - var(--pf-furo)),
+    calc(100% - var(--pf-furo)) calc(100% - var(--pf-furo)),
+    var(--pf) var(--pf),
+    calc(100% - var(--pf)) var(--pf),
+    var(--pf) calc(100% - var(--pf)),
+    calc(100% - var(--pf)) calc(100% - var(--pf));
   background-repeat: no-repeat;
   border: 2px solid var(--color-sinapse-linha);
   box-shadow: 8px 8px 0 color-mix(in srgb, var(--color-sinapse-ceu) 45%, transparent);
@@ -61,6 +79,8 @@
 
 @media (min-width: 768px) {
   .sinapse-rede-moldura {
+    --pf: 4px;
+    --pf-furo: 6px;
     padding: 12px;
   }
 }
@@ -178,9 +198,15 @@
 .sinapse-rede {
   display: block;
   width: 100%;
-  height: clamp(476px, 37vw, 516px);
+  height: 528px;
   font-family: var(--fonte-sinapse-texto), sans-serif;
   touch-action: manipulation;
+}
+
+@media (min-width: 768px) {
+  .sinapse-rede {
+    height: clamp(560px, 43vw, 620px);
+  }
 }
 
 /* O Dendê operador: caminha pela pista superior até o conector da câmara (--leitor-x, --leitor-y),
@@ -439,7 +465,21 @@
     transition: background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
   }
 
-  .sinapse-servico[data-vencedora="true"]::before {
+  .sinapse-servico::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 4px);
+    width: 10px;
+    height: 4px;
+    transform: translateX(-50%);
+    background: var(--color-sinapse-linha);
+    pointer-events: none;
+    transition: background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+  }
+
+  .sinapse-servico[data-vencedora="true"]::before,
+  .sinapse-servico[data-vencedora="true"]::after {
     background: var(--cor);
   }
 

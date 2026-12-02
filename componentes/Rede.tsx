@@ -2,8 +2,15 @@
 
 import { useEffect, useRef, type PointerEvent } from 'react'
 import type { Servico } from '@/lib/oferta'
-import { desenharBaseRede, desenharQuadroRede, prepararCachePassada, type CachePassada } from './rede/desenho'
-import { calcularGeometria, calcularPistaOperador, hitTestRede, type GeometriaRede } from './rede/geometria'
+import { desenharBaseRede } from './rede/base'
+import { desenharQuadroRede } from './rede/desenho'
+import {
+  calcularGeometria,
+  calcularPistaOperador,
+  hitTestRede,
+  type AlvoToqueRede,
+  type GeometriaRede,
+} from './rede/geometria'
 import {
   entradas,
   GRADE,
@@ -15,9 +22,10 @@ import {
   type ResultadoPassada,
 } from './rede/modelo'
 import { lerPaletaRede, type PaletaRede } from './rede/paleta'
+import { prepararCachePassada, type CachePassada } from './rede/sinapses'
 
 // Camada React do canvas da rede vertical: concentra apenas ciclo de vida, observers, relógio da
-// onda e despacho de cliques; paleta, geometria, modelo e desenho vivem em `componentes/rede/*`.
+// onda e despacho de cliques e hover; paleta, geometria, modelo, sinapses, base e desenho vivem em `componentes/rede/*`.
 
 const VARREDURA_MS = 408
 const ONDA_MS = 960
@@ -35,6 +43,14 @@ type MotorRede = {
   executarAcao: (acao: AcaoRede) => void
   clicar: (x: number, y: number) => void
   mover: (x: number, y: number) => boolean
+  sairHover: () => void
+}
+
+function chaveAlvo(alvo: AlvoToqueRede | null): string {
+  if (alvo === null) return ''
+  if (alvo.tipo === 'pixel') return `p:${alvo.lin}:${alvo.col}`
+  if (alvo.tipo === 'saida') return `s:${alvo.servico}`
+  return `n:${alvo.k}:${alvo.i}`
 }
 
 type MedidasDom = {
@@ -155,6 +171,7 @@ export function Rede({
     let pulsoConector = -Infinity
     let valoresExibidos: [number, number, number] = valoresIniciais(resultado)
     let neuronioFoco: { readonly k: 0 | 1 | 2; readonly i: number } | null = null
+    let alvoHover: AlvoToqueRede | null = null
     let ultimoVencedorPublicado: Servico | null = null
 
     const pararAnimacao = () => {
@@ -183,6 +200,7 @@ export function Rede({
         valoresExibidos,
         emFila,
         neuronioFoco,
+        alvoHover,
       })
     }
 
@@ -339,6 +357,7 @@ export function Rede({
 
       dpr = medidas.dpr
       fonte = medidas.fonte
+      alvoHover = null
       canvas.width = Math.round(medidas.largura * dpr)
       canvas.height = Math.round(medidas.altura * dpr)
       geo = calcularGeometria(medidas.largura, medidas.altura, medidas.saidasX, medidas.alinhado)
@@ -455,7 +474,19 @@ export function Rede({
         desenhar(performance.now())
       },
       mover(x: number, y: number) {
-        return geo !== null && hitTestRede(geo, x, y) !== null
+        if (geo === null) return false
+        const proximo = hitTestRede(geo, x, y)
+        if (chaveAlvo(proximo) !== chaveAlvo(alvoHover)) {
+          alvoHover = proximo
+          if (quadro === 0) desenhar(performance.now())
+        }
+        return proximo !== null
+      },
+      sairHover() {
+        if (alvoHover !== null) {
+          alvoHover = null
+          if (quadro === 0) desenhar(performance.now())
+        }
       },
     }
 
@@ -521,6 +552,12 @@ export function Rede({
     e.currentTarget.style.cursor = interativo ? 'pointer' : 'default'
   }
 
+  const aoSair = (e: PointerEvent<HTMLCanvasElement>) => {
+    if (e.pointerType !== 'mouse') return
+    motorRef.current?.sairHover()
+    e.currentTarget.style.cursor = 'default'
+  }
+
   return (
     <canvas
       ref={canvasRef}
@@ -532,6 +569,7 @@ export function Rede({
         toqueInicioRef.current = null
       }}
       onPointerMove={aoMover}
+      onPointerLeave={aoSair}
     />
   )
 }
