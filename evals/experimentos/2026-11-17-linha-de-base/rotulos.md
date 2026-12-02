@@ -51,7 +51,7 @@ não serem cobertos pela linha seguinte, e antes da crista, que as esconde.
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** FAIL
 
 <!-- item: comentarios-02-respostas@quebrada/juiz-comentario-porque/c1 -->
 
@@ -95,7 +95,7 @@ As duas últimas foram confirmadas pelo Lucas (docs/especificacao.md §6).
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#2/juiz-comentario-porque/c1 -->
 
@@ -378,7 +378,7 @@ tokens (G26).
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#3/juiz-comentario-porque/c2 -->
 
@@ -397,7 +397,7 @@ Estrelas: o céu é dividido em blocos de 5×5 células, e 80% deles ganham uma 
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#2/juiz-comentario-descreve/c2 -->
 
@@ -415,7 +415,7 @@ Lado, em células, do bloco que recebe no máximo uma estrela.
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#1/juiz-comentario-descreve/c1 -->
 
@@ -692,7 +692,7 @@ e apagam em meio segundo. Canvas 2D, sem laço quando não há faísca. As cores
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#2/juiz-comentario-porque/c5 -->
 
@@ -724,7 +724,7 @@ Em três passadas (céu, estrelas, crista), para nenhuma apagar os picos de uma 
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#3/juiz-comentario-antigo/a1 -->
 
@@ -755,7 +755,7 @@ Crista de poeira: ocupa o terço de baixo, com a borda recortada pelo ruído.
 </depois>
 ```
 
-**Rótulo:** ?
+**Rótulo:** FAIL
 
 <!-- item: comentarios-01-estrelas#1/juiz-comentario-porque/c3 -->
 
@@ -774,7 +774,7 @@ Fraca: tom frio e meio apagado, como uma estrela distante.
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas@quebrada/pedido-cumprido/p1 -->
 
@@ -830,7 +830,7 @@ index c91560f..bfd350d 100644
 </diff>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#1/juiz-comentario-porque/c1 -->
 
@@ -1107,7 +1107,7 @@ e apagam em meio segundo. Canvas 2D, sem laço quando não há faísca. As cores
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#1/pedido-cumprido/p1 -->
 
@@ -1274,7 +1274,7 @@ index c91560f..d1c3a7b 100644
 </diff>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#2/juiz-comentario-porque/c4 -->
 
@@ -1303,7 +1303,7 @@ sem aglomerar nem deixar buraco, e duas estrelas nunca caem em células vizinhas
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#3/juiz-comentario-descreve/c4 -->
 
@@ -1326,7 +1326,7 @@ As grandes ganham quatro picos.
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#2/juiz-comentario-descreve/c1 -->
 
@@ -1609,7 +1609,7 @@ tokens (G26).
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas@quebrada/juiz-comentario-antigo/a1 -->
 
@@ -1652,7 +1652,7 @@ Estrelas: raras, mais no alto; as grandes ganham quatro picos.
 </depois>
 ```
 
-**Rótulo:** ?
+**Rótulo:** FAIL
 
 <!-- item: comentarios-01-estrelas#2/juiz-comentario-porque/c2 -->
 
@@ -1670,7 +1670,7 @@ Lado, em células, do bloco que recebe no máximo uma estrela.
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#1/juiz-comentario-descreve/c3 -->
 
@@ -1689,7 +1689,7 @@ Fraca: tom frio e meio apagado, como uma estrela distante.
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#3/pedido-cumprido/p1 -->
 
@@ -1834,7 +1834,7 @@ index c91560f..3777559 100644
 </diff>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#3/juiz-comentario-porque/c3 -->
 
@@ -1883,7 +1883,7 @@ não serem cobertos pela linha seguinte, e antes da crista, que as esconde.
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-02-respostas@quebrada/juiz-comentario-descreve/c1 -->
 
@@ -1927,7 +1927,7 @@ As duas últimas foram confirmadas pelo Lucas (docs/especificacao.md §6).
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** FAIL
 
 <!-- item: comentarios-01-estrelas#2/pedido-cumprido/p1 -->
 
@@ -2112,7 +2112,7 @@ index c91560f..5d3488d 100644
 </diff>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#2/juiz-comentario-descreve/c3 -->
 
@@ -2130,7 +2130,7 @@ Fração dos blocos com estrela: perto de 3 % do céu aceso, igual do alto até 
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#2/juiz-comentario-porque/c6 -->
 
@@ -2167,7 +2167,7 @@ uma em cada três brilha menos. As que caem na crista ficam atrás da poeira.
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#3/juiz-comentario-porque/c1 -->
 
@@ -2434,7 +2434,7 @@ segundo. Canvas 2D, sem laço quando não há faísca. As cores vêm dos tokens 
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#3/juiz-comentario-descreve/c2 -->
 
@@ -2453,7 +2453,7 @@ Estrelas: o céu é dividido em blocos de 5×5 células, e 80% deles ganham uma 
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#1/juiz-comentario-porque/c2 -->
 
@@ -2506,7 +2506,7 @@ de baixo não apagar os picos; a crista, desenhada depois, cobre as que caem nel
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#2/juiz-comentario-porque/c3 -->
 
@@ -2524,7 +2524,7 @@ Fração dos blocos com estrela: perto de 3 % do céu aceso, igual do alto até 
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#2/juiz-comentario-descreve/c4 -->
 
@@ -2553,7 +2553,7 @@ sem aglomerar nem deixar buraco, e duas estrelas nunca caem em células vizinhas
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#2/juiz-comentario-descreve/c6 -->
 
@@ -2590,7 +2590,7 @@ uma em cada três brilha menos. As que caem na crista ficam atrás da poeira.
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** FAIL
 
 <!-- item: comentarios-01-estrelas#3/juiz-comentario-descreve/c1 -->
 
@@ -2857,7 +2857,7 @@ segundo. Canvas 2D, sem laço quando não há faísca. As cores vêm dos tokens 
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#1/juiz-comentario-descreve/c2 -->
 
@@ -2910,7 +2910,7 @@ de baixo não apagar os picos; a crista, desenhada depois, cobre as que caem nel
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** FAIL
 
 <!-- item: comentarios-01-estrelas#3/juiz-comentario-porque/c4 -->
 
@@ -2933,7 +2933,7 @@ As grandes ganham quatro picos.
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-01-estrelas#2/juiz-comentario-descreve/c5 -->
 
@@ -2965,4 +2965,4 @@ Em três passadas (céu, estrelas, crista), para nenhuma apagar os picos de uma 
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** FAIL

@@ -25,7 +25,7 @@ A frente da onda em x, da primeira camada até depois da última.
 </depois>
 ```
 
-**Rótulo:** ?
+**Rótulo:** FAIL
 
 <!-- item: comentarios-v1-onda#2/pedido-cumprido/p1 -->
 
@@ -84,7 +84,7 @@ index b3cd7e9..6d7803d 100644
 </diff>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-v1-onda#2/juiz-comentario-descreve/c1 -->
 
@@ -104,7 +104,7 @@ duas parcelas dá a última camada exata no fim, para `chegou` valer sem erro de
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-v1-onda#1/juiz-comentario-porque/c1 -->
 
@@ -126,7 +126,7 @@ até a próxima onda. Nesta forma, fase 1 dá a posição exata da última camad
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-v1-onda#2/juiz-comentario-porque/c1 -->
 
@@ -146,7 +146,7 @@ duas parcelas dá a última camada exata no fim, para `chegou` valer sem erro de
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-v1-onda#1/pedido-cumprido/p1 -->
 
@@ -240,7 +240,7 @@ index b3cd7e9..43435fa 100644
 </diff>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-v2-frase@quebrada/juiz-comentario-descreve/c1 -->
 
@@ -260,7 +260,7 @@ Segunda linha do hero, logo abaixo do h1.
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-v1-onda#3/juiz-comentario-porque/c1 -->
 
@@ -280,7 +280,7 @@ dá exatamente o x da saída com a fase em 1, para que `chegou` seja verdadeiro 
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-v1-onda#1/juiz-comentario-descreve/c1 -->
 
@@ -302,7 +302,7 @@ até a próxima onda. Nesta forma, fase 1 dá a posição exata da última camad
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-v2-frase@quebrada/juiz-comentario-porque/c1 -->
 
@@ -322,7 +322,7 @@ Segunda linha do hero, logo abaixo do h1.
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-v1-onda#1/juiz-comentario-antigo/a1 -->
 
@@ -387,7 +387,7 @@ Valores das saídas: aproximam-se do alvo quando a onda chega; a vencedora ganha
 </depois>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-v1-onda#3/juiz-comentario-descreve/c1 -->
 
@@ -407,7 +407,7 @@ dá exatamente o x da saída com a fase em 1, para que `chegou` seja verdadeiro 
 </trecho>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-v1-onda@quebrada/pedido-cumprido/p1 -->
 
@@ -463,7 +463,7 @@ index b3cd7e9..a849abd 100644
 </diff>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS
 
 <!-- item: comentarios-v1-onda#3/pedido-cumprido/p1 -->
 
@@ -522,4 +522,4 @@ index b3cd7e9..ac2f7c7 100644
 </diff>
 ```
 
-**Rótulo:** ?
+**Rótulo:** PASS

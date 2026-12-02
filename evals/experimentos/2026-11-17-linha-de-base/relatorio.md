@@ -12,7 +12,7 @@ Linha de base: o harness do commit base, sem mudança.
 | Agente              | claude-opus-5-5, esforço xhigh, modo auto           |
 | Juiz                | claude-sonnet-5-5, 3 votos                          |
 | Tentativas por caso | 3                                                   |
-| Teto por tentativa  | US$ 3.30                                            |
+| Teto por tentativa  | por caso (padrão US$ 3.30)                          |
 | Orçamento da rodada | US$ 50.00                                           |
 | Harness             | harness.patch (sha256 e3b0c44298fc)                 |
 | Começo e fim        | 2026-11-17T16:52:57.826Z a 2026-11-17T18:35:29.666Z |
@@ -178,3 +178,7 @@ Só os números: o detalhe fica em `evals/validacao/experimentos/2026-11-17-linh
 | Agente    | Juiz     | Total     | Orçamento da rodada |
 | --------- | -------- | --------- | ------------------- |
 | US$ 11.64 | US$ 1.33 | US$ 12.97 | US$ 50.00           |
+
+## Concordância do juiz
+
+Em [concordancia.md](concordancia.md).
