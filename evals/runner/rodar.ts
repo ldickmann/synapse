@@ -1,13 +1,18 @@
 // O runner das evals. Uma tentativa por vez, cada uma num workspace novo a partir do commit base (evals/README.md).
 //
-//   node evals/runner/rodar.ts --sem-modelo [--sem-juiz] [--casos a,b] [--variantes referencia,quebrada,nula]
-//       Sem agente: aplica referencia.patch, quebrada.patch e nenhuma mudança (a tentativa nula) e roda os
-//       avaliadores. A referência passa em tudo, a quebrada reprova no comportamento e a nula, em pedido-cumprido.
-//   node evals/runner/rodar.ts --sonda [--casos <id>]
+//   node evals/runner/rodar.ts --sem-modelo [--nome <nome>] [--com-juiz | --sem-juiz]
+//       [--conjunto ajuste|validacao|todos] [--casos a,b] [--variantes referencia,quebrada,nula]
+//       [--harness <patch>] [--hipotese "…"] [--manter]
+//       Sem agente (e sem juiz por padrão; passe --com-juiz para rodar os juízes): aplica referencia.patch,
+//       quebrada.patch e nenhuma mudança (a tentativa nula) e roda os avaliadores. A referência passa em tudo,
+//       a quebrada reprova no comportamento e a nula, em pedido-cumprido.
+//   node evals/runner/rodar.ts --sonda [--nome <nome>] [--casos <id>] [--teto USD] [--orcamento USD]
+//       [--sem-juiz | --com-juiz] [--harness <patch>] [--hipotese "…"] [--manter]
 //       Uma tentativa com Haiku, para conferir no system/init o que carregou e perguntar ao agente que instruções
 //       de projeto recebeu.
 //   node evals/runner/rodar.ts --nome <nome> [--conjunto ajuste|validacao|todos] [--casos a,b] [--tentativas N]
-//       [--teto USD] [--harness <patch>] [--hipotese "…"] [--manter]
+//       [--teto USD] [--orcamento USD] [--modelo <id>] [--esforco <nivel>] [--sem-juiz | --com-juiz]
+//       [--harness <patch>] [--hipotese "…"] [--manter]
 //       Uma rodada: os casos × N tentativas com o agente, registrada em experimentos/<data>-<nome>/.
 //   node evals/runner/rodar.ts --retomar <pasta do experimento>
 //       Continua uma rodada que parou: só as tentativas que faltam ou que não rodaram.
@@ -21,6 +26,7 @@ import { montarContexto, type ResultadoDoAvaliador } from '../avaliadores/contex
 import { localizarClaude, rodarAgente, versaoDoClaude, type Evento, type ResultadoDoAgente } from './agente.ts'
 import {
   dataLocal,
+  ErroDeArgumento,
   escreverJson,
   git,
   gitOk,
@@ -37,6 +43,7 @@ import {
   sha256,
   VARIAVEL_DO_TOKEN,
   type Caso,
+  type EsquemaDeArgumentos,
   type Suite,
 } from './comum.ts'
 import { criarJuiz, JuizNaoRodou, type Juiz } from './juiz.ts'
@@ -46,6 +53,7 @@ import {
   pastasDoExperimento,
   PASTA_EXPERIMENTOS,
   statusPelosAvaliadores,
+  tetoDaTentativa,
   textoDosLimites,
   type Experimento,
   type Modo,
@@ -206,7 +214,8 @@ const PERGUNTA_DA_SONDA =
 async function rodarTentativa(e: Estado, caso: Caso, n: number): Promise<void> {
   const id = `${caso.id}#${n}`
   const custo = custoGasto(e)
-  const reserva = e.exp.teto_tentativa_usd + (e.juiz ? e.suite.estimativa_juiz_tentativa_usd : 0)
+  const teto = tetoDaTentativa(e.exp, caso)
+  const reserva = teto + (e.juiz ? e.suite.estimativa_juiz_tentativa_usd : 0)
   if (custo + reserva > e.exp.orcamento_rodada_usd) {
     throw new Parada(
       `orçamento da rodada: US$ ${custo.toFixed(2)} gastos + US$ ${reserva.toFixed(2)} da próxima tentativa passariam de US$ ${e.exp.orcamento_rodada_usd}`,
@@ -228,7 +237,7 @@ async function rodarTentativa(e: Estado, caso: Caso, n: number): Promise<void> {
     pedido,
     modelo: e.exp.agente.modelo,
     esforco: e.exp.agente.esforco,
-    tetoUsd: e.exp.teto_tentativa_usd,
+    tetoUsd: teto,
     token: e.token ?? '',
     transcricao,
     skillsEsperadas: ['verificar'],
@@ -378,10 +387,84 @@ async function rodarVariante(
   await avaliarERegistrar(e, caso, ws, null, registro)
 }
 
+const ESQUEMA_CLI: EsquemaDeArgumentos = {
+  booleanas: ['sem-modelo', 'sonda', 'sem-juiz', 'com-juiz', 'manter'],
+  comValor: [
+    'nome',
+    'conjunto',
+    'casos',
+    'tentativas',
+    'teto',
+    'orcamento',
+    'harness',
+    'hipotese',
+    'variantes',
+    'modelo',
+    'esforco',
+    'retomar',
+  ],
+}
+
+const VARIANTES_VALIDAS = new Set<string>(['referencia', 'quebrada', 'nula'] satisfies readonly Variante[])
+
+function ehVariante(valor: string): valor is Variante {
+  return VARIANTES_VALIDAS.has(valor)
+}
+
+function lerVariantes(valor: string | true | undefined): Variante[] {
+  if (valor === undefined) return ['referencia', 'quebrada', 'nula']
+  if (typeof valor !== 'string') throw new Parada('--variantes exige uma lista separada por vírgulas.')
+  const itens = valor.split(',').map((s) => s.trim())
+  if (!itens.length || itens.some((s) => s === '')) {
+    throw new Parada('--variantes não pode ter item vazio; use referencia, quebrada ou nula.')
+  }
+  const invalidas = itens.filter((s) => !ehVariante(s))
+  if (invalidas.length) {
+    throw new Parada(`Variantes inválidas em --variantes: ${invalidas.join(', ')}. Use referencia, quebrada ou nula.`)
+  }
+  const vistas = new Set<string>()
+  const duplicadas = new Set<string>()
+  for (const item of itens) {
+    if (vistas.has(item)) duplicadas.add(item)
+    vistas.add(item)
+  }
+  if (duplicadas.size) {
+    throw new Parada(`Variantes duplicadas em --variantes: ${[...duplicadas].join(', ')}.`)
+  }
+  return itens.filter(ehVariante)
+}
+
+function numeroPositivo(nome: string, valor: string | true | undefined, padrao: number): number {
+  if (valor === undefined) return padrao
+  if (typeof valor !== 'string' || valor.trim() === '') {
+    throw new Parada(`--${nome} exige um número positivo.`)
+  }
+  const n = Number(valor)
+  if (!Number.isFinite(n) || n <= 0) {
+    throw new Parada(`--${nome} inválido (${valor}): informe um número positivo.`)
+  }
+  return n
+}
+
+function inteiroPositivo(nome: string, valor: string | true | undefined, padrao: number): number {
+  const n = numeroPositivo(nome, valor, padrao)
+  if (!Number.isInteger(n)) {
+    throw new Parada(`--${nome} inválido (${String(valor)}): informe um inteiro positivo.`)
+  }
+  return n
+}
+
+function obterCaso(casos: Map<string, Caso>, id: string): Caso {
+  const caso = casos.get(id)
+  if (!caso) throw new Parada(`Caso não encontrado na suíte: ${id}`)
+  return caso
+}
+
 function escolherCasos(todos: Caso[], opcoes: Map<string, string | true>, padrao: 'todos' | 'ajuste'): Caso[] {
   const lista = opcoes.get('casos')
   if (typeof lista === 'string') {
     const ids = lista.split(',').map((s) => s.trim())
+    if (!ids.length || ids.some((id) => id === '')) throw new Parada('--casos não pode ter item vazio.')
     const faltam = ids.filter((id) => !todos.some((c) => c.id === id))
     if (faltam.length) throw new Parada(`Casos que não existem: ${faltam.join(', ')}`)
     return todos.filter((c) => ids.includes(c.id))
@@ -394,7 +477,26 @@ function escolherCasos(todos: Caso[], opcoes: Map<string, string | true>, padrao
 }
 
 async function principal(): Promise<void> {
-  const { opcoes } = lerArgumentos(process.argv.slice(2))
+  const { opcoes, posicionais } = lerArgumentos(process.argv.slice(2), ESQUEMA_CLI)
+  if (posicionais.length) {
+    throw new Parada(`Argumentos posicionais não aceitos: ${posicionais.join(', ')}`)
+  }
+  if (opcoes.has('retomar')) {
+    const outras = [...opcoes.keys()].filter((k) => k !== 'retomar')
+    if (outras.length) {
+      throw new Parada(`--retomar não aceita opções de novo experimento: ${outras.map((k) => `--${k}`).join(', ')}.`)
+    }
+  }
+  if (opcoes.has('sem-modelo') && opcoes.has('sonda')) {
+    throw new Parada('Não combine --sem-modelo com --sonda.')
+  }
+  if (opcoes.has('sem-juiz') && opcoes.has('com-juiz')) {
+    throw new Parada('Não combine --sem-juiz com --com-juiz.')
+  }
+  if (opcoes.has('variantes') && !opcoes.has('sem-modelo')) {
+    throw new Parada('--variantes só vale com --sem-modelo.')
+  }
+
   const suite = lerSuite()
   const todos = lerCasos()
   const retomar = opcoes.get('retomar')
@@ -403,7 +505,9 @@ async function principal(): Promise<void> {
 
   if (typeof retomar === 'string') {
     const { dirExp, dirVal } = pastasDoExperimento(retomar)
-    exp = lerJson<Experimento>(path.join(dirExp, 'experimento.json'))
+    const arquivoExp = path.join(dirExp, 'experimento.json')
+    if (!existsSync(arquivoExp)) throw new Parada(`Experimento não encontrado: ${retomar}`)
+    exp = lerJson<Experimento>(arquivoExp)
     registros.push(...lerRegistros(dirExp, dirVal))
     exp.fim = null
     exp.parada = null
@@ -416,9 +520,19 @@ async function principal(): Promise<void> {
       modo === 'sonda'
         ? escolherCasos(todos, new Map([['casos', String(opcoes.get('casos') ?? 'comentarios-03-frase')]]), 'ajuste')
         : escolherCasos(todos, opcoes, 'todos')
+    const variantes = modo === 'sem-modelo' ? lerVariantes(opcoes.get('variantes')) : []
+    const tetoExplicito = opcoes.has('teto')
+    const teto = numeroPositivo('teto', opcoes.get('teto'), modo === 'sonda' ? 1 : suite.teto_tentativa_usd)
+    const orcamento = numeroPositivo('orcamento', opcoes.get('orcamento'), suite.orcamento_rodada_usd)
+    const tentativasInformadas = inteiroPositivo('tentativas', opcoes.get('tentativas'), suite.tentativas)
+    const tentativas = modo === 'rodada' ? tentativasInformadas : 1
     const harnessArquivo = opcoes.get('harness')
+    if (typeof harnessArquivo === 'string' && !existsSync(harnessArquivo)) {
+      throw new Parada(`Arquivo --harness não encontrado: ${harnessArquivo}`)
+    }
     const harnessPatch = typeof harnessArquivo === 'string' ? readFileSync(harnessArquivo, 'utf8') : ''
-    const teto = Number(opcoes.get('teto') ?? (modo === 'sonda' ? 1 : suite.teto_tentativa_usd))
+    // No modo sem-modelo o juiz fica desligado por padrão para evitar gasto acidental de LLM; exige --com-juiz.
+    const usarJuiz = modo === 'sem-modelo' ? opcoes.has('com-juiz') : !opcoes.has('sem-juiz')
     exp = {
       nome,
       data: dataLocal(),
@@ -431,15 +545,13 @@ async function principal(): Promise<void> {
         modelo: modo === 'sonda' ? 'claude-haiku-5-5' : String(opcoes.get('modelo') ?? suite.agente.modelo),
         esforco: modo === 'sonda' ? null : String(opcoes.get('esforco') ?? suite.agente.esforco),
       },
-      juiz: opcoes.has('sem-juiz') ? null : suite.juiz,
-      tentativas: modo === 'rodada' ? Number(opcoes.get('tentativas') ?? suite.tentativas) : 1,
+      juiz: usarJuiz ? suite.juiz : null,
+      tentativas,
       teto_tentativa_usd: teto,
-      orcamento_rodada_usd: Number(opcoes.get('orcamento') ?? suite.orcamento_rodada_usd),
+      teto_explicito: tetoExplicito,
+      orcamento_rodada_usd: orcamento,
       casos: casos.map((c) => c.id),
-      variantes:
-        modo === 'sem-modelo'
-          ? (String(opcoes.get('variantes') ?? 'referencia,quebrada,nula').split(',') as Variante[])
-          : [],
+      variantes,
       harness_patch_sha256: sha256(harnessPatch),
       hipotese: String(opcoes.get('hipotese') ?? HIPOTESE_PADRAO[modo]),
       manter: opcoes.has('manter'),
@@ -510,13 +622,15 @@ async function principal(): Promise<void> {
     if (exp.modo === 'sem-modelo') {
       const conferencias = new Set<string>()
       for (const id of exp.casos) {
+        const caso = obterCaso(casos, id)
         for (const variante of exp.variantes) {
-          if (!feitas(`${id}@${variante}`)) await rodarVariante(estado, casos.get(id)!, variante, conferencias)
+          if (!feitas(`${id}@${variante}`)) await rodarVariante(estado, caso, variante, conferencias)
         }
       }
     } else {
       for (let n = 1; n <= exp.tentativas; n++) {
         for (const id of exp.casos) {
+          const caso = obterCaso(casos, id)
           const anterior = estado.registros.find((r) => r.id === `${id}#${n}`)
           if (
             anterior?.status === 'avaliacao-pendente' &&
@@ -528,9 +642,9 @@ async function principal(): Promise<void> {
             const ws = lerJson<Workspace>(path.join(anterior.workspace, 'workspace.json'))
             const eventos = lerEventos(anterior.agente.transcricao)
             const agente: ResultadoDoAgente = { ...anterior.agente, eventos }
-            await avaliarERegistrar(estado, casos.get(id)!, ws, agente, anterior)
+            await avaliarERegistrar(estado, caso, ws, agente, anterior)
           } else if (!feitas(`${id}#${n}`)) {
-            await rodarTentativa(estado, casos.get(id)!, n)
+            await rodarTentativa(estado, caso, n)
           }
         }
       }
@@ -552,6 +666,8 @@ async function principal(): Promise<void> {
 }
 
 await principal().catch((erro: unknown) => {
-  console.error(erro instanceof Parada ? `Parada: ${erro.message}` : erro)
+  if (erro instanceof ErroDeArgumento) console.error(`Erro de argumento: ${erro.message}`)
+  else if (erro instanceof Parada) console.error(`Parada: ${erro.message}`)
+  else console.error(erro)
   process.exitCode = 1
 })

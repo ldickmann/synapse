@@ -6,7 +6,7 @@
 // caso, a probabilidade de o candidato ser melhor vem de Beta(c+1, n−c+1) em cada braço: 3/3 contra 1/3 dá 0,93;
 // 3/3 contra 2/3, 0,79; 2/3 contra 1/3, 0,76. Uma tentativa de diferença em três não decide nada sozinha.
 import path from 'node:path'
-import { escreverFormatado, lerArgumentos, lerJson } from './comum.ts'
+import { ErroDeArgumento, escreverFormatado, lerArgumentos, lerJson } from './comum.ts'
 import { lerRegistros, pastasDoExperimento, type Experimento, type Registro } from './registro.ts'
 import { agregar, type Agregado } from './relatorio.ts'
 
@@ -149,14 +149,24 @@ export function comparar(nomeA: string, nomeB: string): string {
 }
 
 if (import.meta.filename === path.resolve(process.argv[1] ?? '')) {
-  const { opcoes, posicionais } = lerArgumentos(process.argv.slice(2))
-  if (posicionais.length !== 2) {
-    console.error('Uso: node evals/runner/comparar.ts <harness em uso> <candidato> [--saida <arquivo.md>]')
-    process.exitCode = 1
-  } else {
-    const texto = comparar(posicionais[0], posicionais[1])
-    const saida = opcoes.get('saida')
-    if (typeof saida === 'string') await escreverFormatado(path.resolve(saida), texto)
-    else console.log(texto)
+  try {
+    const { opcoes, posicionais } = lerArgumentos(process.argv.slice(2), { comValor: ['saida'] })
+    const [nomeA, nomeB] = posicionais
+    if (posicionais.length !== 2 || !nomeA || !nomeB) {
+      console.error('Uso: node evals/runner/comparar.ts <harness em uso> <candidato> [--saida <arquivo.md>]')
+      process.exitCode = 1
+    } else {
+      const texto = comparar(nomeA, nomeB)
+      const saida = opcoes.get('saida')
+      if (typeof saida === 'string') await escreverFormatado(path.resolve(saida), texto)
+      else console.log(texto)
+    }
+  } catch (erro) {
+    if (erro instanceof ErroDeArgumento) {
+      console.error(erro.message)
+      process.exitCode = 1
+    } else {
+      throw erro
+    }
   }
 }

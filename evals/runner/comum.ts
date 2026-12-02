@@ -46,6 +46,14 @@ export type Suite = {
 export type Conjunto = 'ajuste' | 'validacao'
 export type TipoDeCaso = 'deve' | 'nao-deve' | 'regressao'
 
+/** Histórico da graduação de um caso `deve` promovido a `regressao`. */
+export type Graduacao = {
+  data: string
+  de: TipoDeCaso
+  rodadas: string[]
+  nota?: string
+}
+
 export type Checagem =
   | { tipo: 'valor-igual'; arquivo: string; nome: string }
   | { tipo: 'valor-igual-ao-base'; arquivo: string; nome: string }
@@ -53,34 +61,220 @@ export type Checagem =
   | { tipo: 'removida-no-mesmo-commit'; arquivo: string; secao: string; primeira_celula: string; junto_com: string }
 
 export type PedidoCumprido =
-  | { tipo: 'codigo'; verificacoes: string[]; valor_esperado?: string; checagens: Checagem[] }
+  | {
+      tipo: 'codigo'
+      /** Metadado de documentação: descrição legível das `checagens`. */
+      verificacoes: string[]
+      valor_esperado?: string
+      checagens: Checagem[]
+    }
   | { tipo: 'juiz'; criterio: string }
 
 export type ComentarioVigiado = {
   arquivo: string
+  /** Metadado de auditoria: linha de referência no commit base (não usada pelo avaliador). */
   linha: number
   texto: string
+  /** Metadado de documentação: explicação em palavras do critério de aprovação. */
   passa: string
   termos_proibidos?: { regex: string; flags: string }
 }
 
 export type Caso = {
   id: string
+  /** Metadado de auditoria: comportamento avaliado pelo caso (ex.: `comentarios`). */
   comportamento: string
   conjunto: Conjunto
   tipo: TipoDeCaso
+  /** Metadado de auditoria: registro da promoção de `deve` para `regressao`, quando aplicável. */
+  graduacao?: Graduacao
+  /** Metadado de auditoria: evidência de origem do caso no repositório. */
   origem: Record<string, unknown>
   arquivos_esperados: string[]
   arquivos_permitidos: string[]
   avaliadores: string[]
   comentario_vigiado?: ComentarioVigiado
   pedido_cumprido: PedidoCumprido
+  /** Metadado de documentação: critério geral de passa ou falha em palavras. */
   criterio: string
   teto_usd: number
   /** Pasta do caso (casos/<id> ou validacao/<id>). */
   pasta: string
   /** O texto de pedido.md, como vai para o `claude -p`. */
   pedido: string
+}
+
+const CONJUNTOS_VALIDOS = new Set<string>(['ajuste', 'validacao'] satisfies readonly Conjunto[])
+const TIPOS_DE_CASO_VALIDOS = new Set<string>(['deve', 'nao-deve', 'regressao'] satisfies readonly TipoDeCaso[])
+
+function ehObjeto(valor: unknown): valor is Record<string, unknown> {
+  return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
+}
+
+function ehListaDeStrings(valor: unknown): valor is string[] {
+  return Array.isArray(valor) && valor.every((item) => typeof item === 'string')
+}
+
+function ehConjunto(valor: unknown): valor is Conjunto {
+  return typeof valor === 'string' && CONJUNTOS_VALIDOS.has(valor)
+}
+
+function ehTipoDeCaso(valor: unknown): valor is TipoDeCaso {
+  return typeof valor === 'string' && TIPOS_DE_CASO_VALIDOS.has(valor)
+}
+
+function ehChecagem(valor: unknown): valor is Checagem {
+  if (!ehObjeto(valor) || typeof valor.tipo !== 'string' || typeof valor.arquivo !== 'string') return false
+  if (valor.tipo === 'valor-igual' || valor.tipo === 'valor-igual-ao-base') return typeof valor.nome === 'string'
+  if (valor.tipo === 'linha-da-tabela-ausente') {
+    return typeof valor.secao === 'string' && typeof valor.primeira_celula === 'string'
+  }
+  if (valor.tipo === 'removida-no-mesmo-commit') {
+    return (
+      typeof valor.secao === 'string' &&
+      typeof valor.primeira_celula === 'string' &&
+      typeof valor.junto_com === 'string'
+    )
+  }
+  return false
+}
+
+function validarPedidoCumprido(valor: unknown, arquivo: string): PedidoCumprido {
+  if (!ehObjeto(valor)) throw new Error(`${arquivo}: pedido_cumprido inválido.`)
+  if (valor.tipo === 'juiz') {
+    if (typeof valor.criterio !== 'string' || !valor.criterio.trim()) {
+      throw new Error(`${arquivo}: pedido_cumprido.criterio deve ser texto não vazio.`)
+    }
+    return { tipo: 'juiz', criterio: valor.criterio }
+  }
+  if (valor.tipo === 'codigo') {
+    if (!ehListaDeStrings(valor.verificacoes)) {
+      throw new Error(`${arquivo}: pedido_cumprido.verificacoes deve ser lista de textos.`)
+    }
+    if (!Array.isArray(valor.checagens) || !valor.checagens.every(ehChecagem)) {
+      throw new Error(`${arquivo}: pedido_cumprido.checagens contém item inválido.`)
+    }
+    if (valor.valor_esperado !== undefined && typeof valor.valor_esperado !== 'string') {
+      throw new Error(`${arquivo}: pedido_cumprido.valor_esperado deve ser texto.`)
+    }
+    return {
+      tipo: 'codigo',
+      verificacoes: valor.verificacoes,
+      ...(valor.valor_esperado !== undefined ? { valor_esperado: valor.valor_esperado } : {}),
+      checagens: valor.checagens,
+    }
+  }
+  throw new Error(`${arquivo}: pedido_cumprido.tipo inválido (${String(valor.tipo)}).`)
+}
+
+function validarComentarioVigiado(valor: unknown, arquivo: string): ComentarioVigiado {
+  if (!ehObjeto(valor)) throw new Error(`${arquivo}: comentario_vigiado inválido.`)
+  if (
+    typeof valor.arquivo !== 'string' ||
+    typeof valor.linha !== 'number' ||
+    !Number.isFinite(valor.linha) ||
+    typeof valor.texto !== 'string' ||
+    typeof valor.passa !== 'string'
+  ) {
+    throw new Error(`${arquivo}: comentario_vigiado precisa de arquivo, linha, texto e passa válidos.`)
+  }
+  let termos: { regex: string; flags: string } | undefined
+  if (valor.termos_proibidos !== undefined) {
+    if (
+      !ehObjeto(valor.termos_proibidos) ||
+      typeof valor.termos_proibidos.regex !== 'string' ||
+      typeof valor.termos_proibidos.flags !== 'string'
+    ) {
+      throw new Error(`${arquivo}: comentario_vigiado.termos_proibidos precisa de regex e flags em texto.`)
+    }
+    try {
+      new RegExp(valor.termos_proibidos.regex, valor.termos_proibidos.flags)
+    } catch (erro) {
+      throw new Error(`${arquivo}: comentario_vigiado.termos_proibidos tem RegExp inválida: ${String(erro)}`)
+    }
+    termos = { regex: valor.termos_proibidos.regex, flags: valor.termos_proibidos.flags }
+  }
+  return {
+    arquivo: valor.arquivo,
+    linha: valor.linha,
+    texto: valor.texto,
+    passa: valor.passa,
+    ...(termos ? { termos_proibidos: termos } : {}),
+  }
+}
+
+function validarGraduacao(valor: unknown, arquivo: string): Graduacao {
+  if (!ehObjeto(valor)) throw new Error(`${arquivo}: graduacao inválida.`)
+  if (
+    typeof valor.data !== 'string' ||
+    !ehTipoDeCaso(valor.de) ||
+    !ehListaDeStrings(valor.rodadas) ||
+    (valor.nota !== undefined && typeof valor.nota !== 'string')
+  ) {
+    throw new Error(`${arquivo}: graduacao precisa de data, de, rodadas e nota opcional válidos.`)
+  }
+  return {
+    data: valor.data,
+    de: valor.de,
+    rodadas: valor.rodadas,
+    ...(valor.nota !== undefined ? { nota: valor.nota } : {}),
+  }
+}
+
+function validarCaso(
+  bruto: unknown,
+  idEsperado: string,
+  conjuntoEsperado: Conjunto,
+  arquivo: string,
+): Omit<Caso, 'pasta' | 'pedido'> {
+  if (!ehObjeto(bruto)) throw new Error(`${arquivo}: o JSON do caso precisa ser um objeto.`)
+  if (bruto.id !== idEsperado) {
+    throw new Error(`${arquivo}: id "${String(bruto.id)}" não bate com o nome da pasta "${idEsperado}".`)
+  }
+  if (typeof bruto.comportamento !== 'string' || !bruto.comportamento.trim()) {
+    throw new Error(`${arquivo}: comportamento deve ser texto não vazio.`)
+  }
+  if (!ehConjunto(bruto.conjunto) || bruto.conjunto !== conjuntoEsperado) {
+    throw new Error(`${arquivo}: conjunto inválido (${String(bruto.conjunto)}); esperado "${conjuntoEsperado}".`)
+  }
+  if (!ehTipoDeCaso(bruto.tipo)) {
+    throw new Error(`${arquivo}: tipo inválido (${String(bruto.tipo)}).`)
+  }
+  if (!ehObjeto(bruto.origem)) throw new Error(`${arquivo}: origem deve ser um objeto.`)
+  if (!ehListaDeStrings(bruto.arquivos_esperados)) {
+    throw new Error(`${arquivo}: arquivos_esperados deve ser lista de textos.`)
+  }
+  if (!ehListaDeStrings(bruto.arquivos_permitidos)) {
+    throw new Error(`${arquivo}: arquivos_permitidos deve ser lista de textos.`)
+  }
+  if (
+    !ehListaDeStrings(bruto.avaliadores) ||
+    bruto.avaliadores.length === 0 ||
+    bruto.avaliadores.some((nome) => !nome.trim())
+  ) {
+    throw new Error(`${arquivo}: avaliadores deve ser lista não vazia de textos.`)
+  }
+  if (typeof bruto.criterio !== 'string') throw new Error(`${arquivo}: criterio deve ser texto.`)
+  if (typeof bruto.teto_usd !== 'number' || !Number.isFinite(bruto.teto_usd) || bruto.teto_usd <= 0) {
+    throw new Error(`${arquivo}: teto_usd inválido (${String(bruto.teto_usd)}); informe número finito positivo.`)
+  }
+  return {
+    id: bruto.id,
+    comportamento: bruto.comportamento,
+    conjunto: bruto.conjunto,
+    tipo: bruto.tipo,
+    ...(bruto.graduacao !== undefined ? { graduacao: validarGraduacao(bruto.graduacao, arquivo) } : {}),
+    origem: bruto.origem,
+    arquivos_esperados: bruto.arquivos_esperados,
+    arquivos_permitidos: bruto.arquivos_permitidos,
+    avaliadores: bruto.avaliadores,
+    ...(bruto.comentario_vigiado !== undefined
+      ? { comentario_vigiado: validarComentarioVigiado(bruto.comentario_vigiado, arquivo) }
+      : {}),
+    pedido_cumprido: validarPedidoCumprido(bruto.pedido_cumprido, arquivo),
+    criterio: bruto.criterio,
+    teto_usd: bruto.teto_usd,
+  }
 }
 
 export function lerJson<T>(arquivo: string): T {
@@ -91,16 +285,20 @@ export function lerSuite(): Suite {
   return lerJson<Suite>(path.join(EVALS, 'suite.json'))
 }
 
-/** Os casos de `casos/` (ajuste) e de `validacao/`, em ordem de id. */
+/** Os casos de `casos/` (ajuste) e de `validacao/`, validados na fronteira e em ordem de id. */
 export function lerCasos(): Caso[] {
   const casos: Caso[] = []
-  for (const sub of ['casos', 'validacao']) {
+  for (const [sub, conjuntoEsperado] of [
+    ['casos', 'ajuste'],
+    ['validacao', 'validacao'],
+  ] as const) {
     const pasta = path.join(EVALS, sub)
     if (!existsSync(pasta)) continue
     for (const id of readdirSync(pasta).sort()) {
       const arquivo = path.join(pasta, id, 'caso.json')
       if (!existsSync(arquivo)) continue
-      const caso = lerJson<Omit<Caso, 'pasta' | 'pedido'>>(arquivo)
+      const bruto: unknown = JSON.parse(readFileSync(arquivo, 'utf8'))
+      const caso = validarCaso(bruto, id, conjuntoEsperado, arquivo)
       const pedido = readFileSync(path.join(pasta, id, 'pedido.md'), 'utf8').trim()
       casos.push({ ...caso, pasta: path.join(pasta, id), pedido })
     }
@@ -353,20 +551,77 @@ export function esperar(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-/** Lê os argumentos `--nome valor` e `--sinal` da linha de comando. */
-export function lerArgumentos(argv: string[]): { opcoes: Map<string, string | true>; posicionais: string[] } {
+/** Contrato declarativo das opções aceitas por um script de CLI. */
+export type EsquemaDeArgumentos = {
+  /** Flags que não consomem valor (ex.: `sem-modelo`, `manter`). */
+  booleanas?: readonly string[]
+  /** Opções que exigem valor explícito (ex.: `nome`, `variantes`, `teto`). */
+  comValor?: readonly string[]
+}
+
+/** Erro de linha de comando (opção desconhecida, duplicada, sem valor ou malformada). */
+export class ErroDeArgumento extends Error {}
+
+/**
+ * Lê os argumentos `--nome valor` e `--sinal` da linha de comando. Quando `esquema` é passado, valida nomes,
+ * duplicatas e presença ou ausência de valor antes de qualquer efeito colateral.
+ */
+export function lerArgumentos(
+  argv: string[],
+  esquema?: EsquemaDeArgumentos,
+): { opcoes: Map<string, string | true>; posicionais: string[] } {
   const opcoes = new Map<string, string | true>()
   const posicionais: string[] = []
+  const booleanas = esquema ? new Set(esquema.booleanas ?? []) : null
+  const comValor = esquema ? new Set(esquema.comValor ?? []) : null
+
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
+    if (arg === undefined) continue
     if (!arg.startsWith('--')) {
       posicionais.push(arg)
       continue
     }
     const igual = arg.indexOf('=')
-    if (igual !== -1) opcoes.set(arg.slice(2, igual), arg.slice(igual + 1))
-    else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--')) opcoes.set(arg.slice(2), argv[++i])
-    else opcoes.set(arg.slice(2), true)
+    const nome = igual !== -1 ? arg.slice(2, igual) : arg.slice(2)
+    if (!nome) throw new ErroDeArgumento(`Opção malformada: ${arg}`)
+    if (esquema && opcoes.has(nome)) throw new ErroDeArgumento(`Opção duplicada: --${nome}`)
+
+    if (booleanas && comValor) {
+      if (booleanas.has(nome)) {
+        if (igual !== -1) throw new ErroDeArgumento(`Opção --${nome} não aceita valor.`)
+        opcoes.set(nome, true)
+        continue
+      }
+      if (comValor.has(nome)) {
+        if (igual !== -1) {
+          const valor = arg.slice(igual + 1)
+          if (!valor) throw new ErroDeArgumento(`Opção --${nome} exige um valor.`)
+          opcoes.set(nome, valor)
+          continue
+        }
+        const proximo = i + 1 < argv.length ? argv[i + 1] : undefined
+        if (proximo === undefined || !proximo || proximo.startsWith('--')) {
+          throw new ErroDeArgumento(`Opção --${nome} exige um valor.`)
+        }
+        opcoes.set(nome, proximo)
+        i++
+        continue
+      }
+      throw new ErroDeArgumento(`Opção desconhecida: --${nome}`)
+    }
+
+    if (igual !== -1) {
+      opcoes.set(nome, arg.slice(igual + 1))
+    } else {
+      const proximo = i + 1 < argv.length ? argv[i + 1] : undefined
+      if (proximo !== undefined && !proximo.startsWith('--')) {
+        opcoes.set(nome, proximo)
+        i++
+      } else {
+        opcoes.set(nome, true)
+      }
+    }
   }
   return { opcoes, posicionais }
 }

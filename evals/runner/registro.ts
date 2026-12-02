@@ -46,6 +46,8 @@ export type Experimento = {
   juiz: Suite['juiz'] | null
   tentativas: number
   teto_tentativa_usd: number
+  /** Verdadeiro quando o teto foi fixado por `--teto` na CLI; caso contrário vale `caso.teto_usd` (exceto na sonda). */
+  teto_explicito?: boolean
   orcamento_rodada_usd: number
   casos: string[]
   variantes: Variante[]
@@ -63,6 +65,18 @@ export type Resultados = { tentativas: Registro[] }
 
 export const PASTA_EXPERIMENTOS = path.join(EVALS, 'experimentos')
 export const PASTA_EXPERIMENTOS_VALIDACAO = path.join(EVALS, 'validacao', 'experimentos')
+
+/**
+ * Teto de custo (US$) efetivo para uma tentativa: `--teto` explícito ou modo `sonda` têm prioridade;
+ * nos demais casos vale `caso.teto_usd`, com fallback seguro para `exp.teto_tentativa_usd`.
+ */
+export function tetoDaTentativa(
+  exp: Pick<Experimento, 'modo' | 'teto_tentativa_usd' | 'teto_explicito'>,
+  caso: Pick<Caso, 'teto_usd'>,
+): number {
+  if (exp.teto_explicito === true || exp.modo === 'sonda') return exp.teto_tentativa_usd
+  return Number.isFinite(caso.teto_usd) && caso.teto_usd > 0 ? caso.teto_usd : exp.teto_tentativa_usd
+}
 
 /** As barras do `/usage` no começo da tentativa, para o log e o relatório (`, limite de 5 h em 32 %, …`). */
 export function textoDosLimites(limites: Limites | null | undefined): string {
