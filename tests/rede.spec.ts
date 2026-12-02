@@ -1,6 +1,7 @@
 // Critério X6 (docs/especificacao.md §5): modelo puro da rede neural de Serviços.
 // Uso: pnpm build && pnpm verificar:testes tests/rede.spec.ts
 import { expect, test } from '@playwright/test'
+import { blocoDoPixel, calcularGeometria, hitTestRede } from '../componentes/rede/geometria.ts'
 import {
   aplicarRuido,
   determinante3x3,
@@ -14,6 +15,14 @@ import {
   passadaGrade,
   SERVICOS_ORDEM,
 } from '../componentes/rede/modelo.ts'
+import {
+  CONEXOES_BASE_CELULAR,
+  CONEXOES_BASE_DESKTOP,
+  inspecionarNeuronio,
+  pontoBezierVertical,
+  prepararCachePassada,
+  subcurvaBezierVertical,
+} from '../componentes/rede/sinapses.ts'
 
 test.describe('X6 modelo da rede neural de Serviços', () => {
   test('X6: cada ícone vence na própria saída com ≥ 0,8 (limpo e com 2 pixels trocados em 50 sementes), H sem linha nula e det(H·Hᵀ) acima do piso', () => {
@@ -117,5 +126,144 @@ test.describe('X6 modelo da rede neural de Serviços', () => {
       ).toBeCloseTo(1, 5)
       expect(SERVICOS_ORDEM, `vencedora válida na grade ${nome}`).toContain(res.vencedora)
     }
+  })
+})
+
+test.describe('Geometria e sinapses puras da rede neural', () => {
+  test('geometria desktop 1440 px preserva contrato do sensor em (606, 82) (X5), pistas crescentes e módulos nos limites', () => {
+    const geo = calcularGeometria(1212, 616, [200, 606, 1012], true)
+    expect(geo.celular, 'desktop não é celular').toBe(false)
+    expect(geo.canalRotulos, 'canal esquerdo de telemetria no desktop').toBe(104)
+
+    const toqueX5 = hitTestRede(geo, 606, 82)
+    expect(toqueX5, 'hitTest em (606, 82) cai no sensor 12×12 (X5)').toMatchObject({ tipo: 'pixel' })
+
+    // Pistas escalonadas do pooling ficam abaixo do sensor e acima de entrada 16, estritamente crescentes.
+    const baseSensor = geo.sensor.y + geo.sensor.h
+    expect(geo.pistasPoolingY[0], 'pista 0 abaixo do sensor').toBeGreaterThan(baseSensor)
+    for (let i = 1; i < geo.pistasPoolingY.length; i++) {
+      const ant = geo.pistasPoolingY[i - 1]
+      const atual = geo.pistasPoolingY[i]
+      if (ant !== undefined && atual !== undefined) {
+        expect(atual, `pista ${i} abaixo da pista ${i - 1}`).toBeGreaterThan(ant)
+      }
+    }
+    expect(geo.pistasPoolingY[3], 'pista 3 acima da camada de entrada').toBeLessThan(geo.camadasY[0])
+
+    // Camadas verticais estritamente crescentes.
+    for (let k = 1; k < geo.camadasY.length; k++) {
+      const ant = geo.camadasY[k - 1]
+      const atual = geo.camadasY[k]
+      if (ant !== undefined && atual !== undefined) {
+        expect(atual, `camada ${k} abaixo da camada ${k - 1}`).toBeGreaterThan(ant)
+      }
+    }
+
+    // Módulos de saída ficam contidos em [0, largura] × [0, altura] e sem sobreposição horizontal.
+    expect(geo.modulosSaida.length, '3 módulos classificadores').toBe(3)
+    for (let i = 0; i < geo.modulosSaida.length; i++) {
+      const m = geo.modulosSaida[i]
+      expect(m, `módulo ${i} definido`).toBeDefined()
+      if (!m) continue
+      expect(m.x, `módulo ${i} dentro da borda esquerda`).toBeGreaterThanOrEqual(0)
+      expect(m.y, `módulo ${i} dentro do topo`).toBeGreaterThanOrEqual(0)
+      expect(m.x + m.w, `módulo ${i} dentro da borda direita`).toBeLessThanOrEqual(geo.largura)
+      expect(m.y + m.h, `módulo ${i} dentro da base`).toBeLessThanOrEqual(geo.altura)
+      if (i > 0) {
+        const ant = geo.modulosSaida[i - 1]
+        if (ant) expect(m.x, `módulo ${i} não sobrepõe módulo ${i - 1}`).toBeGreaterThan(ant.x + ant.w)
+      }
+    }
+
+    // Outras larguras reais (celular 375, 900, 1024 e entradas degeneradas) preservam invariantes.
+    const cenarios: readonly [number, number, readonly [number, number, number] | null, boolean][] = [
+      [315, 528, null, false],
+      [792, 560, [119, 396, 673], true],
+      [916, 560, [140, 458, 776], true],
+      [Number.NaN, Number.NaN, null, false],
+    ]
+    for (const [w, h, sx, alin] of cenarios) {
+      const g = calcularGeometria(w, h, sx, alin)
+      for (let k = 1; k < g.camadasY.length; k++) {
+        expect(g.camadasY[k] ?? 0, `camadas crescentes em ${w}x${h}`).toBeGreaterThan(g.camadasY[k - 1] ?? 0)
+      }
+      for (const m of g.modulosSaida) {
+        expect(m.x, `x >= 0 em ${w}x${h}`).toBeGreaterThanOrEqual(0)
+        expect(m.x + m.w, `x+w <= largura em ${w}x${h}`).toBeLessThanOrEqual(g.largura)
+        expect(m.y + m.h, `y+h <= altura em ${w}x${h}`).toBeLessThanOrEqual(g.altura)
+      }
+    }
+
+    expect(hitTestRede(geo, Number.NaN, 82), 'hitTest ignora NaN').toBeNull()
+  })
+
+  test('blocoDoPixel mapeia cantos, centro e entradas fora de faixa para índices 0..15', () => {
+    expect(blocoDoPixel(0, 0)).toBe(0)
+    expect(blocoDoPixel(0, 11)).toBe(3)
+    expect(blocoDoPixel(11, 0)).toBe(12)
+    expect(blocoDoPixel(11, 11)).toBe(15)
+    expect(blocoDoPixel(4, 6)).toBe(6)
+    expect(blocoDoPixel(-5, 99)).toBe(3)
+    expect(blocoDoPixel(Number.NaN, Number.POSITIVE_INFINITY)).toBe(0)
+  })
+
+  test('curvas Bézier S-verticais mantêm extremos exatos, ponto médio finito e clamping seguro', () => {
+    const [ox, oy, dx, dy] = [180, 210, 640, 300]
+    const sub0 = subcurvaBezierVertical(ox, oy, dx, dy, 0)
+    expect(sub0[4]).toBeCloseTo(ox, 6)
+    expect(sub0[5]).toBeCloseTo(oy, 6)
+
+    const sub1 = subcurvaBezierVertical(ox, oy, dx, dy, 1)
+    expect(sub1[4]).toBeCloseTo(dx, 6)
+    expect(sub1[5]).toBeCloseTo(dy, 6)
+
+    const [mx, my] = pontoBezierVertical(ox, oy, dx, dy, 0.5)
+    expect(Number.isFinite(mx) && Number.isFinite(my)).toBe(true)
+    expect(mx).toBeCloseTo((ox + dx) / 2, 5)
+    expect(my).toBeCloseTo((oy + dy) / 2, 5)
+
+    // Clamping fora de [0..1] e guarda contra NaN/Infinity.
+    expect(pontoBezierVertical(ox, oy, dx, dy, -3)).toEqual([ox, oy])
+    expect(pontoBezierVertical(ox, oy, dx, dy, 4)).toEqual([dx, dy])
+    expect(pontoBezierVertical(ox, oy, dx, dy, Number.NaN)).toEqual([ox, oy])
+    expect(pontoBezierVertical(ox, oy, dx, dy, Number.POSITIVE_INFINITY)).toEqual([dx, dy])
+    expect(pontoBezierVertical(ox, oy, dx, dy, Number.NEGATIVE_INFINITY)).toEqual([ox, oy])
+  })
+
+  test('prepararCachePassada separa 3 tiers sem arestas duplicadas e mantém contadores e inspeção coerentes', () => {
+    expect(CONEXOES_BASE_DESKTOP.length, 'base desktop mais densa que celular').toBeGreaterThan(
+      CONEXOES_BASE_CELULAR.length,
+    )
+    const chavesBase = new Set(CONEXOES_BASE_DESKTOP.map((c) => `${c.k}:${c.i}:${c.j}`))
+    expect(chavesBase.size, 'conexões base sem duplicatas').toBe(CONEXOES_BASE_DESKTOP.length)
+
+    for (const servico of SERVICOS_ORDEM) {
+      const res = passada(servico, 0, 0)
+      const cache = prepararCachePassada(res)
+
+      for (let k = 0; k < 3; k++) {
+        const tiers = cache.tiersPorCamada[k]
+        expect(tiers, `tiers camada ${k} de ${servico}`).toBeDefined()
+        if (!tiers) continue
+        const todas = [...tiers.tier1, ...tiers.tier2, ...tiers.tier3]
+        const unicas = new Set(todas.map(([o, d]) => `${o}:${d}`))
+        expect(unicas.size, `sem arestas duplicadas na camada ${k} (${servico})`).toBe(todas.length)
+      }
+
+      expect(cache.ativosPorCamada[0]).toBe(res.x.filter((v) => v > 0.14).length)
+      expect(cache.ativosPorCamada[1]).toBe(res.h1.filter((v) => v > 0.14).length)
+      expect(cache.ativosPorCamada[2]).toBe(res.h2.filter((v) => v > 0.14).length)
+    }
+
+    const resSistema = passada('sistema', 0, 0)
+    const inspecao = inspecionarNeuronio(1, 13, resSistema)
+    expect(inspecao.ativacao).toBe(resSistema.h1[13])
+    expect(inspecao.saidasPos.length + inspecao.inibitoriasSaida.length).toBeGreaterThan(0)
+    expect(inspecao.entradasPos.length + inspecao.inibitoriasEntrada.length).toBeGreaterThan(0)
+
+    const invalida = inspecionarNeuronio(1, 999, resSistema)
+    expect(invalida.ativacao).toBe(0)
+    expect(invalida.saidasPos).toEqual([])
+    expect(invalida.entradasPos).toEqual([])
   })
 })

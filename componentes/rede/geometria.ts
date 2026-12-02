@@ -12,17 +12,26 @@ export type Ponto = { readonly x: number; readonly y: number }
 /** Grade de células quadradas do sensor 12×12 ou do pooling 4×4. */
 export type GradeCelulas = Caixa & { readonly cel: number; readonly passo: number }
 
+/** Faixa horizontal útil reservada aos neurônios e sinapses (fora do canal esquerdo de telemetria). */
+export type FaixaHorizontal = { readonly x: number; readonly w: number }
+
 /** Layout completo da rede vertical para uma dimensão lógica `(largura, altura)`. */
 export type GeometriaRede = {
   readonly largura: number
   readonly altura: number
   readonly celular: boolean
   readonly alinhadoAosCartoes: boolean
+  readonly barraTopoH: number
+  readonly canalRotulos: number
+  readonly areaNeural: FaixaHorizontal
   readonly sensor: GradeCelulas
   readonly pooling: GradeCelulas
+  readonly pistasPoolingY: readonly [number, number, number, number]
   readonly conector: Ponto
   readonly camadasY: readonly [number, number, number, number]
+  readonly raiosNo: readonly [number, number, number]
   readonly posicoes: readonly [readonly Ponto[], readonly Ponto[], readonly Ponto[], readonly Ponto[]]
+  readonly modulosSaida: readonly Caixa[]
   readonly caixasSaida: readonly Caixa[]
 }
 
@@ -41,24 +50,48 @@ export type AlvoToqueRede =
 
 const LARGURA_MASCOTE = 39
 const ALCANCE_AXONIO = 12
-const RAIO_NEURONIO_SQ = 7 * 7
+const RAIO_NEURONIO_SQ = 9 * 9
 
-function posicaoNoEixo(margem: number, faixa: number, i: number, n: number): number {
-  return n <= 1 ? margem + faixa / 2 : margem + (i / (n - 1)) * faixa
+function posicaoNoEixo(inicio: number, faixa: number, i: number, n: number): number {
+  return n <= 1 ? inicio + faixa / 2 : inicio + (i / (n - 1)) * faixa
+}
+
+/**
+ * Retorna o índice `0..15` do bloco de pooling 4×4 (e do neurônio de entrada correspondente)
+ * para um pixel `(lin, col)` da câmara óptica 12×12.
+ */
+export function blocoDoPixel(lin: number, col: number): number {
+  const passo = GRADE / BLOCOS
+  const linSegura = Number.isFinite(lin) ? lin : 0
+  const colSegura = Number.isFinite(col) ? col : 0
+  const bl = Math.max(0, Math.min(BLOCOS - 1, Math.floor(linSegura / passo)))
+  const bc = Math.max(0, Math.min(BLOCOS - 1, Math.floor(colSegura / passo)))
+  return bl * BLOCOS + bc
 }
 
 /**
  * Calcula toda a geometria da rede vertical a partir das dimensões lógicas do canvas.
+ * Mantém a câmara óptica cobrindo `(largura / 2, 82)` no desktop 1440 px (critério X5) e usa
+ * distribuição em ampulheta nas camadas densas para evitar cruzamentos rasos entre sinapses.
  * `saidasX` recebe os centros reais dos 3 cartões de serviço no desktop (`alinhadoAosCartoes: true`)
  * ou cai na divisão simétrica `1/6, 3/6, 5/6` abaixo de 900 px.
  */
 export function calcularGeometria(
-  largura: number,
-  altura: number,
+  larguraBruta: number,
+  alturaBruta: number,
   saidasX: readonly [number, number, number] | null,
   alinhadoAosCartoes: boolean,
 ): GeometriaRede {
+  const largura = Math.max(240, Math.round(Number.isFinite(larguraBruta) ? larguraBruta : 240))
+  const altura = Math.max(420, Math.round(Number.isFinite(alturaBruta) ? alturaBruta : 420))
   const celular = largura < 560
+  const barraTopoH = celular ? 26 : 28
+  const canalRotulos = largura >= 820 ? 104 : 0
+  const areaNeural: FaixaHorizontal = {
+    x: canalRotulos > 0 ? canalRotulos + 32 : 16,
+    w: Math.max(40, largura - (canalRotulos > 0 ? canalRotulos + 56 : 32)),
+  }
+
   const cel = celular ? 6 : 7
   const passoSensor = cel + 1
   const sensorLado = GRADE * passoSensor - 1
@@ -72,7 +105,8 @@ export function calcularGeometria(
   const larguraBlocoTopo = larguraOperador + sensorLado + vaoBus + poolLado
   const inicioTopo = Math.max(12, Math.round((largura - larguraBlocoTopo) / 2))
 
-  const topoY = 52
+  // Mantém a câmara óptica cobrindo `(largura / 2, 82)` no desktop 1440 px (critério X5).
+  const topoY = celular ? 48 : 52
   const sensorX = inicioTopo + larguraOperador
   const sensorY = topoY
   const poolingX = sensorX + sensorLado + vaoBus
@@ -82,9 +116,20 @@ export function calcularGeometria(
   const conectorX = sensorX - 5
   const conectorY = Math.round(sensorY + sensorLado * 0.72)
 
-  const yEntrada = Math.round(sensorY + sensorLado + (celular ? 42 : 44))
-  const ySaida = Math.round(altura - (celular ? 88 : 96))
-  const vaoCamadas = Math.max(50, (ySaida - yEntrada) / 3)
+  const basePistas = sensorY + sensorLado + (celular ? 25 : 23)
+  const passoPista = celular ? 4 : 6
+  const pistasPoolingY: readonly [number, number, number, number] = [
+    basePistas,
+    basePistas + passoPista,
+    basePistas + passoPista * 2,
+    basePistas + passoPista * 3,
+  ]
+
+  const yEntrada = Math.round(pistasPoolingY[3] + (celular ? 22 : 18))
+  const ySaida = Math.round(altura - (celular ? 100 : 132))
+  const disponivel = Math.max(24, ySaida - yEntrada)
+  const extraSaida = disponivel > 120 ? (celular ? 8 : 12) : 0
+  const vaoCamadas = (disponivel - extraSaida) / 3
   const camadasY: readonly [number, number, number, number] = [
     yEntrada,
     Math.round(yEntrada + vaoCamadas),
@@ -92,42 +137,78 @@ export function calcularGeometria(
     ySaida,
   ]
 
-  const margemX = celular ? 22 : 46
-  const faixaLargura = Math.max(40, largura - margemX * 2)
-  const distribuir = (n: number, y: number): Ponto[] =>
+  const raiosNo: readonly [number, number, number] = celular ? [4, 3, 3] : [6, 5, 5]
+
+  const distribuir = (n: number, y: number, inicio: number, faixa: number): Ponto[] =>
     Array.from({ length: n }, (_, i) => ({
-      x: Math.round(posicaoNoEixo(margemX, faixaLargura, i, n)),
+      x: Math.round(posicaoNoEixo(inicio, faixa, i, n)),
       y,
     }))
 
-  const centrosSaida: readonly [number, number, number] = saidasX ?? [largura / 6, (largura * 3) / 6, (largura * 5) / 6]
+  const largEntrada = celular ? areaNeural.w * 0.94 : areaNeural.w * 0.64
+  const inicioEntrada = areaNeural.x + (areaNeural.w - largEntrada) / 2
+  const largOculta = areaNeural.w * 0.94
+  const inicioOculta = areaNeural.x + (areaNeural.w - largOculta) / 2
 
-  const posicoesSaida: readonly Ponto[] = centrosSaida.map((x) => ({ x: Math.round(x), y: camadasY[3] }))
+  const saidasValidas =
+    saidasX !== null && Number.isFinite(saidasX[0]) && Number.isFinite(saidasX[1]) && Number.isFinite(saidasX[2])
+  const centrosSaida: readonly [number, number, number] = saidasValidas
+    ? saidasX
+    : [largura / 6, (largura * 3) / 6, (largura * 5) / 6]
+
+  const posicoesSaida: readonly Ponto[] = centrosSaida.map((x) => ({
+    x: Math.max(24, Math.min(largura - 24, Math.round(x))),
+    y: camadasY[3],
+  }))
   const posicoes: readonly [readonly Ponto[], readonly Ponto[], readonly Ponto[], readonly Ponto[]] = [
-    distribuir(ENTRADAS, camadasY[0]),
-    distribuir(OCULTOS, camadasY[1]),
-    distribuir(OCULTOS, camadasY[2]),
+    distribuir(ENTRADAS, camadasY[0], inicioEntrada, largEntrada),
+    distribuir(OCULTOS, camadasY[1], inicioOculta, largOculta),
+    distribuir(OCULTOS, camadasY[2], inicioOculta, largOculta),
     posicoesSaida,
   ]
 
-  const colLarg = Math.round(largura / 3)
-  const caixasSaida: readonly Caixa[] = posicoesSaida.map((p) => ({
-    x: Math.round(p.x - Math.min(colLarg * 0.46, 94)),
-    y: p.y - 16,
-    w: Math.round(Math.min(colLarg * 0.92, 188)),
-    h: 88,
+  const p0 = posicoesSaida[0]?.x ?? Math.round(largura / 6)
+  const p1 = posicoesSaida[1]?.x ?? Math.round(largura / 2)
+  const p2 = posicoesSaida[2]?.x ?? Math.round((largura * 5) / 6)
+  const margemMod = celular ? 6 : 14
+  const vaoEntre = Math.min(Math.abs(p1 - p0), Math.abs(p2 - p1))
+  const meiaMax = Math.max(
+    24,
+    Math.floor(Math.min(p0 - margemMod, largura - margemMod - p2, vaoEntre / 2 - (celular ? 4 : 6))),
+  )
+  const wBase = celular ? Math.max(84, Math.floor((largura - 20) / 3) - 6) : Math.min(268, Math.floor(largura / 3) - 36)
+  const wMod = Math.max(48, Math.min(wBase, meiaMax * 2))
+  const hMod = Math.min(celular ? 90 : 114, Math.max(48, altura - camadasY[3] - (celular ? 6 : 12)))
+
+  const modulosSaida: readonly Caixa[] = posicoesSaida.map((p) => ({
+    x: Math.max(4, Math.min(largura - wMod - 4, Math.round(p.x - wMod / 2))),
+    y: camadasY[3],
+    w: wMod,
+    h: hMod,
   }))
+
+  // Expande acima do chassi para incluir o nó chanfrado montado na borda superior do módulo.
+  const caixasSaida: readonly Caixa[] = modulosSaida.map((m) => {
+    const topo = Math.max(0, m.y - 12)
+    return { x: m.x, y: topo, w: m.w, h: m.h + (m.y - topo) }
+  })
 
   return {
     largura,
     altura,
     celular,
     alinhadoAosCartoes,
+    barraTopoH,
+    canalRotulos,
+    areaNeural,
     sensor: { x: sensorX, y: sensorY, w: sensorLado, h: sensorLado, cel, passo: passoSensor },
     pooling: { x: poolingX, y: poolingY, w: poolLado, h: poolLado, cel: poolCel, passo: poolPasso },
+    pistasPoolingY,
     conector: { x: conectorX, y: conectorY },
     camadasY,
+    raiosNo,
     posicoes,
+    modulosSaida,
     caixasSaida,
   }
 }
@@ -140,7 +221,7 @@ export function calcularPistaOperador(geo: GeometriaRede): PistaOperador {
   const destinoX = Math.max(8, Math.round(geo.conector.x - LARGURA_MASCOTE - ALCANCE_AXONIO))
   const percurso = geo.celular ? 42 : 112
   const inicioX = Math.max(8, Math.min(destinoX, destinoX - percurso))
-  const destinoY = Math.max(28, Math.round(geo.conector.y - 35))
+  const destinoY = Math.max(geo.barraTopoH + 2, Math.round(geo.conector.y - 35))
   return { inicioX, destinoX, destinoY }
 }
 
@@ -149,6 +230,7 @@ export function calcularPistaOperador(geo: GeometriaRede): PistaOperador {
  * ou neurônio mais próximo (por menor distância euclidiana quadrática, evitando viés à esquerda).
  */
 export function hitTestRede(geo: GeometriaRede, x: number, y: number): AlvoToqueRede | null {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null
   const { sensor, caixasSaida, posicoes } = geo
   if (x >= sensor.x - 4 && x <= sensor.x + sensor.w + 4 && y >= sensor.y - 4 && y <= sensor.y + sensor.h + 4) {
     const col = Math.min(GRADE - 1, Math.max(0, Math.floor((x - sensor.x) / sensor.passo)))
