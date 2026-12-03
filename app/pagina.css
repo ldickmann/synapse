@@ -1288,7 +1288,8 @@ body {
   .sinapse-boot-texto::after,
   .sinapse-nome-linha,
   .sinapse-pedaco,
-  .sinapse-pergunta-corpo {
+  .sinapse-pergunta-corpo,
+  .sinapse-servico-pratica-lista {
     animation: none !important;
   }
 

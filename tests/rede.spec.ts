@@ -2,7 +2,13 @@
 // Uso: pnpm build && pnpm verificar:testes tests/rede.spec.ts
 import { expect, test } from '@playwright/test'
 import { curvaSensorPoolingX, pinoPoolingX, posicoesEstagiosTopo } from '../componentes/rede/base.ts'
-import { blocoDoPixel, calcularGeometria, calcularPistaOperador, hitTestRede } from '../componentes/rede/geometria.ts'
+import {
+  blocoDoPixel,
+  calcularGeometria,
+  calcularPistaOperador,
+  celulaDoSensor,
+  hitTestRede,
+} from '../componentes/rede/geometria.ts'
 import {
   aplicarRuido,
   determinante3x3,
@@ -210,6 +216,15 @@ test.describe('Geometria e sinapses puras da rede neural', () => {
     }
 
     expect(hitTestRede(geo, Number.NaN, 82), 'hitTest ignora NaN').toBeNull()
+    expect(
+      celulaDoSensor(geo, geo.sensor.x + 1, geo.sensor.y + 1),
+      'celulaDoSensor no canto superior esquerdo',
+    ).toEqual({ lin: 0, col: 0 })
+    expect(
+      celulaDoSensor(geo, geo.sensor.x - 10, geo.sensor.y),
+      'celulaDoSensor fora do sensor retorna null',
+    ).toBeNull()
+    expect(celulaDoSensor(geo, Number.NaN, 82), 'celulaDoSensor protege NaN').toBeNull()
     expect(Number.isFinite(pinoPoolingX(geo, Number.NaN)), 'pinoPoolingX protege NaN').toBe(true)
     expect(pinoPoolingX(geo, -5), 'pinoPoolingX limita abaixo de 0').toBe(pinoPoolingX(geo, 0))
     expect(pinoPoolingX(geo, 99), 'pinoPoolingX limita acima de 15').toBe(pinoPoolingX(geo, 15))

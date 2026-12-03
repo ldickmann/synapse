@@ -863,3 +863,58 @@ test.describe('Fase 3: Hero re-decodificável, Dendê 32-bit pousado e Marquee c
     })
   })
 })
+
+test.describe('Fase 4: pintura contínua 12×12, Restaurar, telemetria viva, Operador 32-bit e bandeja prática (1440)', () => {
+  test.use(DESKTOP)
+  test('Serviços: arrasto no sensor 12×12 altera telemetria e exibe Restaurar, Restaurar limpa ruído e bandeja prática abre 3 etapas', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await esperarEntrada(page)
+
+    const grade = page.locator('.sinapse-servicos-grade')
+    await grade.scrollIntoViewIfNeeded()
+
+    // Dendê Operador 32-bit (canvas 76x46 com data-mascote) e trilhos de Escada de Jacó montados.
+    const operadorCanvas = page.locator('.sinapse-operador-canvas')
+    await expect(operadorCanvas).toHaveAttribute('data-mascote', '')
+    await expect(page.locator('.sinapse-trilhos-jaco')).toBeVisible()
+
+    // Telemetria começa no texto padrão e botão Restaurar começa oculto.
+    const telemetria = page.locator('.sinapse-rede-telemetria')
+    const restaurar = page.locator('.sinapse-rede-restaurar')
+    await expect(telemetria).toContainText('sensor 12×12')
+    await expect(restaurar).toHaveCount(0)
+
+    // Arrasto contínuo sobre a sobreposição .sinapse-sensor-toque pinta múltiplas células 12×12.
+    const sensor = page.locator('.sinapse-sensor-toque')
+    await expect(sensor).toBeVisible()
+    const caixa = await sensor.boundingBox()
+    expect(caixa, 'dimensões da sobreposição .sinapse-sensor-toque').not.toBeNull()
+    if (caixa) {
+      await page.mouse.move(caixa.x + 6, caixa.y + 6)
+      await page.mouse.down()
+      await page.mouse.move(caixa.x + caixa.width * 0.45, caixa.y + 6, { steps: 6 })
+      await page.mouse.move(caixa.x + caixa.width * 0.45, caixa.y + caixa.height * 0.45, { steps: 6 })
+      await page.mouse.up()
+    }
+
+    await expect(telemetria).toHaveAttribute('data-editado', 'true')
+    await expect(telemetria).toContainText(/pixel(s)? alterado(s)?/i)
+    await expect(restaurar).toBeVisible()
+
+    // Clique em Restaurar limpa o ruído, atualiza a telemetria e oculta o botão Restaurar.
+    await restaurar.click()
+    await expect(restaurar).toHaveCount(0)
+    await expect(telemetria).toHaveAttribute('data-editado', 'false')
+    await expect(telemetria).toContainText('Sensor restaurado')
+
+    // Bandeja <details> "Como funciona na prática" dentro do cartão abre 3 etapas factuais.
+    const primeiroDetalhes = page.locator('.sinapse-servico-item[data-servico="site"] .sinapse-servico-pratica')
+    await expect(primeiroDetalhes).not.toHaveAttribute('open', '')
+    await primeiroDetalhes.locator('summary').click()
+    await expect(primeiroDetalhes).toHaveAttribute('open', '')
+    await expect(primeiroDetalhes.locator('.sinapse-servico-pratica-etapa')).toHaveCount(3)
+    await expect(primeiroDetalhes).toContainText('Conversa direta')
+  })
+})

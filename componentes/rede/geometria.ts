@@ -42,6 +42,12 @@ export type PistaOperador = {
   readonly destinoY: number
 }
 
+/** Coordenada discreta `(lin, col)` (0..11) de uma célula do sensor óptico 12×12. */
+export type CelulaSensor = {
+  readonly lin: number
+  readonly col: number
+}
+
 /** Alvo interativo identificado por clique/toque ou hover no canvas da rede. */
 export type AlvoToqueRede =
   | { readonly tipo: 'pixel'; readonly lin: number; readonly col: number }
@@ -229,17 +235,37 @@ export function calcularPistaOperador(geo: GeometriaRede): PistaOperador {
 }
 
 /**
+ * Converte coordenadas lógicas `(x, y)` do canvas na célula `(lin, col)` (0..11) do sensor 12×12,
+ * aceitando tolerância externa opcional `margem` (em px) e devolvendo `null` fora da área útil.
+ */
+export function celulaDoSensor(geo: GeometriaRede, x: number, y: number, margem = 0): CelulaSensor | null {
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(margem)) return null
+  const folga = Math.max(0, margem)
+  const { sensor } = geo
+  if (
+    x < sensor.x - folga ||
+    x > sensor.x + sensor.w + folga ||
+    y < sensor.y - folga ||
+    y > sensor.y + sensor.h + folga
+  ) {
+    return null
+  }
+  const col = Math.min(GRADE - 1, Math.max(0, Math.floor((x - sensor.x) / sensor.passo)))
+  const lin = Math.min(GRADE - 1, Math.max(0, Math.floor((y - sensor.y) / sensor.passo)))
+  return { lin, col }
+}
+
+/**
  * Identifica o elemento sob o ponto `(x, y)` do canvas: pixel do sensor 12×12, caixa de saída
  * ou neurônio mais próximo (por menor distância euclidiana quadrática, evitando viés à esquerda).
  */
 export function hitTestRede(geo: GeometriaRede, x: number, y: number): AlvoToqueRede | null {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return null
-  const { sensor, caixasSaida, posicoes } = geo
-  if (x >= sensor.x - 4 && x <= sensor.x + sensor.w + 4 && y >= sensor.y - 4 && y <= sensor.y + sensor.h + 4) {
-    const col = Math.min(GRADE - 1, Math.max(0, Math.floor((x - sensor.x) / sensor.passo)))
-    const lin = Math.min(GRADE - 1, Math.max(0, Math.floor((y - sensor.y) / sensor.passo)))
-    return { tipo: 'pixel', lin, col }
+  const celula = celulaDoSensor(geo, x, y, 4)
+  if (celula !== null) {
+    return { tipo: 'pixel', lin: celula.lin, col: celula.col }
   }
+  const { caixasSaida, posicoes } = geo
 
   for (let i = 0; i < caixasSaida.length; i++) {
     const c = caixasSaida[i]

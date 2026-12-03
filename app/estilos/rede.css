@@ -1,4 +1,5 @@
-/* Serviços: letras que se espalham, painel de rede neural vertical, Dendê operador, cartões e frase gigante. */
+/* Serviços: letras que se espalham, painel de rede neural vertical, Dendê Operador 32-bit,
+   Escada de Jacó, cartões com bandeja prática e frase gigante. Cores só em app/tokens.css (G26). */
 
 .sinapse-titulo-gigante {
   font-family: var(--fonte-sinapse-display), sans-serif;
@@ -27,11 +28,11 @@
 
 .sinapse-servicos-grade {
   display: grid;
-  gap: 32px;
+  gap: 0;
   margin-top: 40px;
 }
 
-/* A rede vertical em canvas, num painel de hardware com parafusos perfurados, chaves táteis e o Dendê operador. */
+/* A rede vertical em canvas, num painel de hardware com parafusos perfurados, chaves táteis e o Dendê Operador 32-bit. */
 .sinapse-rede-moldura {
   --parafuso: var(--color-sinapse-linha);
   --pf: 2px;
@@ -96,14 +97,16 @@
   border-bottom: 1px solid var(--color-sinapse-linha);
 }
 
-.sinapse-rede-chaves {
+.sinapse-rede-chaves,
+.sinapse-rede-acoes {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
 }
 
 .sinapse-rede-chave,
-.sinapse-rede-acao {
+.sinapse-rede-acao,
+.sinapse-rede-restaurar {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -130,12 +133,14 @@
     padding: 4px 4px 10px;
   }
 
-  .sinapse-rede-chaves {
+  .sinapse-rede-chaves,
+  .sinapse-rede-acoes {
     gap: 6px;
   }
 
   .sinapse-rede-chave,
-  .sinapse-rede-acao {
+  .sinapse-rede-acao,
+  .sinapse-rede-restaurar {
     gap: 6px;
     padding: 6px 12px;
     font-size: 13px;
@@ -158,8 +163,14 @@
   --cor: var(--color-sinapse-rosa);
 }
 
+.sinapse-rede-restaurar {
+  --cor: var(--color-sinapse-azul);
+  border-color: var(--color-sinapse-azul);
+}
+
 .sinapse-rede-chave-led,
-.sinapse-rede-acao-led {
+.sinapse-rede-acao-led,
+.sinapse-rede-restaurar-led {
   width: 6px;
   height: 6px;
   background: var(--color-sinapse-linha);
@@ -167,6 +178,10 @@
 
 .sinapse-rede-acao-led {
   background: var(--color-sinapse-rosa);
+}
+
+.sinapse-rede-restaurar-led {
+  background: var(--color-sinapse-azul);
 }
 
 .sinapse-rede-chave[aria-pressed="true"] {
@@ -180,14 +195,16 @@
 }
 
 .sinapse-rede-chave[data-ativo="true"],
-.sinapse-rede-acao[data-ativo="true"] {
+.sinapse-rede-acao[data-ativo="true"],
+.sinapse-rede-restaurar[data-ativo="true"] {
   background: var(--cor);
   color: var(--color-sinapse-fundo-baixo);
   border-color: var(--cor);
 }
 
 .sinapse-rede-chave[data-ativo="true"] .sinapse-rede-chave-led,
-.sinapse-rede-acao[data-ativo="true"] .sinapse-rede-acao-led {
+.sinapse-rede-acao[data-ativo="true"] .sinapse-rede-acao-led,
+.sinapse-rede-restaurar[data-ativo="true"] .sinapse-rede-restaurar-led {
   background: var(--color-sinapse-fundo-baixo);
 }
 
@@ -203,21 +220,49 @@
   touch-action: manipulation;
 }
 
+/* Sobreposição transparente sobre o sensor 12×12 para pintura contínua em mouse e toque (G15). */
+.sinapse-sensor-toque {
+  position: absolute;
+  left: var(--sensor-x, 0px);
+  top: var(--sensor-y, 0px);
+  width: var(--sensor-w, 0px);
+  height: var(--sensor-h, 0px);
+  z-index: 2;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* Faixa de telemetria viva dentro da moldura da rede (role="status", contraste > 10:1 no fundo-baixo). */
+.sinapse-rede-telemetria {
+  margin-top: 8px;
+  padding: 8px 10px 4px;
+  border-top: 1px solid var(--color-sinapse-linha);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-sinapse-texto-suave);
+}
+
+.sinapse-rede-telemetria[data-editado="true"] {
+  color: var(--color-sinapse-dourado);
+}
+
 @media (min-width: 768px) {
   .sinapse-rede {
     height: clamp(560px, 43vw, 620px);
   }
 }
 
-/* O Dendê operador: caminha pela pista superior até o conector da câmara (--leitor-x, --leitor-y),
-   encosta o axônio para ligar a rede e volta ao repouso. A transição só liga andando/voltando
-   para redimensionamentos não deslizarem o mascote parado. */
+/* O Dendê Operador 32-bit (`76x46` lógico 1:1): caminha pela pista superior até o conector da câmara
+   (--leitor-x, --leitor-y), carrega, dispara arco elétrico nos 3 pinos e volta ao repouso.
+   A transição só liga andando/voltando para redimensionamentos não deslizarem o mascote parado. */
 .sinapse-operador {
   position: absolute;
   left: 0;
   top: 0;
   z-index: 1;
-  width: 39px;
+  width: 76px;
+  height: 46px;
   --x: 0;
   transform: translate(
     calc(var(--leitor-inicio, 12px) + var(--x) * (var(--leitor-x, 56px) - var(--leitor-inicio, 12px))),
@@ -227,148 +272,78 @@
   pointer-events: none;
 }
 
-.sinapse-operador[data-estado="andando"],
+.sinapse-operador[data-estado="andando"] {
+  transition: transform 1600ms steps(22, end);
+}
+
 .sinapse-operador[data-estado="voltando"] {
-  transition: transform 2200ms steps(28, end);
+  transition: transform 1400ms steps(20, end);
 }
 
 .sinapse-operador[data-estado="andando"][data-rapido="true"],
 .sinapse-operador[data-estado="voltando"][data-rapido="true"] {
-  transition-duration: 900ms;
-  transition-timing-function: steps(12, end);
+  transition-duration: 650ms;
+  transition-timing-function: steps(10, end);
 }
 
 .sinapse-operador[data-estado="andando"],
-.sinapse-operador[data-estado="batendo"] {
+.sinapse-operador[data-estado="carregando"],
+.sinapse-operador[data-estado="disparando"] {
   --x: 1;
 }
 
-.sinapse-operador[data-estado="parado"] .sinapse-mascote {
-  transform: scaleX(1);
+.sinapse-operador-canvas {
+  display: block;
+  width: 76px;
+  height: 46px;
+  image-rendering: pixelated;
 }
 
-.sinapse-operador[data-estado="voltando"] .sinapse-mascote {
-  transform: scaleX(-1);
+/* Canvas 32-bit de Escada de Jacó ligando a moldura da rede aos 3 cartões de serviço. */
+.sinapse-trilhos-jaco {
+  display: block;
+  width: 100%;
+  height: 26px;
+  image-rendering: pixelated;
+  pointer-events: none;
 }
 
-.sinapse-operador .sinapse-mascote {
-  transform-origin: 50% 100%;
-}
-
-/* Andando ou encostando o axônio, o operador suspende o ciclo base de poses e disparos ociosos. */
-.sinapse-operador:not([data-estado="parado"])
-  :is(
-    .sinapse-mascote-copa,
-    .sinapse-mascote-pescoco,
-    .sinapse-mascote-corpo,
-    .sinapse-mascote-braco-e,
-    .sinapse-mascote-braco-d,
-    .sinapse-mascote-pe-e,
-    .sinapse-mascote-pe-d,
-    .sinapse-mascote-ponta-1,
-    .sinapse-mascote-ponta-2,
-    .sinapse-mascote-ponta-3,
-    .sinapse-mascote-olhos
-  ) {
-  animation: none;
-}
-
-.sinapse-operador:is([data-estado="andando"], [data-estado="voltando"]) .sinapse-mascote-pe-e {
-  animation: sinapse-passo 320ms steps(2) infinite;
-}
-
-.sinapse-operador:is([data-estado="andando"], [data-estado="voltando"]) .sinapse-mascote-pe-d {
-  animation: sinapse-passo 320ms steps(2) 160ms infinite;
-}
-
-.sinapse-operador:is([data-estado="andando"], [data-estado="voltando"]) .sinapse-mascote {
-  animation: sinapse-balanco 320ms steps(2) infinite;
-}
-
-/* Sinapse do operador: 3 quadros do axônio se estendendo e botão terminal acendendo em 50% (350 ms = aoEncostar). */
-.sinapse-operador[data-estado="batendo"] .sinapse-mascote-axonio {
-  visibility: visible;
-}
-
-.sinapse-operador[data-estado="batendo"] .sinapse-mascote-axonio-inicio {
-  animation: sinapse-axonio-1 700ms steps(1) 1 forwards;
-}
-
-.sinapse-operador[data-estado="batendo"] .sinapse-mascote-axonio-haste {
-  animation: sinapse-axonio-2 700ms steps(1) 1 forwards;
-}
-
-.sinapse-operador[data-estado="batendo"] .sinapse-mascote-axonio-botao {
-  fill: var(--color-sinapse-dourado);
-  animation: sinapse-axonio-3 700ms steps(1) 1 forwards;
-}
-
-@keyframes sinapse-axonio-1 {
-  0%,
-  14% {
-    visibility: hidden;
-  }
-  15%,
-  92% {
-    visibility: visible;
-  }
-  93%,
-  100% {
-    visibility: hidden;
-  }
-}
-
-@keyframes sinapse-axonio-2 {
-  0%,
-  30% {
-    visibility: hidden;
-  }
-  31%,
-  92% {
-    visibility: visible;
-  }
-  93%,
-  100% {
-    visibility: hidden;
-  }
-}
-
-@keyframes sinapse-axonio-3 {
-  0%,
-  42% {
-    visibility: hidden;
-  }
-  43%,
-  49% {
-    visibility: visible;
-    fill: var(--color-sinapse-dourado);
-  }
-  50%,
-  86% {
-    visibility: visible;
-    fill: var(--color-sinapse-estrela);
-  }
-  87%,
-  100% {
-    visibility: hidden;
+@media (min-width: 900px) {
+  .sinapse-trilhos-jaco {
+    height: 36px;
   }
 }
 
 .sinapse-servicos-lista {
   display: grid;
-  gap: 2px;
+  gap: 8px;
 }
 
+.sinapse-servico-item[data-servico="site"],
 .sinapse-servico[data-servico="site"] {
   --cor: var(--color-sinapse-azul);
 }
 
+.sinapse-servico-item[data-servico="sistema"],
 .sinapse-servico[data-servico="sistema"] {
   --cor: var(--color-sinapse-dourado);
 }
 
+.sinapse-servico-item[data-servico="manutencao"],
 .sinapse-servico[data-servico="manutencao"] {
   --cor: var(--color-sinapse-pessego);
+}
+
+.sinapse-servico-item {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-sinapse-fundo-baixo);
+  border-left: 4px solid var(--color-sinapse-linha);
+  transition: border-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+.sinapse-servico-item[data-vencedora="true"] {
+  border-color: var(--cor);
 }
 
 .sinapse-servico {
@@ -376,14 +351,12 @@
   display: grid;
   grid-template-columns: 44px 1fr;
   gap: 6px 16px;
-  padding: 22px 20px 22px 16px;
+  padding: 22px 20px 20px 16px;
   color: var(--color-sinapse-texto);
-  background: var(--color-sinapse-fundo-baixo);
-  border-left: 4px solid var(--color-sinapse-linha);
+  background: transparent;
   text-decoration: none;
   transition:
     background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
-    border-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
     transform var(--dur-sinapse-curta) var(--ease-sinapse-pulso);
 }
 
@@ -420,14 +393,9 @@
   line-height: 24px;
 }
 
-.sinapse-servico[data-vencedora="true"] {
-  border-color: var(--cor);
-}
-
 .sinapse-servico[data-ativo="true"] {
   background: var(--color-sinapse-fundo-alto);
-  border-left-color: var(--cor);
-  transform: translateX(6px);
+  transform: translateX(4px);
 }
 
 .sinapse-servico[data-ativo="true"] .sinapse-servico-nome {
@@ -438,49 +406,134 @@
   background: var(--color-sinapse-acento);
 }
 
+/* Bandeja expansível "Como funciona na prática" (<details> nativo dentro de cada cartão, sem JS obrigatório). */
+.sinapse-servico-pratica {
+  border-top: 1px solid var(--color-sinapse-linha);
+  background: color-mix(in srgb, var(--color-sinapse-fundo) 55%, var(--color-sinapse-fundo-baixo));
+}
+
+.sinapse-servico-pratica-resumo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 18px 10px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-sinapse-texto);
+  list-style: none;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+.sinapse-servico-pratica-resumo::-webkit-details-marker {
+  display: none;
+}
+
+.sinapse-servico-pratica-resumo[data-ativo="true"] {
+  background: var(--color-sinapse-fundo-alto);
+  color: var(--cor);
+}
+
+.sinapse-servico-pratica-mais {
+  position: relative;
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.sinapse-servico-pratica-mais::before,
+.sinapse-servico-pratica-mais::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background: var(--cor);
+  transform: translate(-50%, -50%);
+  transition: transform var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+.sinapse-servico-pratica-mais::before {
+  width: 10px;
+  height: 2px;
+}
+
+.sinapse-servico-pratica-mais::after {
+  width: 2px;
+  height: 10px;
+}
+
+.sinapse-servico-pratica[open] .sinapse-servico-pratica-mais::after {
+  transform: translate(-50%, -50%) scaleY(0);
+}
+
+.sinapse-servico-pratica-lista {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 18px 18px 16px;
+  list-style: none;
+  border-top: 1px solid color-mix(in srgb, var(--color-sinapse-linha) 65%, transparent);
+  animation: sinapse-pratica-abrir 220ms var(--ease-sinapse-pixel) both;
+}
+
+@keyframes sinapse-pratica-abrir {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.sinapse-servico-pratica-etapa {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding-left: 14px;
+}
+
+.sinapse-servico-pratica-etapa::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 6px;
+  height: 6px;
+  background: var(--cor);
+}
+
+.sinapse-servico-pratica-etapa-titulo {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--color-sinapse-texto);
+}
+
+.sinapse-servico-pratica-etapa-texto {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-sinapse-texto-suave);
+}
+
 @media (min-width: 900px) {
   .sinapse-servicos-lista {
     grid-template-columns: repeat(3, 1fr);
     gap: 12px;
+    align-items: start;
+  }
+
+  .sinapse-servico-item {
+    border-left: 0;
+    border-top: 4px solid var(--color-sinapse-linha);
   }
 
   .sinapse-servico {
     grid-template-columns: 1fr;
     grid-template-rows: auto auto 1fr;
-    padding: 24px 22px 26px;
-    border-left: 0;
-    border-top: 4px solid var(--color-sinapse-linha);
-  }
-
-  .sinapse-servico::before {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: calc(100% + 4px);
-    width: 2px;
-    height: 32px;
-    transform: translateX(-50%);
-    background: var(--color-sinapse-linha);
-    pointer-events: none;
-    transition: background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
-  }
-
-  .sinapse-servico::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: calc(100% + 4px);
-    width: 10px;
-    height: 4px;
-    transform: translateX(-50%);
-    background: var(--color-sinapse-linha);
-    pointer-events: none;
-    transition: background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
-  }
-
-  .sinapse-servico[data-vencedora="true"]::before,
-  .sinapse-servico[data-vencedora="true"]::after {
-    background: var(--cor);
+    min-height: 196px;
+    padding: 24px 22px 22px;
   }
 
   .sinapse-servico-no {
@@ -490,8 +543,15 @@
   }
 
   .sinapse-servico[data-ativo="true"] {
-    border-top-color: var(--cor);
-    transform: translateY(-6px);
+    transform: translateY(-3px);
+  }
+
+  .sinapse-servico-pratica-resumo {
+    padding: 12px 22px;
+  }
+
+  .sinapse-servico-pratica-lista {
+    padding: 14px 22px 20px;
   }
 }
 

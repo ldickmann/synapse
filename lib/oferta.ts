@@ -9,6 +9,58 @@ export const SERVICOS: readonly { id: Servico; nome: string }[] = [
   { id: 'manutencao', nome: 'Manutenção e evolução de site que já existe' },
 ]
 
+/** Etapa factual exibida na bandeja "Como funciona na prática" de cada serviço. */
+export type EtapaPratica = {
+  readonly titulo: string
+  readonly texto: string
+}
+
+/** Fluxo prático em 3 etapas por serviço (sem numeração artificial nem preços ou prazos inventados — §1/G22). */
+export const SERVICOS_PRATICA: Readonly<Record<Servico, readonly [EtapaPratica, EtapaPratica, EtapaPratica]>> = {
+  site: [
+    {
+      titulo: 'Conversa direta',
+      texto: 'Entendo o seu negócio e o objetivo principal da página.',
+    },
+    {
+      titulo: 'Celular primeiro',
+      texto: 'Desenho leve que abre rápido no celular e leva direto ao WhatsApp.',
+    },
+    {
+      titulo: 'No ar',
+      texto: 'Entrego publicado, configurado e pronto para compartilhar.',
+    },
+  ],
+  sistema: [
+    {
+      titulo: 'Mapeamento',
+      texto: 'Entendo a rotina da equipe para reduzir controles soltos e retrabalho.',
+    },
+    {
+      titulo: 'Interface clara',
+      texto: 'Telas objetivas e rápidas para quem usa todo dia.',
+    },
+    {
+      titulo: 'Evolução contínua',
+      texto: 'Entregas testáveis acompanhando o crescimento do negócio.',
+    },
+  ],
+  manutencao: [
+    {
+      titulo: 'Diagnóstico',
+      texto: 'Avalio velocidade no celular, acessibilidade e problemas visuais.',
+    },
+    {
+      titulo: 'Ajustes diretos',
+      texto: 'Corrijo falhas e crio novas páginas sem refazer o que funciona.',
+    },
+    {
+      titulo: 'Contato direto',
+      texto: 'Você fala direto com quem mexe no código, sem intermediário.',
+    },
+  ],
+}
+
 export const REGIAO = {
   presencial: `${MUNICIPIO} e região`,
   distancia: 'todo o Brasil',

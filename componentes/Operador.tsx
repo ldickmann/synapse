@@ -1,53 +1,205 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Mascote } from './Mascote'
+import type { Servico } from '@/lib/oferta'
+import { assinarPonteiro, calcularOlhar } from './mascote/ponteiro'
+import { criarQuadro, descarregarQuadro } from './pixel/buffer'
+import { lerPaletaPixel } from './pixel/paleta'
+import { ALTURA_OPERADOR, desenharAtuacaoOperador, LARGURA_OPERADOR, type EstagioOperador } from './rede/atuacao'
 
-// O Dendê operador na faixa de leitura da rede: caminha pela pista superior até o conector da
-// câmara óptica (--leitor-inicio, --leitor-x, --leitor-y publicados pela Rede), encosta o axônio
-// (3 quadros com brilho terminal) para ligar a rede e volta ao repouso.
+// O Dendê Operador 32-bit na pista superior da rede: caminha até o conector de 3 pinos
+// (--leitor-inicio, --leitor-x, --leitor-y publicados pela Rede), agacha carregando energia,
+// dispara com hit-stop + micro-tremor + arco elétrico bifurcado e retorna à doca.
 
-type Estado = 'parado' | 'andando' | 'batendo' | 'voltando'
-
-/** Comando de acionamento do Dendê operador, identificado por `id` crescente para permitir preempção. */
+/** Comando de acionamento do Dendê Operador, identificado por `id` crescente para permitir preempção. */
 export type PedidoOperador = {
   readonly id: number
   readonly rapido: boolean
+  readonly servico: Servico
   readonly aoEncostar: () => void
 }
 
-const ANDAR_CICLO_MS = 2200
-const ANDAR_RAPIDO_MS = 900
-// Sincronizado com a duração dos keyframes `sinapse-axonio-1/2/3` em `app/estilos/rede.css`.
-const BATER_MS = 700
+const ANDAR_CICLO_MS = 1600
+const ANDAR_RAPIDO_MS = 650
+const VOLTAR_CICLO_MS = 1400
+const VOLTAR_RAPIDO_MS = 650
+const CARREGAR_MS = 180
+const DISPARAR_MS = 340
+const CICLO_OPERADOR_MS = 3600
+const PASSO_ATUACAO_MS = 33
+const PASSO_REPOUSO_MS = 80
+const PASSO_REDUZIDO_MS = 1400
 
 /**
- * Controla o Dendê operador que liga a rede ao encostar o axônio no conector do sensor.
- * `ativo` segue a exceção do mascote em movimento reduzido (X4/G7), e `data-mascote` protege
- * a `transition` do reset de `app/globals.css`. Cada `pedido` recebido interrompe qualquer
- * caminhada em curso sem trava de ocupação (para cumprir o prazo do X5), escolhe a velocidade
- * conforme `rapido` e dispara `aoEncostar` na metade do estado `batendo`, sincronizado com o
- * quadro do brilho terminal do axônio.
+ * Controla o Dendê Operador 32-bit em canvas (`76x46` lógico) que liga a rede no conector de 3 pinos.
+ * - `ativo` controla a hidratação do mascote (exceção do X4/G7 em movimento reduzido, com poses discretas
+ *   lentas >= 1 s e sem partículas/tremor/arco, chamando `aoEncostar()` de imediato).
+ * - `movimento` habilita os 5 estágios de acting completos com preempção sem trava para cumprir
+ *   o prazo de `5 s` do X5 (~2,4 s no caminho frio).
  */
-export function Operador({ ativo, pedido }: { ativo: boolean; pedido: PedidoOperador | null }) {
-  const [estado, setEstado] = useState<Estado>('parado')
+export function Operador({
+  ativo,
+  movimento,
+  pedido,
+}: {
+  readonly ativo: boolean
+  readonly movimento: boolean
+  readonly pedido: PedidoOperador | null
+}) {
+  const [estagio, setEstagio] = useState<EstagioOperador>('parado')
   const [rapido, setRapido] = useState(false)
-  const estadoRef = useRef<Estado>('parado')
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const estagioRef = useRef<EstagioOperador>('parado')
+  const inicioEstagioRef = useRef(0)
+  const duracaoEstagioRef = useRef(1)
+  const servicoRef = useRef<Servico>('site')
   const fimCaminhadaRef = useRef(0)
+  const movimentoRef = useRef(movimento)
+  const redesenharRef = useRef<(() => void) | null>(null)
 
-  const definirEstado = (proximo: Estado) => {
-    estadoRef.current = proximo
-    setEstado(proximo)
-  }
+  useEffect(() => {
+    movimentoRef.current = movimento
+  }, [movimento])
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas || !ativo) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    const paleta = lerPaletaPixel(document.documentElement)
+    const quadro = criarQuadro(LARGURA_OPERADOR, ALTURA_OPERADOR)
+    const imgData = ctx.createImageData(quadro.w, quadro.h)
+    canvas.width = quadro.w
+    canvas.height = quadro.h
+
+    let visivel = true
+    let rafId = 0
+    let timerReduzido = 0
+    let ultimoPasso = 0
+    let quadroDiscreto = 0
+
+    const pintar = (agora: number) => {
+      const dur = Math.max(1, duracaoEstagioRef.current)
+      const progresso =
+        estagioRef.current === 'parado' ? 0 : Math.min(1, Math.max(0, (agora - inicioEstagioRef.current) / dur))
+      const olhar =
+        movimentoRef.current && estagioRef.current === 'parado'
+          ? calcularOlhar(canvas)
+          : { lookX: 0 as const, lookY: 0 as const }
+
+      desenharAtuacaoOperador(quadro, paleta, {
+        estagio: estagioRef.current,
+        progresso,
+        tempoMs: agora,
+        servico: servicoRef.current,
+        lookX: olhar.lookX,
+        lookY: olhar.lookY,
+        movimento: movimentoRef.current,
+        quadroDiscreto,
+      })
+      descarregarQuadro(quadro, imgData.data)
+      ctx.putImageData(imgData, 0, 0)
+    }
+
+    const parar = () => {
+      if (rafId !== 0) {
+        cancelAnimationFrame(rafId)
+        rafId = 0
+      }
+      if (timerReduzido !== 0) {
+        window.clearInterval(timerReduzido)
+        timerReduzido = 0
+      }
+    }
+
+    const tique = (agora: number) => {
+      rafId = 0
+      if (!visivel || document.hidden || !movimentoRef.current) return
+      const intervalo = estagioRef.current === 'parado' ? PASSO_REPOUSO_MS : PASSO_ATUACAO_MS
+      if (ultimoPasso === 0 || agora - ultimoPasso >= intervalo) {
+        ultimoPasso = agora
+        pintar(agora)
+      }
+      rafId = requestAnimationFrame(tique)
+    }
+
+    const sincronizar = () => {
+      parar()
+      if (!visivel || document.hidden) return
+      const agora = performance.now()
+      pintar(agora)
+      if (movimentoRef.current) {
+        ultimoPasso = agora
+        rafId = requestAnimationFrame(tique)
+      } else {
+        timerReduzido = window.setInterval(() => {
+          if (!visivel || document.hidden) return
+          quadroDiscreto += 1
+          pintar(performance.now())
+        }, PASSO_REDUZIDO_MS)
+      }
+    }
+
+    redesenharRef.current = () => {
+      if (visivel && !document.hidden) pintar(performance.now())
+    }
+
+    const desassinarPonteiro = assinarPonteiro()
+
+    let observador: IntersectionObserver | null = null
+    if (typeof IntersectionObserver !== 'undefined') {
+      observador = new IntersectionObserver(
+        (entradas) => {
+          const primeira = entradas[0]
+          if (!primeira) return
+          visivel = primeira.isIntersecting
+          sincronizar()
+        },
+        { threshold: 0 },
+      )
+      observador.observe(canvas)
+    }
+
+    const aoVisibilidade = () => sincronizar()
+    document.addEventListener('visibilitychange', aoVisibilidade)
+
+    sincronizar()
+
+    return () => {
+      redesenharRef.current = null
+      parar()
+      desassinarPonteiro()
+      observador?.disconnect()
+      document.removeEventListener('visibilitychange', aoVisibilidade)
+    }
+  }, [ativo, movimento])
 
   useEffect(() => {
     let vivo = true
     let timer = 0
 
-    if (!ativo) {
-      timer = window.setTimeout(() => {
-        if (vivo && estadoRef.current !== 'parado') definirEstado('parado')
-      }, 0)
+    const definirEstagio = (proximo: EstagioOperador, duracaoMs: number) => {
+      estagioRef.current = proximo
+      inicioEstagioRef.current = performance.now()
+      duracaoEstagioRef.current = Math.max(1, duracaoMs)
+      setEstagio(proximo)
+      redesenharRef.current?.()
+    }
+
+    if (!ativo || !movimento) {
+      if (pedido !== null) {
+        servicoRef.current = pedido.servico
+        timer = window.setTimeout(() => {
+          if (!vivo) return
+          if (estagioRef.current !== 'parado') definirEstagio('parado', 1)
+          pedido.aoEncostar()
+        }, 0)
+      } else if (estagioRef.current !== 'parado') {
+        timer = window.setTimeout(() => {
+          if (vivo && estagioRef.current !== 'parado') definirEstagio('parado', 1)
+        }, 0)
+      }
       return () => {
         vivo = false
         window.clearTimeout(timer)
@@ -62,41 +214,44 @@ export function Operador({ ativo, pedido }: { ativo: boolean; pedido: PedidoOper
       })
 
     const tempoAndar = pedido.rapido ? ANDAR_RAPIDO_MS : ANDAR_CICLO_MS
+    const tempoVoltar = pedido.rapido ? VOLTAR_RAPIDO_MS : VOLTAR_CICLO_MS
+    servicoRef.current = pedido.servico
 
     const executar = async () => {
       await esperar(0)
       if (!vivo) return
 
-      // Evita correr parado se já está no conector (`batendo`) e respeita transição CSS já em curso.
-      if (estadoRef.current === 'batendo') {
-        definirEstado('parado')
-        await esperar(20)
-        if (!vivo) return
-      }
-
-      if (estadoRef.current === 'andando') {
-        const restante = Math.max(80, fimCaminhadaRef.current - performance.now())
+      const atual = estagioRef.current
+      if (atual === 'carregando' || atual === 'disparando') {
+        // Já encostado no conector: recarrega imediatamente sem caminhar parado.
+      } else if (atual === 'andando') {
+        const restante = Math.max(60, Math.min(tempoAndar, fimCaminhadaRef.current - performance.now()))
         await esperar(restante)
       } else {
         setRapido(pedido.rapido)
         fimCaminhadaRef.current = performance.now() + tempoAndar
-        definirEstado('andando')
+        definirEstagio('andando', tempoAndar)
         await esperar(tempoAndar)
       }
       if (!vivo) return
 
-      definirEstado('batendo')
-      await esperar(Math.round(BATER_MS * 0.5))
+      definirEstagio('carregando', CARREGAR_MS)
+      await esperar(CARREGAR_MS)
+      if (!vivo) return
+
+      definirEstagio('disparando', DISPARAR_MS)
+      const metadeDisparo = Math.round(DISPARAR_MS * 0.5)
+      await esperar(metadeDisparo)
       if (!vivo) return
       pedido.aoEncostar()
-      await esperar(Math.round(BATER_MS * 0.5))
+      await esperar(DISPARAR_MS - metadeDisparo)
       if (!vivo) return
 
       setRapido(pedido.rapido)
-      definirEstado('voltando')
-      await esperar(tempoAndar)
+      definirEstagio('voltando', tempoVoltar)
+      await esperar(tempoVoltar)
       if (!vivo) return
-      definirEstado('parado')
+      definirEstagio('parado', 1)
     }
 
     void executar()
@@ -104,17 +259,26 @@ export function Operador({ ativo, pedido }: { ativo: boolean; pedido: PedidoOper
       vivo = false
       window.clearTimeout(timer)
     }
-  }, [ativo, pedido])
+  }, [ativo, movimento, pedido])
 
   return (
     <span
       className="sinapse-operador"
-      data-estado={estado}
+      data-estado={estagio}
       data-rapido={rapido ? 'true' : 'false'}
       data-mascote=""
       aria-hidden="true"
     >
-      <Mascote variante="operador" className="sinapse-mascote-azul" />
+      <canvas
+        ref={canvasRef}
+        className="sinapse-mascote sinapse-operador-canvas"
+        width={LARGURA_OPERADOR}
+        height={ALTURA_OPERADOR}
+        data-mascote=""
+        data-estado={estagio}
+        data-ciclo-ms={CICLO_OPERADOR_MS}
+        aria-hidden="true"
+      />
     </span>
   )
 }

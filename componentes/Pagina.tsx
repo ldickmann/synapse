@@ -68,7 +68,7 @@ export function Pagina({ assinatura }: { readonly assinatura: ReactNode }) {
       <Cabecalho movimento={movimento} secaoAtiva={secaoAtiva} aoMudarSecao={setSecaoAtiva} />
       <main>
         <Hero movimento={movimento} raioX={raioX} aoSelecionarServico={selecionarServicoExterno} />
-        <Servicos movimento={movimento} mascote={pronto} servicoExterno={servicoExterno} />
+        <Servicos movimento={movimento} mascote={pronto} raioX={raioX} servicoExterno={servicoExterno} />
         <Trabalhos movimento={movimento} />
         <Sobre movimento={movimento} />
         <Perguntas movimento={movimento} />

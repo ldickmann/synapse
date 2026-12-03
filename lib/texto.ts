@@ -118,6 +118,11 @@ export function numeroFormatado(numero: string = NUMERO_WHATSAPP): string {
 
 export const SERVICOS_TITULO = 'Serviços'
 export const SERVICOS_APOIO = 'Você me conta do negócio; o Dendê liga a rede e ela decide o que entregar.'
+export const SERVICOS_PRATICA_TITULO = 'Como funciona na prática'
+export const REDE_BOTAO_RESTAURAR = 'Restaurar'
+export const REDE_TELEMETRIA_PADRAO = 'Toque ou arraste nos pixels do sensor 12×12 para testar a rede.'
+export const SERVICOS_XRAY_TEXTO =
+  'Rede 16-28-28-3: pintura contínua 12×12, Operador 32-bit com acting e Escada de Jacó dual-buffer'
 
 /** Rótulos curtos compartilhados pelas chaves táteis e pelas saídas da rede neural. */
 export const ROTULOS_SERVICOS_CURTOS: Readonly<Record<Servico, string>> = {

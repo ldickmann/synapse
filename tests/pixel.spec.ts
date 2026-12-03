@@ -26,6 +26,18 @@ import { criarInstanciaFx, desenharInstanciaFx } from '../componentes/pixel/efei
 import { assinarFx, emitirFx, type EventoFx } from '../componentes/pixel/fx.ts'
 import { comporFaiscasNebulosa, gerarNebulosaBase } from '../componentes/pixel/nebulosa.ts'
 import { hexParaRgb, misturarRgb, sombrearRgb, type PaletaPixel, type Rgb } from '../componentes/pixel/paleta.ts'
+import {
+  ALTURA_OPERADOR,
+  desenharAtuacaoOperador,
+  LARGURA_OPERADOR,
+  type EstagioOperador,
+} from '../componentes/rede/atuacao.ts'
+import {
+  ALTURA_ESCADA,
+  desenharTrilhosEscadaJaco,
+  LARGURA_ESCADA,
+  POSICOES_TRILHOS_PADRAO,
+} from '../componentes/rede/escada.ts'
 
 const PALETA_TESTE: PaletaPixel = (() => {
   const rgb = {
@@ -416,5 +428,112 @@ test.describe('Nebulosa Carina 32-bit e sinapses em anel (componentes/pixel/nebu
     expect((saida[idxCentro + 2] ?? 0) > (baseA[idxCentro + 2] ?? 0), 'núcleo da sinapse iluminado').toBe(true)
     expect((saida[idxAnel1 + 2] ?? 0) > (baseA[idxAnel1 + 2] ?? 0), 'anel 1 da sinapse iluminado').toBe(true)
     expect((saida[idxAnel2 + 2] ?? 0) > (baseA[idxAnel2 + 2] ?? 0), 'anel 2 da sinapse iluminado').toBe(true)
+  })
+})
+
+test.describe('Dendê Operador 32-bit com acting (componentes/rede/atuacao.ts)', () => {
+  test('renderiza os 5 estágios em 76x46, dispara arco elétrico até o conector e suprime arco em movimento reduzido', () => {
+    expect(LARGURA_OPERADOR).toBe(76)
+    expect(ALTURA_OPERADOR).toBe(46)
+
+    const estagios: readonly EstagioOperador[] = ['parado', 'andando', 'carregando', 'disparando', 'voltando']
+    const quadros: Uint8ClampedArray[] = []
+    for (const estagio of estagios) {
+      const q = criarQuadro(LARGURA_OPERADOR, ALTURA_OPERADOR)
+      const dest = new Uint8ClampedArray(q.col.length)
+      desenharAtuacaoOperador(q, PALETA_TESTE, {
+        estagio,
+        progresso: 0.45,
+        tempoMs: 1200,
+        servico: 'sistema',
+        lookX: 1,
+        lookY: 0,
+        movimento: true,
+      })
+      descarregarQuadro(q, dest)
+      expect(contarPixelsVisiveis(dest), `pixels visíveis no estágio ${estagio}`).toBeGreaterThan(220)
+      quadros.push(dest)
+    }
+
+    // Estágios produzem quadros distintos.
+    expect(quadros[0]).not.toEqual(quadros[2])
+    expect(quadros[2]).not.toEqual(quadros[3])
+    expect(quadros[1]).not.toEqual(quadros[4])
+
+    // Em `disparando`, o arco bifurcado ilumina o conector de 3 pinos em x=51 (y=31, 35, 39).
+    const qDisparo = criarQuadro(LARGURA_OPERADOR, ALTURA_OPERADOR)
+    desenharAtuacaoOperador(qDisparo, PALETA_TESTE, {
+      estagio: 'disparando',
+      progresso: 0.35,
+      tempoMs: 900,
+      servico: 'site',
+      lookX: 1,
+      lookY: 0,
+      movimento: true,
+    })
+    for (const py of [31, 35, 39]) {
+      const idx = (py * qDisparo.w + 51) * 4
+      expect((qDisparo.col[idx + 3] ?? 0) + (qDisparo.lit[idx] ?? 0), `pino (${51}, ${py}) iluminado`).toBeGreaterThan(
+        0,
+      )
+    }
+
+    // Movimento reduzido (X4/G7): suprime arco no conector e trata NaN com segurança.
+    const qRed = criarQuadro(LARGURA_OPERADOR, ALTURA_OPERADOR)
+    const destRed = new Uint8ClampedArray(qRed.col.length)
+    desenharAtuacaoOperador(qRed, PALETA_TESTE, {
+      estagio: 'disparando',
+      progresso: Number.NaN,
+      tempoMs: Number.NaN,
+      servico: 'manutencao',
+      lookX: 0,
+      lookY: 0,
+      movimento: false,
+      quadroDiscreto: 1,
+    })
+    descarregarQuadro(qRed, destRed)
+    expect(contarPixelsVisiveis(destRed), 'Operador visível em movimento reduzido').toBeGreaterThan(220)
+    expect(destRed[(35 * qRed.w + 51) * 4 + 3], 'sem arco no conector em movimento reduzido').toBe(0)
+  })
+})
+
+test.describe('Trilhos 32-bit de Escada de Jacó (componentes/rede/escada.ts)', () => {
+  test('desenha 3 pares de trilhos estáticos e soma luz aditiva no arco da saída vencedora', () => {
+    expect(LARGURA_ESCADA).toBe(320)
+    expect(ALTURA_ESCADA).toBe(44)
+
+    const qEstatico = criarQuadro(LARGURA_ESCADA, ALTURA_ESCADA)
+    const destEstatico = new Uint8ClampedArray(qEstatico.col.length)
+    desenharTrilhosEscadaJaco(qEstatico, PALETA_TESTE, {
+      vencedora: 'sistema',
+      progressoArco: null,
+      tempoMs: 0,
+      posicoes: POSICOES_TRILHOS_PADRAO,
+    })
+    descarregarQuadro(qEstatico, destEstatico)
+    expect(contarPixelsVisiveis(destEstatico), 'trilhos estáticos desenhados').toBeGreaterThan(400)
+
+    const qArco = criarQuadro(LARGURA_ESCADA, ALTURA_ESCADA)
+    const destArco = new Uint8ClampedArray(qArco.col.length)
+    desenharTrilhosEscadaJaco(qArco, PALETA_TESTE, {
+      vencedora: 'sistema',
+      progressoArco: 0.35,
+      tempoMs: 500,
+      posicoes: POSICOES_TRILHOS_PADRAO,
+    })
+    descarregarQuadro(qArco, destArco)
+    expect(destArco, 'rajada de Escada de Jacó difere do quadro estático').not.toEqual(destEstatico)
+
+    // Entradas degeneradas (NaN, posições fora de faixa) não falham.
+    const qDeg = criarQuadro(LARGURA_ESCADA, ALTURA_ESCADA)
+    desenharTrilhosEscadaJaco(qDeg, PALETA_TESTE, {
+      vencedora: 'manutencao',
+      progressoArco: Number.NaN,
+      tempoMs: Number.NaN,
+      posicoes: [-2, Number.NaN, 9],
+    })
+    const destDeg = new Uint8ClampedArray(qDeg.col.length)
+    descarregarQuadro(qDeg, destDeg)
+    expect(contarPixelsVisiveis(destDeg)).toBeGreaterThan(400)
   })
 })
