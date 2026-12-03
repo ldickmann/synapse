@@ -1,9 +1,11 @@
-// Testes unitários puros do motor pixel dual-buffer, paleta, Dendê 16-bit e camada de PixelFX.
+// Testes unitários puros do motor pixel dual-buffer, paleta, Dendê 32-bit, PixelFX, cortina e nebulosa.
 // Uso: pnpm verificar:testes tests/pixel.spec.ts
 import { expect, test } from '@playwright/test'
 import {
+  ALTURA_DENDE_32,
   desenharDende,
   expressaoDoEstado,
+  LARGURA_DENDE_32,
   type EstadoDende,
   type ExpressaoDende,
   type OpcoesDende,
@@ -22,6 +24,7 @@ import {
 import { ALTURA_CORTINA, desenharCortinaAbertura, LARGURA_CORTINA } from '../componentes/pixel/cortina.ts'
 import { criarInstanciaFx, desenharInstanciaFx } from '../componentes/pixel/efeitos.ts'
 import { assinarFx, emitirFx, type EventoFx } from '../componentes/pixel/fx.ts'
+import { comporFaiscasNebulosa, gerarNebulosaBase } from '../componentes/pixel/nebulosa.ts'
 import { hexParaRgb, misturarRgb, sombrearRgb, type PaletaPixel, type Rgb } from '../componentes/pixel/paleta.ts'
 
 const PALETA_TESTE: PaletaPixel = (() => {
@@ -199,7 +202,7 @@ test.describe('Motor dual-buffer (componentes/pixel/buffer.ts)', () => {
   })
 })
 
-test.describe('Renderizador Dendê 16-bit (componentes/mascote/dende.ts)', () => {
+test.describe('Renderizador Dendê 32-bit 26x28 (componentes/mascote/dende.ts)', () => {
   const ESTADOS: readonly EstadoDende[] = ['idle', 'attention', 'focus', 'charging', 'firing', 'happy', 'sleepy']
   const EXPRESSOES: readonly ExpressaoDende[] = ['normal', 'happy', 'focus', 'surprised', 'sleepy']
 
@@ -214,57 +217,103 @@ test.describe('Renderizador Dendê 16-bit (componentes/mascote/dende.ts)', () =>
     }
   }
 
-  test('desenha todos os 7 estados, expressões, flip, aceno, axônio e bordas extremas sem erro', () => {
+  test('expõe grade 26x28, sombreamento multi-tom, sel-out dentro dos limites e todos os 7 estados + 5 expressões', () => {
+    expect(LARGURA_DENDE_32).toBe(26)
+    expect(ALTURA_DENDE_32).toBe(28)
+
     for (const estado of ESTADOS) {
       const expr = expressaoDoEstado(estado)
       expect(EXPRESSOES).toContain(expr)
 
-      const q = criarQuadro(28, 24)
+      const q = criarQuadro(48, 48)
       const dest = new Uint8ClampedArray(q.col.length)
       limparQuadro(q, PALETA_TESTE.fundoBaixo, 0)
-      desenharDende(q, 4, 4, opcoesBase({ estado, groundShadow: true, pulseY: 5 }))
+      desenharDende(q, 11, 10, opcoesBase({ estado, groundShadow: true, pulseY: 11 }))
       descarregarQuadro(q, dest)
-      expect(contarPixelsVisiveis(dest), `pixels visíveis no estado ${estado}`).toBeGreaterThan(50)
+      expect(contarPixelsVisiveis(dest), `pixels visíveis no estado ${estado}`).toBeGreaterThan(220)
     }
 
-    // Flip espelha o aceno para o lado oposto e produz quadros distintos nos 3 frames de wave.
-    const quadrosWave: Uint8ClampedArray[] = []
-    for (const wave of [1, 2, 3] as const) {
-      const q = criarQuadro(28, 24)
+    // Todas as 5 expressões + blink produzem quadros distintos.
+    const quadrosExpr: Uint8ClampedArray[] = []
+    for (const expr of EXPRESSOES) {
+      const q = criarQuadro(40, 40)
       const dest = new Uint8ClampedArray(q.col.length)
       limparQuadro(q, PALETA_TESTE.fundoBaixo, 0)
-      desenharDende(q, 5, 4, opcoesBase({ wave, crouch: 0 }))
+      desenharDende(q, 7, 7, opcoesBase({ expr, groundShadow: false }))
+      descarregarQuadro(q, dest)
+      quadrosExpr.push(dest)
+    }
+    for (let i = 0; i < quadrosExpr.length; i++) {
+      for (let j = i + 1; j < quadrosExpr.length; j++) {
+        expect(quadrosExpr[i], `expressões ${EXPRESSOES[i]} vs ${EXPRESSOES[j]}`).not.toEqual(quadrosExpr[j])
+      }
+    }
+
+    // Sombreamento 32-bit multi-tom + sel-out sem vazar fora da caixa 26x28 no plano base `col`.
+    const ox = 8
+    const oy = 6
+    const qBase = criarQuadro(44, 42)
+    limparQuadro(qBase, PALETA_TESTE.fundoBaixo, 0)
+    desenharDende(qBase, ox, oy, opcoesBase({ estado: 'idle', groundShadow: false }))
+
+    const coresOpacas = new Set<string>()
+    let pixelsSelOut = 0
+    for (let y = 0; y < qBase.h; y++) {
+      for (let x = 0; x < qBase.w; x++) {
+        const i = (y * qBase.w + x) * 4
+        const a = qBase.col[i + 3] ?? 0
+        if (a === 0) continue
+        expect(x >= ox && x < ox + LARGURA_DENDE_32, `pixel col em x=${x} dentro da largura 26`).toBe(true)
+        expect(y >= oy && y < oy + ALTURA_DENDE_32, `pixel col em y=${y} dentro da altura 28`).toBe(true)
+        if (a === 255) {
+          coresOpacas.add(`${qBase.col[i]},${qBase.col[i + 1]},${qBase.col[i + 2]}`)
+        } else {
+          pixelsSelOut += 1
+        }
+      }
+    }
+    expect(coresOpacas.size, 'sombreamento multi-tom 32-bit (>= 7 tons)').toBeGreaterThanOrEqual(7)
+    expect(pixelsSelOut, 'anti-aliasing seletivo (sel-out) presente nas diagonais').toBeGreaterThan(4)
+  })
+
+  test('suporta wave em 3 quadros, flip no axônio 32-bit e combinações extremas sem erro', () => {
+    const quadrosWave: Uint8ClampedArray[] = []
+    for (const wave of [1, 2, 3] as const) {
+      const q = criarQuadro(48, 44)
+      const dest = new Uint8ClampedArray(q.col.length)
+      limparQuadro(q, PALETA_TESTE.fundoBaixo, 0)
+      desenharDende(q, 10, 8, opcoesBase({ wave, crouch: 0 }))
       descarregarQuadro(q, dest)
       quadrosWave.push(dest)
     }
     expect(quadrosWave[0]).not.toEqual(quadrosWave[1])
     expect(quadrosWave[1]).not.toEqual(quadrosWave[2])
 
-    // Flip horizontal muda a posição do axônio estendido.
-    const qDir = criarQuadro(28, 24)
-    const qEsq = criarQuadro(28, 24)
+    // Flip horizontal muda a posição do axônio estendido (`comp = 8`, ponta em ox+34 vs ox-9).
+    const qDir = criarQuadro(56, 44)
+    const qEsq = criarQuadro(56, 44)
     const dDir = new Uint8ClampedArray(qDir.col.length)
     const dEsq = new Uint8ClampedArray(qEsq.col.length)
     limparQuadro(qDir, PALETA_TESTE.fundoBaixo, 0)
     limparQuadro(qEsq, PALETA_TESTE.fundoBaixo, 0)
-    desenharDende(qDir, 6, 4, opcoesBase({ axon: 1, flip: false }))
-    desenharDende(qEsq, 6, 4, opcoesBase({ axon: 1, flip: true }))
+    desenharDende(qDir, 14, 8, opcoesBase({ axon: 1, flip: false }))
+    desenharDende(qEsq, 14, 8, opcoesBase({ axon: 1, flip: true }))
     descarregarQuadro(qDir, dDir)
     descarregarQuadro(qEsq, dEsq)
     expect(dDir).not.toEqual(dEsq)
-    // Botão terminal à direita (6 + 17 = 23) vs à esquerda (6 + 12 - 17 = 1).
-    expect(dDir[(15 * qDir.w + 23) * 4 + 3], 'botão do axônio à direita').toBe(255)
-    expect(dEsq[(15 * qEsq.w + 1) * 4 + 3], 'botão do axônio à esquerda com flip').toBe(255)
+    // Botão terminal à direita (14 + 26 + 8 = 48, y = 8 + 22 = 30) vs à esquerda (14 + 25 - 34 = 5, y = 30).
+    expect(dDir[(30 * qDir.w + 48) * 4 + 3], 'botão do axônio 32-bit à direita').toBe(255)
+    expect(dEsq[(30 * qEsq.w + 5) * 4 + 3], 'botão do axônio 32-bit à esquerda com flip').toBe(255)
 
     // Combinações extremas (crouch, blink, crownLag, crownSway, step, origem fora da tela e NaN) não falham.
-    const qPequeno = criarQuadro(6, 6)
+    const qPequeno = criarQuadro(8, 8)
     const dPequeno = new Uint8ClampedArray(qPequeno.col.length)
     limparQuadro(qPequeno, PALETA_TESTE.fundoBaixo, 0)
     for (const crouch of [-1, 0, 1] as const) {
       desenharDende(
         qPequeno,
-        -4,
-        -3,
+        -10,
+        -12,
         opcoesBase({ crouch, crownLag: -1, crownSway: 1, blink: true, step: 3, lookX: -1, lookY: 1, axon: 0.8 }),
       )
     }
@@ -274,7 +323,7 @@ test.describe('Renderizador Dendê 16-bit (componentes/mascote/dende.ts)', () =>
   })
 })
 
-test.describe('Barramento e renderização de PixelFX (fx.ts e efeitos.ts)', () => {
+test.describe('Barramento e renderização de PixelFX 32-bit (fx.ts e efeitos.ts)', () => {
   test('emitirFx e assinarFx entregam eventos e respeitam cancelamento da assinatura', () => {
     const recebidos: EventoFx[] = []
     const desassinar = assinarFx((ev) => recebidos.push(ev))
@@ -287,7 +336,7 @@ test.describe('Barramento e renderização de PixelFX (fx.ts e efeitos.ts)', () 
     expect(recebidos.length).toBe(1)
   })
 
-  test('todos os 7 tipos de PixelFX desenham pixels válidos e encerram após a duração', () => {
+  test('todos os 7 tipos de PixelFX em escala 2 desenham pixels válidos e encerram após a duração', () => {
     const eventos: readonly EventoFx[] = [
       { tipo: 'mira', rect: { left: 40, top: 30, width: 120, height: 48 }, cor: 'dourado' },
       { tipo: 'ondas', x: 120, y: 90, cor: 'azul' },
@@ -301,24 +350,27 @@ test.describe('Barramento e renderização de PixelFX (fx.ts e efeitos.ts)', () 
     for (let i = 0; i < eventos.length; i++) {
       const evento = eventos[i]
       if (!evento) continue
-      const q = criarQuadro(120, 80)
+      const q = criarQuadro(180, 120)
       const dest = new Uint8ClampedArray(q.col.length)
       const inst = criarInstanciaFx(evento, 1000, i)
 
       limparQuadro(q, PALETA_TESTE.fundoBaixo, 0)
-      const ativoMeio = desenharInstanciaFx(q, inst, 1000 + Math.round(inst.duracaoMs * 0.3), 3, PALETA_TESTE)
+      const ativoMeio = desenharInstanciaFx(q, inst, 1000 + Math.round(inst.duracaoMs * 0.3), 2, PALETA_TESTE)
       expect(ativoMeio, `${evento.tipo} ativo durante a execução`).toBe(true)
       descarregarQuadro(q, dest)
       expect(contarPixelsVisiveis(dest), `${evento.tipo} desenhou pixels`).toBeGreaterThan(0)
 
-      const ativoFim = desenharInstanciaFx(q, inst, 1000 + inst.duracaoMs + 1, 3, PALETA_TESTE)
+      const ativoFim = desenharInstanciaFx(q, inst, 1000 + inst.duracaoMs + 1, 2, PALETA_TESTE)
       expect(ativoFim, `${evento.tipo} encerrado após a duração`).toBe(false)
     }
   })
 })
 
-test.describe('Cortina de abertura Diamond Wipe & Glitch (componentes/pixel/cortina.ts)', () => {
-  test('cobre 100% em p=0, abre em losangos com borda luminosa no meio e zera em p=1', () => {
+test.describe('Cortina de abertura Diamond Wipe & Glitch 32-bit (componentes/pixel/cortina.ts)', () => {
+  test('opera em 240x135, cobre 100% em p=0, abre em losangos luminosos no meio e zera em p=1', () => {
+    expect(LARGURA_CORTINA).toBe(240)
+    expect(ALTURA_CORTINA).toBe(135)
+
     const q = criarQuadro(LARGURA_CORTINA, ALTURA_CORTINA)
     const dest = new Uint8ClampedArray(q.col.length)
     const totalPixels = LARGURA_CORTINA * ALTURA_CORTINA
@@ -336,5 +388,33 @@ test.describe('Cortina de abertura Diamond Wipe & Glitch (componentes/pixel/cort
     desenharCortinaAbertura(q, 1, PALETA_TESTE, 7919)
     descarregarQuadro(q, dest)
     expect(contarPixelsVisiveis(dest), 'cortina totalmente transparente ao encerrar').toBe(0)
+  })
+})
+
+test.describe('Nebulosa Carina 32-bit e sinapses em anel (componentes/pixel/nebulosa.ts)', () => {
+  test('gerarNebulosaBase é determinístico e comporFaiscasNebulosa soma brilho em anel sem mutar a base', () => {
+    const baseA = gerarNebulosaBase(40, 28, PALETA_TESTE)
+    const baseB = gerarNebulosaBase(40, 28, PALETA_TESTE)
+    expect(baseA).toEqual(baseB)
+    expect(baseA.length).toBe(40 * 28 * 4)
+
+    const copiaBase = new Uint8ClampedArray(baseA)
+    const saida = new Uint8ClampedArray(baseA.length)
+    comporFaiscasNebulosa(
+      saida,
+      baseA,
+      40,
+      28,
+      [{ c: 20, l: 10, vida: 0.5, cor: PALETA_TESTE.azul }],
+      PALETA_TESTE.estrela,
+    )
+
+    expect(baseA, 'buffer base não foi mutado').toEqual(copiaBase)
+    const idxCentro = (10 * 40 + 20) * 4
+    const idxAnel1 = (10 * 40 + 21) * 4
+    const idxAnel2 = (10 * 40 + 22) * 4
+    expect((saida[idxCentro + 2] ?? 0) > (baseA[idxCentro + 2] ?? 0), 'núcleo da sinapse iluminado').toBe(true)
+    expect((saida[idxAnel1 + 2] ?? 0) > (baseA[idxAnel1 + 2] ?? 0), 'anel 1 da sinapse iluminado').toBe(true)
+    expect((saida[idxAnel2 + 2] ?? 0) > (baseA[idxAnel2 + 2] ?? 0), 'anel 2 da sinapse iluminado').toBe(true)
   })
 })

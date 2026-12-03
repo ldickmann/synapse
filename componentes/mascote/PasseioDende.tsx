@@ -22,7 +22,7 @@ export type PropsPasseioDende = {
 }
 
 /**
- * Dendê 16-bit em canvas quadrado 1:1 (40x40 px CSS sobre grade lógica 20x20) no cabeçalho desktop.
+ * Dendê 32-bit em canvas quadrado 1:1 (40x40 px CSS sobre grade lógica 40x40) no cabeçalho desktop.
  * - Caminha em passos discretos por `translateX(Npx)` (pausando em hover/foco/pulo para não fugir do cursor).
  * - Ao clicar ou focar por teclado, executa pulo com squash & stretch + faísca e exibe a dica contextual
  *   da seção atual em região `role="status" aria-live="polite"` (dentro de `<header>`, fora de `<main>`).
@@ -150,7 +150,7 @@ export function PasseioDende({ movimento, secaoAtiva }: PropsPasseioDende) {
     if (!ctx.movimento) {
       const passo = ctx.quadro % 4
       const sway: -1 | 0 | 1 = passo === 1 ? 1 : passo === 3 ? -1 : 0
-      desenharDende(quadro, 3, 4, {
+      desenharDende(quadro, 7, 7, {
         body: paleta.dourado,
         shadow: paleta.acento,
         hi: paleta.estrela,
@@ -170,12 +170,12 @@ export function PasseioDende({ movimento, secaoAtiva }: PropsPasseioDende) {
     const puloMs = puloInicioRef.current > 0 ? ctx.tempoMs - puloInicioRef.current : -1
     const emPulo = puloMs >= 0 && puloMs < DURACAO_PULO_MS
 
-    let oy = 4
+    let oy = 7
     let crouch: -1 | 0 | 1 = 0
     let crownLag: -1 | 0 | 1 = 0
     let crownSway: -1 | 0 | 1 = 0
     let expr: ExpressaoDende = ativoRef.current ? 'happy' : 'normal'
-    let spark = ativoRef.current ? 0.65 : 0.28
+    let spark = ativoRef.current ? 0.68 : 0.28
     let pulseY: number | undefined
     let step = ativoRef.current ? 0 : (passosRef.current % 2) + 1
     let blink = false
@@ -189,12 +189,12 @@ export function PasseioDende({ movimento, secaoAtiva }: PropsPasseioDende) {
         spark = 0.72
       } else if (p < 0.68) {
         const arco = (p - 0.2) / 0.48
-        oy = 2
+        oy = 3
         crouch = -1
         crownLag = 1
         expr = 'happy'
         spark = 1
-        pulseY = 10 - arco * 10
+        pulseY = 21 - arco * 21
       } else if (p < 0.86) {
         crouch = 1
         crownLag = -1
@@ -210,7 +210,7 @@ export function PasseioDende({ movimento, secaoAtiva }: PropsPasseioDende) {
       blink = !ativoRef.current && fase > 0.93
     }
 
-    desenharDende(quadro, 3, oy, {
+    desenharDende(quadro, 7, oy, {
       body: paleta.dourado,
       shadow: paleta.acento,
       hi: paleta.estrela,
@@ -230,7 +230,7 @@ export function PasseioDende({ movimento, secaoAtiva }: PropsPasseioDende) {
       spark,
       pulseY,
       flip: dirRef.current < 0,
-      groundShadow: !emPulo || oy >= 3,
+      groundShadow: !emPulo || oy >= 5,
     })
   }, [])
 
@@ -252,8 +252,8 @@ export function PasseioDende({ movimento, secaoAtiva }: PropsPasseioDende) {
         onClick={aoClicar}
       >
         <DendeCanvas
-          largura={20}
-          altura={20}
+          largura={40}
+          altura={40}
           className="sinapse-mascote-dourado"
           movimento={movimento}
           estado={dicaAberta || ativo ? 'happy' : 'idle'}

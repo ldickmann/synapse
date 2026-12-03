@@ -1,58 +1,21 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { comporFaiscasNebulosa, gerarNebulosaBase, type FaiscaNebulosa } from './pixel/nebulosa'
+import { lerPaletaPixel, type Rgb } from './pixel/paleta'
 
-// Fundo: a nebulosa em pixels. Céu marinho em cima com estrelas (algumas com picos), azul aberto no
-// meio e, embaixo, a crista de poeira em ferrugem, brasa, laranja e pêssego, desenhada por ruído em
-// blocos. Por cima, sinapses: células acendem sozinhas e no rastro do ponteiro e apagam em meio
-// segundo. Canvas 2D, sem laço quando não há faísca. As cores vêm dos tokens (G26).
+// Fundo 32-bit: a nebulosa de Carina em grade fina (10 px CSS por célula lógica),
+// com céu ditherizado, estrelas de cruz sutil, crista retroiluminada e sinapses com decaimento em anel.
+// Canvas 2D sem laço quando não há faísca; cores lidas dos tokens em runtime (G26).
 
-const CELULA = 20
-const VIDA_MS = 900
+const CELULA = 10
+const VIDA_MS = 920
 const INTERVALO_MS = 380
 
-type Faisca = { c: number; l: number; vida: number; cor: string }
-
-/** Hash determinístico em [0, 1): o mesmo fundo em toda visita. */
-function ruido(c: number, l: number, semente = 0): number {
-  let h = (c * 73856093) ^ (l * 19349663) ^ (semente * 83492791)
-  h = Math.imul(h ^ (h >>> 13), 1274126177)
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967295
-}
-
-/** Ruído de valor suave (interpola o hash em blocos de `escala` células). */
-function suave(c: number, l: number, escala: number, semente: number): number {
-  const x = c / escala
-  const y = l / escala
-  const x0 = Math.floor(x)
-  const y0 = Math.floor(y)
-  const fx = x - x0
-  const fy = y - y0
-  const u = fx * fx * (3 - 2 * fx)
-  const v = fy * fy * (3 - 2 * fy)
-  const a = ruido(x0, y0, semente)
-  const b = ruido(x0 + 1, y0, semente)
-  const cc = ruido(x0, y0 + 1, semente)
-  const d = ruido(x0 + 1, y0 + 1, semente)
-  return a + (b - a) * u + (cc - a) * v + (a - b - cc + d) * u * v
-}
-
-const canal = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16)
-/** Mistura dois tokens em hex numa fração t e devolve hex. */
-function misturar(a: string, b: string, t: number): string {
-  return `#${[0, 1, 2]
-    .map((i) =>
-      Math.round(canal(a, i) + (canal(b, i) - canal(a, i)) * t)
-        .toString(16)
-        .padStart(2, '0'),
-    )
-    .join('')}`
-}
-
 /**
- * Fundo da nebulosa de Carina em pixels com sinapses interativas (Canvas 2D).
- * Não monta em movimento reduzido (G7/X4), protege contra viewports 0x0 e reage
- * de forma passiva ao rastro do mouse e a toques/cliques (`pointerdown`, G15).
+ * Fundo 32-bit da nebulosa de Carina em pixels com sinapses em anel (Canvas 2D).
+ * Não monta em movimento reduzido (G7/X4), protege contra viewports 0x0, roda `rAF` apenas sob demanda
+ * e reage de forma passiva ao rastro do mouse e a toques/cliques (`pointerdown`, G15).
  */
 export function Fundo({ ativo }: { readonly ativo: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -62,112 +25,34 @@ export function Fundo({ ativo }: { readonly ativo: boolean }) {
     if (!ativo || !canvas) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
-    const estilo = getComputedStyle(document.documentElement)
-    const cor = (nome: string) => estilo.getPropertyValue(`--color-sinapse-${nome}`).trim()
-    const cores = {
-      baixo: cor('fundo-baixo'),
-      fundo: cor('fundo'),
-      alto: cor('fundo-alto'),
-      ceu: cor('ceu'),
-      azul: cor('azul'),
-      acento: cor('acento'),
-      brasa: cor('brasa'),
-      pessego: cor('pessego'),
-      dourado: cor('dourado'),
-      rosa: cor('rosa'),
-      estrela: cor('estrela'),
-      ferrugem: cor('ferrugem'),
-      marrom: cor('marrom'),
-    }
 
-    let dpr = 1
+    const paleta = lerPaletaPixel(document.documentElement)
     let colunas = 0
     let linhas = 0
-    let base: HTMLCanvasElement | null = null
-    let faiscas: Faisca[] = []
+    let basePixels: Uint8ClampedArray | null = null
+    let imgData: ImageData | null = null
+    let faiscas: FaiscaNebulosa[] = []
     let quadro = 0
     let ultimo = 0
 
-    function desenharBase() {
-      const baseAtual = base
-      if (!baseAtual) return
-      const b = baseAtual.getContext('2d')
-      if (!b) return
-      const t = CELULA * dpr
-      for (let l = 0; l < linhas; l++) {
-        const y = l / Math.max(1, linhas - 1)
-        // Céu: marinho no alto, petróleo no meio, azul aberto perto da crista.
-        const ceu =
-          y < 0.5 ? misturar(cores.baixo, cores.fundo, y * 2) : misturar(cores.fundo, cores.ceu, (y - 0.5) * 1.3)
-        b.fillStyle = ceu
-        b.fillRect(0, l * t, baseAtual.width, t)
-        for (let c = 0; c < colunas; c++) {
-          // Textura do céu: blocos um tom mais claros, irregulares.
-          if (ruido(c >> 1, l >> 1, 1) > 0.58 && ruido(c, l, 2) > 0.3) {
-            b.fillStyle = misturar(ceu, cores.alto, 0.5)
-            b.fillRect(c * t, l * t, t, t)
-          }
-          // Estrelas: raras, mais no alto; as grandes ganham quatro picos.
-          const r = ruido(c, l, 3)
-          if (r > 0.991 - (1 - y) * 0.006) {
-            const grande = r > 0.9985
-            b.fillStyle = r > 0.992 ? cores.estrela : ruido(c, l, 4) > 0.5 ? cores.dourado : cores.azul
-            b.fillRect(c * t, l * t, t, t)
-            if (grande) {
-              b.globalAlpha = 0.3
-              b.fillRect((c - 1) * t, l * t, t * 3, t)
-              b.fillRect(c * t, (l - 1) * t, t, t * 3)
-              b.globalAlpha = 1
-            }
-          }
-          // Crista de poeira: ocupa o terço de baixo, com a borda recortada pelo ruído.
-          const borda = 0.7 + suave(c, 0, 9, 5) * 0.14 + suave(c, 0, 3, 6) * 0.05
-          if (y > borda) {
-            const prof = (y - borda) / Math.max(0.05, 1 - borda)
-            const n = suave(c, l, 5, 7)
-            let tom: string
-            if (prof < 0.12) tom = n > 0.5 ? cores.pessego : cores.acento
-            else if (prof < 0.35) tom = n > 0.55 ? cores.acento : cores.brasa
-            else if (prof < 0.7) tom = n > 0.6 ? cores.brasa : cores.ferrugem
-            else tom = n > 0.7 ? cores.ferrugem : cores.marrom
-            // Buracos de gás ionizado em rosa, raros.
-            if (ruido(c, l, 8) > 0.993) tom = cores.rosa
-            b.fillStyle = tom
-            b.fillRect(c * t, l * t, t, t)
-          }
-        }
-      }
+    function desenhar() {
+      if (!basePixels || !imgData || !ctx) return
+      comporFaiscasNebulosa(imgData.data, basePixels, colunas, linhas, faiscas, paleta.estrela)
+      ctx.putImageData(imgData, 0, 0)
     }
 
     function medir() {
-      if (!canvas) return
+      if (!canvas || !ctx) return
       if (window.innerWidth < 16 || window.innerHeight < 16) return
-      dpr = Math.min(window.devicePixelRatio || 1, 2)
-      canvas.width = Math.ceil(window.innerWidth * dpr)
-      canvas.height = Math.ceil(window.innerHeight * dpr)
+      colunas = Math.max(1, Math.round(window.innerWidth / CELULA))
+      linhas = Math.max(1, Math.round(window.innerHeight / CELULA))
+      canvas.width = colunas
+      canvas.height = linhas
       canvas.style.width = `${window.innerWidth}px`
       canvas.style.height = `${window.innerHeight}px`
-      colunas = Math.ceil(window.innerWidth / CELULA)
-      linhas = Math.ceil(window.innerHeight / CELULA)
-      const novaBase = document.createElement('canvas')
-      novaBase.width = canvas.width
-      novaBase.height = canvas.height
-      base = novaBase
-      desenharBase()
+      basePixels = gerarNebulosaBase(colunas, linhas, paleta)
+      imgData = ctx.createImageData(colunas, linhas)
       desenhar()
-    }
-
-    function desenhar() {
-      const baseAtual = base
-      if (!baseAtual || !ctx) return
-      ctx.drawImage(baseAtual, 0, 0)
-      const t = CELULA * dpr
-      for (const f of faiscas) {
-        ctx.globalAlpha = Math.pow(Math.max(0, f.vida), 1.4)
-        ctx.fillStyle = f.cor
-        ctx.fillRect(f.c * t, f.l * t, t, t)
-      }
-      ctx.globalAlpha = 1
     }
 
     function tique(agora: number) {
@@ -186,7 +71,7 @@ export function Fundo({ ativo }: { readonly ativo: boolean }) {
       }
     }
 
-    function acender(c: number, l: number, cor: string) {
+    function acender(c: number, l: number, cor: Rgb) {
       if (c < 0 || l < 0 || c >= colunas || l >= linhas) return
       const existente = faiscas.find((f) => f.c === c && f.l === l)
       if (existente) existente.vida = 1
@@ -200,31 +85,34 @@ export function Fundo({ ativo }: { readonly ativo: boolean }) {
       const c = Math.floor(Math.random() * colunas)
       const l = Math.floor(Math.random() * linhas)
       const sorteio = Math.random()
-      acender(c, l, sorteio < 0.5 ? cores.azul : sorteio < 0.8 ? cores.dourado : cores.rosa)
-      if (Math.random() < 0.5) acender(c + (Math.random() < 0.5 ? 1 : -1), l, cores.azul)
+      acender(c, l, sorteio < 0.5 ? paleta.azul : sorteio < 0.8 ? paleta.dourado : paleta.rosa)
+      if (Math.random() < 0.5) acender(c + (Math.random() < 0.5 ? 1 : -1), l, paleta.azul)
     }, INTERVALO_MS)
 
     let ultimaCelula = ''
     const aoMover = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return
-      const c = Math.floor(e.clientX / CELULA)
-      const l = Math.floor(e.clientY / CELULA)
+      if (e.pointerType !== 'mouse' || colunas <= 0 || linhas <= 0) return
+      const c = Math.floor((e.clientX / Math.max(1, window.innerWidth)) * colunas)
+      const l = Math.floor((e.clientY / Math.max(1, window.innerHeight)) * linhas)
       const chave = `${c}:${l}`
       if (chave === ultimaCelula) return
       ultimaCelula = chave
-      acender(c, l, cores.acento)
+      acender(c, l, paleta.acento)
     }
     const aoTocar = (e: PointerEvent) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return
-      const c = Math.floor(e.clientX / CELULA)
-      const l = Math.floor(e.clientY / CELULA)
-      acender(c, l, cores.dourado)
+      if (colunas <= 0 || linhas <= 0) return
+      const c = Math.floor((e.clientX / Math.max(1, window.innerWidth)) * colunas)
+      const l = Math.floor((e.clientY / Math.max(1, window.innerHeight)) * linhas)
+      acender(c, l, paleta.dourado)
     }
     const aoVisibilidade = () => {
       if (document.hidden && quadro) {
         cancelAnimationFrame(quadro)
         quadro = 0
-      } else acordar()
+      } else if (faiscas.length > 0) {
+        acordar()
+      }
     }
 
     medir()

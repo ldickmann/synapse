@@ -21,7 +21,7 @@ export type PropsCarregamento = {
  * - Sem JS (`ativo === false` no SSR): mantém a sequência CSS finita `.sinapse-boot` que sai sozinha
  *   e fica oculta em `prefers-reduced-motion: reduce` (G7/X4).
  * - Com JS no modo normal (`ativo === true`): substitui o recorte linear pela cortina Canvas 2D
- *   dual-buffer 160x90 (Diamond Wipe & Glitch em ~920 ms, revelando o h1 por volta de ~550 ms para G8/G23),
+ *   dual-buffer 240x135 (Diamond Wipe & Glitch em ~920 ms, revelando o h1 por volta de ~550 ms para G8/G23),
  *   encerra o `rAF` e desmonta ao concluir, reexecutando quando `sequenciaReplay` incrementa.
  */
 export function Carregamento({ ativo, sequenciaReplay }: PropsCarregamento) {

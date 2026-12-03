@@ -832,7 +832,7 @@ test.describe('Fase 2: scroll-spy, Dendê 1:1 e Rever abertura (1440)', () => {
   })
 })
 
-test.describe('Fase 3: Hero re-decodificável, Dendê 16-bit pousado e Marquee clicável (1440)', () => {
+test.describe('Fase 3: Hero re-decodificável, Dendê 32-bit pousado e Marquee clicável (1440)', () => {
   test.use(DESKTOP)
   test('Hero: clique em palavra preserva texto (X3) e clique em "Sistemas" no marquee seleciona sistema em #servicos', async ({
     page,
@@ -848,7 +848,7 @@ test.describe('Fase 3: Hero re-decodificável, Dendê 16-bit pousado e Marquee c
     const depois = await textoDoMain(page)
     expect(depois.visivel, 're-decodificação preserva texto visível de main (X3)').toBe(antes.visivel)
 
-    // Dendê 16-bit pousado no Hero responde ao clique sem adicionar texto órfão no DOM.
+    // Dendê 32-bit pousado no Hero responde ao clique sem adicionar texto órfão no DOM.
     const pousoBtn = page.locator('.sinapse-pouso-btn')
     await expect(pousoBtn).toBeVisible()
     await pousoBtn.click()

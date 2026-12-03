@@ -6,13 +6,13 @@ import { criarInstanciaFx, desenharInstanciaFx, type InstanciaFx } from './efeit
 import { assinarFx, type EventoFx } from './fx'
 import { lerPaletaPixel } from './paleta'
 
-// Resolução lógica em blocos de 3 px de CSS: mantém estética pixel art nítida e baixo custo no celular.
-const ESCALA_FX = 3
+// Resolução lógica 32-bit em blocos de 2 px de CSS: nitidez refinada sob demanda sem pesar no celular.
+const ESCALA_FX = 2
 const MAX_EFEITOS = 24
 const PASSO_MS = 32
 
 /**
- * Camada fixa global de 6 PixelFX semânticos + brasas do Hero sobre Canvas 2D dual-buffer.
+ * Camada fixa global 32-bit dos 6 PixelFX semânticos + brasas do Hero sobre Canvas 2D dual-buffer.
  * - Retorna `null` quando `ativo === false` (SSR e movimento reduzido -> 0% diff no G7/X4).
  * - Roda `requestAnimationFrame` estritamente sob demanda e encerra o laço assim que a fila zera.
  * - Escuta `focusin` em `document` para acionar a mira de scanner em elementos `:focus-visible`.

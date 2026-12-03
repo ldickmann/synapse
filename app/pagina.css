@@ -569,7 +569,7 @@ body {
   white-space: nowrap;
 }
 
-/* O Dendê 16-bit pousado na primeira linha do nome, com balão via content: attr(data-fala) (X3). */
+/* O Dendê 32-bit pousado na primeira linha do nome, com balão via content: attr(data-fala) (X3). */
 .sinapse-pouso {
   position: absolute;
   right: 0;

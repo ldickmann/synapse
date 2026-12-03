@@ -21,7 +21,7 @@ export type ContextoQuadroDende = {
   readonly ociosidadeMs: number
 }
 
-/** Propriedades do canvas reutilizável do mascote Dendê 16-bit. */
+/** Propriedades do canvas reutilizável do mascote Dendê 32-bit. */
 export type PropsDendeCanvas = {
   readonly largura: number
   readonly altura: number
@@ -33,7 +33,7 @@ export type PropsDendeCanvas = {
 }
 
 /**
- * Canvas reutilizável do mascote Dendê 16-bit sobre `QuadroDual` (G26).
+ * Canvas reutilizável do mascote Dendê 32-bit sobre `QuadroDual` (G26).
  * - Marca `className="sinapse-mascote ..."` e `data-mascote=""` para integrar o mascaramento do G7
  *   e a exceção do X4 (`data-ciclo-ms` expõe a duração real do ciclo de poses).
  * - Pausa completamente quando sai da viewport (`IntersectionObserver`) ou quando `document.hidden`.

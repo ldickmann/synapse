@@ -183,7 +183,7 @@ function Marquee({
 
 /**
  * Primeira dobra do site (`#topo`): nome gigante com re-decodificação sob demanda + brasas PixelFX,
- * Dendê 16-bit pousado (eye-tracking, `happy`, `sleepy` e balão via `attr(data-fala)`), marquee full-width
+ * Dendê 32-bit pousado (eye-tracking, `happy`, `sleepy` e balão via `attr(data-fala)`), marquee full-width
  * clicável conectado à rede de Serviços, `h1` principal e CTA de WhatsApp (X1, X2, X3, G23).
  */
 export function Hero({ movimento, raioX, aoSelecionarServico }: PropsHero) {
