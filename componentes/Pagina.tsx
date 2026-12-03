@@ -44,7 +44,8 @@ export function Pagina({ assinatura }: { readonly assinatura: ReactNode }) {
   const reduzido = useSyncExternalStore(assinarMovimento, prefereMovimentoReduzido, () => false)
   const movimento = pronto && !reduzido
   const [raioX] = useState(false)
-  const [aberturaSeq] = useState(0)
+  const [aberturaSeq, setAberturaSeq] = useState(0)
+  const [secaoAtiva, setSecaoAtiva] = useState('topo')
   const [servicoExterno] = useState<PedidoServicoExterno | null>(null)
 
   return (
@@ -56,10 +57,10 @@ export function Pagina({ assinatura }: { readonly assinatura: ReactNode }) {
       data-abertura-seq={aberturaSeq}
       data-servico-externo={servicoExterno?.servico}
     >
-      <Carregamento />
+      <Carregamento ativo={movimento} sequenciaReplay={aberturaSeq} />
       <Fundo ativo={movimento} />
       <CamadaFx ativo={movimento} />
-      <Cabecalho />
+      <Cabecalho movimento={movimento} secaoAtiva={secaoAtiva} aoMudarSecao={setSecaoAtiva} />
       <main>
         <Hero movimento={movimento} />
         <Servicos movimento={movimento} mascote={pronto} />
@@ -68,7 +69,7 @@ export function Pagina({ assinatura }: { readonly assinatura: ReactNode }) {
         <Perguntas movimento={movimento} />
         <Contato movimento={movimento} />
       </main>
-      <Rodape />
+      <Rodape aoReverAbertura={() => setAberturaSeq((n) => n + 1)} />
       <div className="sinapse-assinatura">{assinatura}</div>
     </div>
   )

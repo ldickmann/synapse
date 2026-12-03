@@ -470,11 +470,31 @@ test.describe('X4 movimento reduzido: página estática e completa (1440)', () =
     await page.goto('/')
     await expect(page.locator('[data-motion="reduzido"]').first()).toBeAttached()
     await esperarEntrada(page)
-    // Exceção do X4: o reset de movimento reduzido em app/globals.css não pode zerar a duração das poses.
-    const duracaoPose = await page
-      .locator('.sinapse-cabecalho .sinapse-mascote-copa')
-      .evaluate((el) => Number.parseFloat(getComputedStyle(el).animationDuration))
-    expect(duracaoPose, 'duração da pose do mascote no cabeçalho com movimento reduzido (s)').toBeGreaterThanOrEqual(1)
+    // Exceção do X4: o Dendê do cabeçalho roda em canvas quadrado 1:1 com ciclo discreto de poses >= 1 s.
+    const mascoteCabecalho = page.locator('.sinapse-cabecalho .sinapse-mascote')
+    await expect(mascoteCabecalho).toHaveAttribute('data-mascote', '')
+    const dadosMascote = await mascoteCabecalho.evaluate((el) => {
+      const caixa = el.getBoundingClientRect()
+      const cicloMs = Number(el.getAttribute('data-ciclo-ms'))
+      let pixelsVisiveis = 0
+      if (el instanceof HTMLCanvasElement) {
+        const ctx = el.getContext('2d')
+        if (ctx && el.width > 0 && el.height > 0) {
+          const dados = ctx.getImageData(0, 0, el.width, el.height).data
+          for (let i = 3; i < dados.length; i += 4) {
+            if ((dados[i] ?? 0) > 0) pixelsVisiveis += 1
+          }
+        }
+      }
+      return { largura: caixa.width, altura: caixa.height, cicloMs, pixelsVisiveis }
+    })
+    expect(dadosMascote.largura, 'largura do Dendê do cabeçalho (px)').toBeGreaterThanOrEqual(36)
+    expect(
+      Math.abs(dadosMascote.largura - dadosMascote.altura),
+      'razão quadrada 1:1 do Dendê do cabeçalho',
+    ).toBeLessThanOrEqual(0.5)
+    expect(dadosMascote.cicloMs, 'ciclo de poses do Dendê do cabeçalho (ms)').toBeGreaterThanOrEqual(1000)
+    expect(dadosMascote.pixelsVisiveis, 'pixels renderizados no canvas do Dendê do cabeçalho').toBeGreaterThan(20)
     // Visíveis antes de rolar: nada espera a rolagem para aparecer.
     const visiveis = await page.evaluate(() =>
       Array.from(document.querySelectorAll('section')).map((secao) => {
@@ -740,5 +760,74 @@ test.describe('X7 telefone em linha única e placa interativa de Quem faz', () =
     } finally {
       await contextoReduzido.close()
     }
+  })
+})
+
+test.describe('Fase 2: gaveta mobile em 375×667', () => {
+  test.use(CELULAR_375)
+  test('gaveta mobile: botão 3×3 ≥ 44×44 px abre, fecha com Escape devolvendo foco e fecha ao escolher seção', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await esperarEntrada(page)
+
+    const botao = page.locator('.sinapse-burger')
+    await expect(botao).toBeVisible()
+    await expect(botao).toHaveAttribute('aria-expanded', 'false')
+    const caixa = await botao.boundingBox()
+    expect(caixa, 'dimensões do botão 3×3').not.toBeNull()
+    if (caixa) {
+      expect(caixa.width, 'largura mínima de toque do botão 3×3').toBeGreaterThanOrEqual(44)
+      expect(caixa.height, 'altura mínima de toque do botão 3×3').toBeGreaterThanOrEqual(44)
+    }
+
+    const gaveta = page.locator('#sinapse-gaveta-mobile')
+    await expect(gaveta).toHaveCount(0)
+
+    await botao.click()
+    await expect(botao).toHaveAttribute('aria-expanded', 'true')
+    await expect(gaveta).toBeVisible()
+    await expect(gaveta.locator('a')).toHaveCount(5)
+
+    await page.keyboard.press('Escape')
+    await expect(gaveta).toHaveCount(0)
+    await expect(botao).toHaveAttribute('aria-expanded', 'false')
+    await expect(botao).toBeFocused()
+
+    await botao.click()
+    await expect(gaveta).toBeVisible()
+    await gaveta.locator('a[href="#quem"]').click()
+    await expect(gaveta).toHaveCount(0)
+    await expect(botao).toHaveAttribute('aria-expanded', 'false')
+  })
+})
+
+test.describe('Fase 2: scroll-spy, Dendê 1:1 e Rever abertura (1440)', () => {
+  test.use(DESKTOP)
+  test('cabeçalho e rodapé: scroll-spy marca aria-current="location", Dendê exibe dica e Rever abertura reexecuta cortina', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await esperarEntrada(page)
+
+    await expect(page.locator('.sinapse-burger')).toHaveCount(0)
+    await expect(page.locator('.sinapse-boot-canvas')).toHaveCount(0)
+
+    const dendeBtn = page.locator('.sinapse-passeio-btn')
+    await expect(dendeBtn).toBeVisible()
+    await dendeBtn.click()
+    const dica = page.locator('.sinapse-dende-dica')
+    await expect(dica).toHaveAttribute('data-visivel', 'true')
+    expect((await dica.textContent())?.trim().length ?? 0, 'texto da dica contextual do Dendê').toBeGreaterThan(3)
+
+    await page.locator('#quem').scrollIntoViewIfNeeded()
+    await expect(page.locator('.sinapse-nav-link[href="#quem"]')).toHaveAttribute('aria-current', 'location')
+
+    const botaoRever = page.getByRole('button', { name: 'Rever abertura' })
+    await botaoRever.scrollIntoViewIfNeeded()
+    await expect(botaoRever).toBeVisible()
+    await botaoRever.click()
+    await expect(page.locator('.sinapse-invol')).toHaveAttribute('data-abertura-seq', '1')
+    await expect(page.locator('.sinapse-boot-canvas')).toHaveCount(0, { timeout: 4000 })
   })
 })

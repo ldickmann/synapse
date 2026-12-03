@@ -19,6 +19,7 @@ import {
   somarBrilho,
   somarLuz,
 } from '../componentes/pixel/buffer.ts'
+import { ALTURA_CORTINA, desenharCortinaAbertura, LARGURA_CORTINA } from '../componentes/pixel/cortina.ts'
 import { criarInstanciaFx, desenharInstanciaFx } from '../componentes/pixel/efeitos.ts'
 import { assinarFx, emitirFx, type EventoFx } from '../componentes/pixel/fx.ts'
 import { hexParaRgb, misturarRgb, sombrearRgb, type PaletaPixel, type Rgb } from '../componentes/pixel/paleta.ts'
@@ -313,5 +314,27 @@ test.describe('Barramento e renderização de PixelFX (fx.ts e efeitos.ts)', () 
       const ativoFim = desenharInstanciaFx(q, inst, 1000 + inst.duracaoMs + 1, 3, PALETA_TESTE)
       expect(ativoFim, `${evento.tipo} encerrado após a duração`).toBe(false)
     }
+  })
+})
+
+test.describe('Cortina de abertura Diamond Wipe & Glitch (componentes/pixel/cortina.ts)', () => {
+  test('cobre 100% em p=0, abre em losangos com borda luminosa no meio e zera em p=1', () => {
+    const q = criarQuadro(LARGURA_CORTINA, ALTURA_CORTINA)
+    const dest = new Uint8ClampedArray(q.col.length)
+    const totalPixels = LARGURA_CORTINA * ALTURA_CORTINA
+
+    desenharCortinaAbertura(q, 0, PALETA_TESTE, 7919)
+    descarregarQuadro(q, dest)
+    expect(contarPixelsVisiveis(dest), 'cortina opaca no quadro inicial').toBe(totalPixels)
+
+    desenharCortinaAbertura(q, 0.56, PALETA_TESTE, 7919)
+    descarregarQuadro(q, dest)
+    const meioVisiveis = contarPixelsVisiveis(dest)
+    expect(meioVisiveis, 'cortina parcialmente aberta no meio').toBeGreaterThan(0)
+    expect(meioVisiveis, 'abertura já liberou parte significativa da viewport').toBeLessThan(totalPixels * 0.65)
+
+    desenharCortinaAbertura(q, 1, PALETA_TESTE, 7919)
+    descarregarQuadro(q, dest)
+    expect(contarPixelsVisiveis(dest), 'cortina totalmente transparente ao encerrar').toBe(0)
   })
 })

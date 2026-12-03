@@ -1,6 +1,6 @@
 'use client'
 
-import { CONTATO_TEXTO, CONTATO_TITULO, NAV, RODAPE_TOPO } from '@/lib/texto'
+import { CONTATO_TEXTO, CONTATO_TITULO, NAV, RODAPE_REVER_ABERTURA, RODAPE_TOPO } from '@/lib/texto'
 import { useAtivo } from './ativo'
 import { BotaoWhatsApp } from './BotaoWhatsApp'
 import { Mascote } from './Mascote'
@@ -19,11 +19,28 @@ function LinkRodape({ href, rotulo }: { href: string; rotulo: string }) {
   )
 }
 
+function BotaoReverAbertura({ aoClicar }: { readonly aoClicar: () => void }) {
+  const { ativo, props } = useAtivo()
+  return (
+    <button
+      type="button"
+      className="sinapse-rodape-link sinapse-rodape-botao"
+      data-efeito=""
+      data-ativo={ativo ? 'true' : 'false'}
+      onClick={aoClicar}
+      {...props}
+    >
+      <span className="sinapse-nav-pixel" aria-hidden="true" />
+      {RODAPE_REVER_ABERTURA}
+    </button>
+  )
+}
+
 /**
- * Fora de `main`. A assinatura, logo abaixo, já leva o nome, então o rodapé traz a navegação do cabeçalho, que abaixo
- * de 768 px só aparece aqui, e a volta ao topo.
+ * Fora de `main`. A assinatura, logo abaixo, já leva o nome, então o rodapé traz a navegação do cabeçalho,
+ * o botão de replay da abertura e a volta ao topo.
  */
-export function Rodape() {
+export function Rodape({ aoReverAbertura }: { readonly aoReverAbertura?: () => void }) {
   return (
     <footer className="sinapse-rodape">
       <nav className="sinapse-rodape-nav" aria-label="Seções, no rodapé">
@@ -31,7 +48,10 @@ export function Rodape() {
           <LinkRodape key={item.href} {...item} />
         ))}
       </nav>
-      <LinkRodape href="#topo" rotulo={RODAPE_TOPO} />
+      <div className="sinapse-rodape-acoes">
+        <BotaoReverAbertura aoClicar={() => aoReverAbertura?.()} />
+        <LinkRodape href="#topo" rotulo={RODAPE_TOPO} />
+      </div>
     </footer>
   )
 }

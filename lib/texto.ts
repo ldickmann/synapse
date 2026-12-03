@@ -20,6 +20,29 @@ export const NAV: readonly { href: string; rotulo: string }[] = [
   { href: '#contato', rotulo: 'Contato' },
 ]
 
+/** Subtítulos curtos exibidos na gaveta de navegação do celular. */
+export const NAV_DESCRICOES: Readonly<Record<string, string>> = {
+  '#servicos': 'Rede neural interativa e frentes de trabalho',
+  '#trabalhos': 'Projetos publicados para abrir agora',
+  '#quem': 'Quem constrói e placa de contato em Blumenau',
+  '#perguntas': 'Dúvidas comuns antes de começar',
+  '#contato': 'Conversa direta pelo WhatsApp',
+}
+
+export const CABECALHO_MENU_ABRIR = 'Abrir menu de seções'
+export const CABECALHO_MENU_FECHAR = 'Fechar menu de seções'
+export const CABECALHO_DENDE_ROTULO = 'Dendê na barra: ver dica desta seção'
+
+/** Dicas contextuais curtas exibidas pelo Dendê da barra conforme a seção ativa. */
+export const DICAS_DENDE_SECAO: Readonly<Record<string, string>> = {
+  topo: 'explore as sinapses',
+  servicos: 'arraste no sensor 12×12',
+  trabalhos: 'espie os 3 projetos',
+  quem: 'toque nos 8 chips da RAM',
+  perguntas: 'filtre e abra suas dúvidas',
+  contato: 'monte sua mensagem no WhatsApp',
+}
+
 export const BOOT_TEXTO = 'iniciando sinapses'
 
 export const SOBRE_TITULO = 'Quem faz'
@@ -98,6 +121,7 @@ export const PERGUNTAS_TITULO = 'Perguntas que sempre aparecem'
 export const CONTATO_TITULO = 'Contato'
 export const CONTATO_TEXTO = 'Me conta o que o seu negócio precisa. Eu respondo pelo WhatsApp.'
 export const RODAPE_TOPO = 'Voltar ao topo'
+export const RODAPE_REVER_ABERTURA = 'Rever abertura'
 
 /** Trechos de script que flutuam atrás do texto (decorativos, aria-hidden). "01000100 01001100 01001011" é DLK em ASCII. */
 export const TRECHOS: readonly (readonly string[])[] = [
