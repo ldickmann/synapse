@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { prefereMovimentoReduzido } from '@/lib/capacidades'
 import type { Servico } from '@/lib/oferta'
 import { Cabecalho } from './Cabecalho'
@@ -46,7 +46,12 @@ export function Pagina({ assinatura }: { readonly assinatura: ReactNode }) {
   const [raioX] = useState(false)
   const [aberturaSeq, setAberturaSeq] = useState(0)
   const [secaoAtiva, setSecaoAtiva] = useState('topo')
-  const [servicoExterno] = useState<PedidoServicoExterno | null>(null)
+  const [servicoExterno, setServicoExterno] = useState<PedidoServicoExterno | null>(null)
+  const seqServicoRef = useRef(0)
+
+  const selecionarServicoExterno = useCallback((servico: Servico) => {
+    setServicoExterno({ id: ++seqServicoRef.current, servico })
+  }, [])
 
   return (
     <div
@@ -62,8 +67,8 @@ export function Pagina({ assinatura }: { readonly assinatura: ReactNode }) {
       <CamadaFx ativo={movimento} />
       <Cabecalho movimento={movimento} secaoAtiva={secaoAtiva} aoMudarSecao={setSecaoAtiva} />
       <main>
-        <Hero movimento={movimento} />
-        <Servicos movimento={movimento} mascote={pronto} />
+        <Hero movimento={movimento} raioX={raioX} aoSelecionarServico={selecionarServicoExterno} />
+        <Servicos movimento={movimento} mascote={pronto} servicoExterno={servicoExterno} />
         <Trabalhos movimento={movimento} />
         <Sobre movimento={movimento} />
         <Perguntas movimento={movimento} />

@@ -3,10 +3,32 @@ import { NUMERO_WHATSAPP } from './contato'
 import { CIDADE, MUNICIPIO, NOME_COMPLETO } from './marca'
 import { ATENDIMENTO, REGIAO, type Servico } from './oferta'
 
+/** Atalho clicável do marquee do Hero (puro, sem visual — G21). */
+export type AtalhoPapel = {
+  readonly rotulo: string
+  readonly href: string
+  readonly servico?: Servico
+}
+
 /** O nome gigante do hero, uma palavra por linha. */
 export const NOME_GIGANTE: readonly string[] = NOME_COMPLETO.split(' ')
 
-export const PAPEIS: readonly string[] = ['Front-end', 'Sites', 'Sistemas', 'Manutenção', MUNICIPIO]
+/** Papéis do marquee com âncora de destino e serviço opcional para pré-seleção na rede. */
+export const PAPEIS_ATALHOS: readonly AtalhoPapel[] = [
+  { rotulo: 'Front-end', href: '#quem' },
+  { rotulo: 'Sites', href: '#servicos', servico: 'site' },
+  { rotulo: 'Sistemas', href: '#servicos', servico: 'sistema' },
+  { rotulo: 'Manutenção', href: '#servicos', servico: 'manutencao' },
+  { rotulo: MUNICIPIO, href: '#quem' },
+]
+
+export const PAPEIS: readonly string[] = PAPEIS_ATALHOS.map((p) => p.rotulo)
+
+/** Falas curtas do mini-balão decorativo do Dendê pousado no Hero (renderizadas via `content: attr(data-fala)`). */
+export const HERO_DENDE_FALAS: readonly string[] = ['oi', 'clique em LUCAS', 'chama no WhatsApp', 'sinapse ativa']
+
+export const HERO_DENDE_ROTULO = 'Dendê pousado no nome: toque para reagir'
+export const HERO_XRAY_TEXTO = 'Hero: decodificação binária sob demanda, brasas PixelFX e Dendê 16-bit'
 
 export const H1 = `Faço o site do seu negócio em ${MUNICIPIO}.`
 export const APOIO = `Site, sistema sob medida ou manutenção do que já existe. Atendo em ${REGIAO.presencial}, e à distância em ${REGIAO.distancia}.`

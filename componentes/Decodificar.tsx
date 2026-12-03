@@ -6,18 +6,43 @@ import { useEffect, useState } from 'react'
 // para a direita. O texto real fica sempre no DOM (paridade X3); a camada que cicla é aria-hidden e
 // só existe durante a animação. Sem JavaScript ou com movimento reduzido, nada acontece.
 
-type Props = { texto: string; ativo: boolean; atraso?: number; duracao?: number; className?: string }
+const DURACAO_REDECODIFICAR_MS = 420
 
-export function Decodificar({ texto, ativo, atraso = 0, duracao = 700, className = '' }: Props) {
+/** Propriedades do texto com decodificação binária inicial e sob demanda. */
+export type PropsDecodificar = {
+  readonly texto: string
+  readonly ativo: boolean
+  readonly atraso?: number
+  readonly duracao?: number
+  readonly gatilho?: number
+  readonly className?: string
+}
+
+/**
+ * Decodifica `texto` de 0 e 1 para as letras reais na carga inicial (`gatilho === 0`, usando `atraso` e `duracao`)
+ * e re-decodifica imediatamente em 420 ms sempre que `gatilho` incrementar, mantendo `.sinapse-decod-real`
+ * intacto no DOM para preservar X3 e `esperarEntrada()`.
+ */
+export function Decodificar({
+  texto,
+  ativo,
+  atraso = 0,
+  duracao = 700,
+  gatilho = 0,
+  className = '',
+}: PropsDecodificar) {
   const [camada, setCamada] = useState<string | null>(null)
 
   useEffect(() => {
     if (!ativo) return
     let quadro = 0
-    const inicio = performance.now() + atraso
+    const atrasoEfetivo = gatilho > 0 ? 0 : atraso
+    const duracaoEfetiva = gatilho > 0 ? DURACAO_REDECODIFICAR_MS : duracao
+    const inicio = performance.now() + atrasoEfetivo
     const letras = [...texto]
+
     const passo = (agora: number) => {
-      const p = (agora - inicio) / duracao
+      const p = (agora - inicio) / duracaoEfetiva
       if (p >= 1) {
         setCamada(null)
         return
@@ -35,9 +60,10 @@ export function Decodificar({ texto, ativo, atraso = 0, duracao = 700, className
       }
       quadro = requestAnimationFrame(passo)
     }
+
     quadro = requestAnimationFrame(passo)
     return () => cancelAnimationFrame(quadro)
-  }, [ativo, atraso, duracao, texto])
+  }, [ativo, atraso, duracao, gatilho, texto])
 
   return (
     <span className={`sinapse-decod ${className}`} data-decodificando={camada !== null ? 'true' : 'false'}>

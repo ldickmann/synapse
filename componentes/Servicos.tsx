@@ -93,7 +93,15 @@ function CartaoServico({
  * neural vertical (chaves táteis, ruído, canvas e Dendê operador), os 3 cartões alinhados às saídas
  * no desktop (X5) e a frase gigante do atendimento. `mascote` segue a exceção do X4/G7.
  */
-export function Servicos({ movimento, mascote }: { movimento: boolean; mascote: boolean }) {
+export function Servicos({
+  movimento,
+  mascote,
+  servicoExterno = null,
+}: {
+  readonly movimento: boolean
+  readonly mascote: boolean
+  readonly servicoExterno?: { readonly id: number; readonly servico: Servico } | null
+}) {
   const [lendo, setLendo] = useState<Servico | null>(null)
   const [vencedora, setVencedora] = useState<Servico>('site')
   const [acao, setAcao] = useState<AcaoRede | null>(null)
@@ -101,6 +109,7 @@ export function Servicos({ movimento, mascote }: { movimento: boolean; mascote: 
   const [ligada, setLigada] = useState(false)
   const seqAcao = useRef(0)
   const seqOperador = useRef(0)
+  const ultimoExternoRef = useRef(0)
   const palcoRef = useRef<HTMLDivElement>(null)
   const gradeRef = useRef<HTMLDivElement>(null)
   const titulo = useProgresso<HTMLHeadingElement>(movimento, 0.4)
@@ -111,6 +120,15 @@ export function Servicos({ movimento, mascote }: { movimento: boolean; mascote: 
     setLendo(servico)
     setAcao({ id: ++seqAcao.current, tipo: 'servico', servico })
   }, [])
+
+  useEffect(() => {
+    if (!servicoExterno || servicoExterno.id === ultimoExternoRef.current) return
+    ultimoExternoRef.current = servicoExterno.id
+    const rafId = requestAnimationFrame(() => {
+      dispararServico(servicoExterno.servico)
+    })
+    return () => cancelAnimationFrame(rafId)
+  }, [servicoExterno, dispararServico])
 
   const dispararRuido = useCallback(() => {
     setAcao({ id: ++seqAcao.current, tipo: 'ruido' })

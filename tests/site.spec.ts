@@ -831,3 +831,35 @@ test.describe('Fase 2: scroll-spy, Dendê 1:1 e Rever abertura (1440)', () => {
     await expect(page.locator('.sinapse-boot-canvas')).toHaveCount(0, { timeout: 4000 })
   })
 })
+
+test.describe('Fase 3: Hero re-decodificável, Dendê 16-bit pousado e Marquee clicável (1440)', () => {
+  test.use(DESKTOP)
+  test('Hero: clique em palavra preserva texto (X3) e clique em "Sistemas" no marquee seleciona sistema em #servicos', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await esperarEntrada(page)
+
+    const antes = await textoDoMain(page)
+    const primeiraPalavra = page.locator('.sinapse-palavra-btn').first()
+    await primeiraPalavra.click()
+    await expect(primeiraPalavra.locator('.sinapse-decod-real')).toHaveText('Lucas')
+    await expect(page.locator('[data-decodificando="true"]')).toHaveCount(0, { timeout: 3000 })
+    const depois = await textoDoMain(page)
+    expect(depois.visivel, 're-decodificação preserva texto visível de main (X3)').toBe(antes.visivel)
+
+    // Dendê 16-bit pousado no Hero responde ao clique sem adicionar texto órfão no DOM.
+    const pousoBtn = page.locator('.sinapse-pouso-btn')
+    await expect(pousoBtn).toBeVisible()
+    await pousoBtn.click()
+    await expect(page.locator('.sinapse-balao')).toHaveAttribute('data-forcado', 'true')
+
+    // Clique em "Sistemas" no marquee navega para #servicos e pré-seleciona `sistema` na rede.
+    const linkSistemas = page.locator('.sinapse-papel-link', { hasText: 'Sistemas' })
+    await linkSistemas.click()
+    await expect(page.locator('.sinapse-invol')).toHaveAttribute('data-servico-externo', 'sistema')
+    await expect(page.locator('.sinapse-servicos-grade')).toHaveAttribute('data-vencedora', 'sistema', {
+      timeout: 5000,
+    })
+  })
+})
