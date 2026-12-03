@@ -23,6 +23,7 @@ import {
 } from '../componentes/pixel/buffer.ts'
 import { ALTURA_CORTINA, desenharCortinaAbertura, LARGURA_CORTINA } from '../componentes/pixel/cortina.ts'
 import { criarInstanciaFx, desenharInstanciaFx } from '../componentes/pixel/efeitos.ts'
+import { ALTURA_FENDA, desenharFendaPrisma, LARGURA_FENDA, type CorFendaPrisma } from '../componentes/pixel/fenda.ts'
 import { assinarFx, emitirFx, type EventoFx } from '../componentes/pixel/fx.ts'
 import { comporFaiscasNebulosa, gerarNebulosaBase } from '../componentes/pixel/nebulosa.ts'
 import { hexParaRgb, misturarRgb, sombrearRgb, type PaletaPixel, type Rgb } from '../componentes/pixel/paleta.ts'
@@ -535,5 +536,57 @@ test.describe('Trilhos 32-bit de Escada de Jacó (componentes/rede/escada.ts)', 
     const destDeg = new Uint8ClampedArray(qDeg.col.length)
     descarregarQuadro(qDeg, destDeg)
     expect(contarPixelsVisiveis(destDeg)).toBeGreaterThan(400)
+  })
+})
+
+test.describe('Fenda de Prisma 32-bit (componentes/pixel/fenda.ts)', () => {
+  test('opera em 120x90, diferencia categorias, acompanha progressoX e zera quando inativa', () => {
+    expect(LARGURA_FENDA).toBe(120)
+    expect(ALTURA_FENDA).toBe(90)
+
+    const cores: readonly CorFendaPrisma[] = ['azul', 'dourado', 'pessego']
+    const quadros: Uint8ClampedArray[] = []
+    for (const cor of cores) {
+      const q = criarQuadro(LARGURA_FENDA, ALTURA_FENDA)
+      const dest = new Uint8ClampedArray(q.col.length)
+      desenharFendaPrisma(q, PALETA_TESTE, {
+        cor,
+        progressoX: 0.45,
+        progressoY: 0.5,
+        intensidade: 0.9,
+        tempoMs: 420,
+      })
+      descarregarQuadro(q, dest)
+      expect(contarPixelsVisiveis(dest), `pixels visíveis da fenda ${cor}`).toBeGreaterThan(250)
+      quadros.push(dest)
+    }
+    expect(quadros[0]).not.toEqual(quadros[1])
+    expect(quadros[1]).not.toEqual(quadros[2])
+
+    // Deslocar progressoX move o feixe diagonal.
+    const qDeslocado = criarQuadro(LARGURA_FENDA, ALTURA_FENDA)
+    const destDeslocado = new Uint8ClampedArray(qDeslocado.col.length)
+    desenharFendaPrisma(qDeslocado, PALETA_TESTE, {
+      cor: 'azul',
+      progressoX: 0.85,
+      progressoY: 0.5,
+      intensidade: 0.9,
+      tempoMs: 420,
+    })
+    descarregarQuadro(qDeslocado, destDeslocado)
+    expect(destDeslocado, 'fenda deslocada difere da posição anterior').not.toEqual(quadros[0])
+
+    // Intensidade zerada ou NaN limpa o quadro sem lançar erro.
+    const qLimpo = criarQuadro(LARGURA_FENDA, ALTURA_FENDA)
+    const destLimpo = new Uint8ClampedArray(qLimpo.col.length)
+    desenharFendaPrisma(qLimpo, PALETA_TESTE, {
+      cor: 'dourado',
+      progressoX: Number.NaN,
+      progressoY: Number.POSITIVE_INFINITY,
+      intensidade: 0,
+      tempoMs: Number.NaN,
+    })
+    descarregarQuadro(qLimpo, destLimpo)
+    expect(contarPixelsVisiveis(destLimpo), 'fenda inativa deixa o quadro transparente').toBe(0)
   })
 })

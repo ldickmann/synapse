@@ -1,12 +1,29 @@
 'use client'
 
-import { TRABALHOS_REAIS } from '@/lib/trabalhos'
-import { TRABALHOS_APOIO, TRABALHOS_LINK, TRABALHOS_TITULO } from '@/lib/texto'
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import {
+  TRABALHOS_APOIO,
+  TRABALHOS_BOTAO_DETALHES,
+  TRABALHOS_CATEGORIAS_ROTULO,
+  TRABALHOS_FILTROS,
+  TRABALHOS_FILTRO_ROTULO,
+  TRABALHOS_LINK_CODIGO,
+  TRABALHOS_LINK_POR_CATEGORIA,
+  TRABALHOS_TITULO,
+  TRABALHOS_XRAY_TEXTO,
+} from '@/lib/texto'
+import { TRABALHOS_REAIS, type CategoriaTrabalho, type Trabalho } from '@/lib/trabalhos'
 import { useAtivo } from './ativo'
-import { Mascote } from './Mascote'
+import { desenharDende, type EstadoDende, type ExpressaoDende } from './mascote/dende'
+import { DendeCanvas, type ContextoQuadroDende } from './mascote/DendeCanvas'
+import { limparQuadro, porPixel, somarBrilho, type QuadroDual } from './pixel/buffer'
+import { type CorFendaPrisma } from './pixel/fenda'
+import { FendaPrisma, type PonteiroFenda } from './pixel/FendaPrisma'
+import { emitirFx, type CorTokenFx } from './pixel/fx'
+import { sombrearRgb, type PaletaPixel, type Rgb } from './pixel/paleta'
 import { useRevelar } from './revelar'
 
-/** "T RA BA LHOS" como o "W O RK" do modelo: pedaços com respiro, o Dendê dourado em cima do último. */
+/** "T RA BA LHOS" como o "W O RK" do modelo: pedaços com respiro, o Dendê dourado 32-bit em cima do último. */
 const PEDACOS = [
   TRABALHOS_TITULO.slice(0, 1),
   TRABALHOS_TITULO.slice(1, 3),
@@ -14,49 +31,348 @@ const PEDACOS = [
   TRABALHOS_TITULO.slice(5),
 ]
 
-/** Aceita apenas URLs `https:` em links externos de trabalhos, bloqueando protocolos inseguros. */
-function urlExternaSegura(bruta: string | null): string {
-  if (!bruta) return '#'
+const CICLO_DENDE_TRABALHOS_MS = 3600
+
+const COR_CATEGORIA: Readonly<Record<CategoriaTrabalho, CorFendaPrisma>> = {
+  site: 'azul',
+  sistema: 'dourado',
+  loja: 'pessego',
+}
+
+const COR_FILTRO_FX: Readonly<Record<'todos' | CategoriaTrabalho, CorTokenFx>> = {
+  todos: 'dourado',
+  site: 'azul',
+  sistema: 'dourado',
+  loja: 'pessego',
+}
+
+/**
+ * Valida URLs externas de trabalhos e repositórios aceitando exclusivamente protocolo `https:`.
+ * Retorna `null` para ausentes ou protocolos inseguros (`javascript:`, `data:`, `http:`, etc.).
+ */
+function urlExternaSegura(bruta: string | null | undefined): string | null {
+  if (!bruta) return null
   try {
     const url = new URL(bruta)
-    return url.protocol === 'https:' ? url.href : '#'
+    return url.protocol === 'https:' ? url.href : null
   } catch {
-    return '#'
+    return null
   }
 }
 
-function Cartao({ nome, tipo, imagem, link }: { nome: string; tipo: string; imagem: string | null; link: string }) {
+function pontaDaCategoria(paleta: PaletaPixel, categoria: CategoriaTrabalho | null): Rgb {
+  if (categoria === 'site') return paleta.azul
+  if (categoria === 'loja') return paleta.pessego
+  return paleta.estrela
+}
+
+function BotaoFiltro({
+  id,
+  rotulo,
+  selecionado,
+  movimento,
+  aoSelecionar,
+}: {
+  readonly id: 'todos' | CategoriaTrabalho
+  readonly rotulo: string
+  readonly selecionado: boolean
+  readonly movimento: boolean
+  readonly aoSelecionar: (id: 'todos' | CategoriaTrabalho) => void
+}) {
   const { ativo, props } = useAtivo()
+
+  const aoClicar = (e: MouseEvent<HTMLButtonElement>) => {
+    aoSelecionar(id)
+    if (!movimento) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const x = e.clientX > 0 ? e.clientX : rect.left + rect.width / 2
+    const y = e.clientY > 0 ? e.clientY : rect.top + rect.height / 2
+    if (x > 0 && y > 0) emitirFx({ tipo: 'ondas', x, y, cor: COR_FILTRO_FX[id] })
+  }
+
   return (
-    <a
-      href={link}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="sinapse-trabalho"
+    <button
+      type="button"
+      className="sinapse-trabalhos-filtro"
+      data-categoria={id}
+      aria-pressed={selecionado}
       data-efeito=""
       data-ativo={ativo ? 'true' : 'false'}
+      onClick={aoClicar}
       {...props}
     >
-      <span className="sinapse-trabalho-imagem">
-        {imagem && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={imagem} alt="" width={1200} height={900} loading="lazy" />
-        )}
-        <span className="sinapse-trabalho-varredura" aria-hidden="true" />
-      </span>
-      <span className="sinapse-trabalho-texto">
-        <span className="sinapse-trabalho-nome">{nome}</span>
-        <span className="sinapse-trabalho-tipo">{tipo}</span>
-        <span className="sinapse-trabalho-link">{TRABALHOS_LINK}</span>
-      </span>
-    </a>
+      <span className="sinapse-trabalhos-filtro-ponto" aria-hidden="true" />
+      {rotulo}
+    </button>
   )
 }
 
-/** Seção de trabalhos publicados (`TRABALHOS_REAIS`); oculta a seção se não houver trabalhos com link. */
-export function Trabalhos({ movimento }: { movimento: boolean }) {
+function CartaoTrabalho({
+  trabalho,
+  hrefPrincipal,
+  hrefCodigo,
+  movimento,
+  aoMudarCategoriaAtiva,
+}: {
+  readonly trabalho: Trabalho
+  readonly hrefPrincipal: string
+  readonly hrefCodigo: string | null
+  readonly movimento: boolean
+  readonly aoMudarCategoriaAtiva: (categoria: CategoriaTrabalho | null) => void
+}) {
+  const { ativo: principalAtivo, props: principalProps } = useAtivo()
+  const { onPointerLeave: sairPrincipal, ...restoPrincipalProps } = principalProps
+  const { ativo: detalhesHover, props: detalhesProps } = useAtivo()
+  const { ativo: codigoAtivo, props: codigoProps } = useAtivo()
+  const [detalhesAbertos, setDetalhesAbertos] = useState(false)
+  const ponteiroRef = useRef<PonteiroFenda | null>(null)
+  const extraRef = useRef<HTMLDivElement>(null)
+  const rafFeixeRef = useRef(0)
+
+  const ativoNoCartao = principalAtivo || detalhesHover || codigoAtivo
+  const cor = COR_CATEGORIA[trabalho.categoria]
+  const idDetalhe = `sinapse-trabalho-detalhe-${trabalho.id}`
+
+  useEffect(() => {
+    if (ativoNoCartao) {
+      aoMudarCategoriaAtiva(trabalho.categoria)
+      return () => aoMudarCategoriaAtiva(null)
+    }
+    return undefined
+  }, [ativoNoCartao, trabalho.categoria, aoMudarCategoriaAtiva])
+
+  useEffect(() => {
+    return () => {
+      if (rafFeixeRef.current !== 0) {
+        cancelAnimationFrame(rafFeixeRef.current)
+        rafFeixeRef.current = 0
+      }
+    }
+  }, [])
+
+  const aoMoverPonteiro = (e: PointerEvent<HTMLAnchorElement>) => {
+    if (!movimento || e.pointerType === 'touch') return
+    const caixa = e.currentTarget.querySelector('.sinapse-trabalho-imagem')?.getBoundingClientRect()
+    if (!caixa || caixa.width <= 0 || caixa.height <= 0) return
+    const x = Math.min(1, Math.max(0, (e.clientX - caixa.left) / caixa.width))
+    const y = Math.min(1, Math.max(0, (e.clientY - caixa.top) / caixa.height))
+    ponteiroRef.current = { x, y }
+  }
+
+  const aoSairPonteiro = () => {
+    ponteiroRef.current = null
+    sairPrincipal()
+  }
+
+  const aoAlternarDetalhes = () => {
+    const proximo = !detalhesAbertos
+    setDetalhesAbertos(proximo)
+    if (rafFeixeRef.current !== 0) {
+      cancelAnimationFrame(rafFeixeRef.current)
+      rafFeixeRef.current = 0
+    }
+    if (proximo && movimento) {
+      rafFeixeRef.current = requestAnimationFrame(() => {
+        rafFeixeRef.current = 0
+        const rect = extraRef.current?.getBoundingClientRect()
+        if (rect && rect.width > 0 && rect.height > 0) {
+          emitirFx({
+            tipo: 'feixe',
+            rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+            cor,
+          })
+        }
+      })
+    }
+  }
+
+  return (
+    <article className="sinapse-trabalho" data-categoria={trabalho.categoria}>
+      <a
+        href={hrefPrincipal}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="sinapse-trabalho-principal"
+        data-efeito=""
+        data-ativo={principalAtivo ? 'true' : 'false'}
+        onPointerMove={aoMoverPonteiro}
+        onPointerLeave={aoSairPonteiro}
+        {...restoPrincipalProps}
+      >
+        <span className="sinapse-trabalho-imagem">
+          {trabalho.imagem && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={trabalho.imagem} alt="" width={1200} height={900} loading="lazy" />
+          )}
+          <FendaPrisma cor={cor} ativo={principalAtivo} movimento={movimento} ponteiroRef={ponteiroRef} />
+        </span>
+        <span className="sinapse-trabalho-texto">
+          <span className="sinapse-trabalho-categoria">
+            <span className="sinapse-trabalho-categoria-ponto" aria-hidden="true" />
+            {TRABALHOS_CATEGORIAS_ROTULO[trabalho.categoria]}
+          </span>
+          <span className="sinapse-trabalho-nome">{trabalho.nome}</span>
+          <span className="sinapse-trabalho-tipo">{trabalho.tipo}</span>
+          <span className="sinapse-trabalho-link">{TRABALHOS_LINK_POR_CATEGORIA[trabalho.categoria]}</span>
+        </span>
+      </a>
+      <div className="sinapse-trabalho-rodape">
+        <button
+          type="button"
+          className="sinapse-trabalho-acao sinapse-trabalho-detalhes"
+          aria-expanded={detalhesAbertos}
+          aria-controls={idDetalhe}
+          data-efeito=""
+          data-ativo={detalhesHover ? 'true' : 'false'}
+          onClick={aoAlternarDetalhes}
+          {...detalhesProps}
+        >
+          <span className="sinapse-trabalho-detalhes-mais" aria-hidden="true" />
+          {TRABALHOS_BOTAO_DETALHES}
+        </button>
+        {hrefCodigo && (
+          <a
+            href={hrefCodigo}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="sinapse-trabalho-acao sinapse-trabalho-codigo"
+            data-efeito=""
+            data-ativo={codigoAtivo ? 'true' : 'false'}
+            {...codigoProps}
+          >
+            {TRABALHOS_LINK_CODIGO}
+          </a>
+        )}
+      </div>
+      {detalhesAbertos && (
+        <div ref={extraRef} id={idDetalhe} className="sinapse-trabalho-extra">
+          <p>{trabalho.detalhe}</p>
+        </div>
+      )}
+    </article>
+  )
+}
+
+/**
+ * Seção de trabalhos publicados (`TRABALHOS_REAIS`): título com Dendê dourado 32-bit reativo à
+ * categoria ativa, filtros progressivos (`Todos`, `Site`, `Sistema`, `Loja`), cartões em Opção A
+ * (`<article>` com link principal + Fenda de Prisma 32-bit + rodapé com `Detalhes` e `Ver código`
+ * sem `<a>` aninhado, preservando X2 e X3) e chip condicional de Modo Raio-X.
+ */
+export function Trabalhos({ movimento, raioX = false }: { readonly movimento: boolean; readonly raioX?: boolean }) {
   const [ref, visto] = useRevelar<HTMLElement>(movimento)
-  if (TRABALHOS_REAIS.length === 0) return null
+  const [filtro, setFiltro] = useState<'todos' | CategoriaTrabalho>('todos')
+  const [categoriaAtiva, setCategoriaAtiva] = useState<CategoriaTrabalho | null>(null)
+  const categoriaAtivaRef = useRef<CategoriaTrabalho | null>(null)
+
+  useEffect(() => {
+    categoriaAtivaRef.current = categoriaAtiva
+  }, [categoriaAtiva])
+
+  const desenharDendeDourado = useCallback((quadro: QuadroDual, paleta: PaletaPixel, ctx: ContextoQuadroDende) => {
+    limparQuadro(quadro, paleta.fundoBaixo, 0)
+    const ativa = categoriaAtivaRef.current
+    const tip = pontaDaCategoria(paleta, ativa)
+
+    if (!ctx.movimento) {
+      const passo = ctx.quadro % 4
+      const sway: -1 | 0 | 1 = passo === 1 ? 1 : passo === 3 ? -1 : 0
+      desenharDende(quadro, 7, 8, {
+        body: paleta.dourado,
+        shadow: sombrearRgb(paleta.dourado, 0.58),
+        hi: paleta.estrela,
+        tip,
+        core: paleta.acento,
+        fundo: paleta.fundoBaixo,
+        estrela: paleta.estrela,
+        estado: ativa ? 'happy' : 'idle',
+        crownSway: sway,
+        blink: passo === 2,
+        spark: ativa ? 0.65 : 0.25,
+        groundShadow: true,
+      })
+      return
+    }
+
+    let oy = 8
+    let crouch: -1 | 0 | 1 = 0
+    let crownLag: -1 | 0 | 1 = 0
+    let crownSway: -1 | 0 | 1 = 0
+    let expr: ExpressaoDende = 'normal'
+    let estado: EstadoDende = 'idle'
+    let spark = 0.28
+    let pulseY: number | undefined
+    let blink = false
+
+    if (ativa !== null) {
+      estado = 'happy'
+      expr = 'happy'
+      spark = 0.88
+      const cicloPulo = (ctx.tempoMs % 680) / 680
+      if (cicloPulo < 0.22) {
+        crouch = 1
+      } else if (cicloPulo < 0.62) {
+        oy = 5
+        crouch = -1
+        crownLag = 1
+        pulseY = 20 - ((cicloPulo - 0.22) / 0.4) * 20
+      } else if (cicloPulo < 0.82) {
+        crouch = 1
+        crownLag = -1
+      }
+
+      // Centelhas orbitais discretas na cor da categoria do cartão ativo.
+      const angBase = (ctx.tempoMs / 480) * Math.PI
+      for (let k = 0; k < 2; k++) {
+        const ang = angBase + k * Math.PI
+        const sx = 20 + Math.cos(ang) * 14
+        const sy = oy + 4 + Math.sin(ang) * 5
+        porPixel(quadro, Math.round(sx), Math.round(sy), paleta.estrela)
+        somarBrilho(quadro, sx, sy, 2.4, tip, 0.7)
+      }
+    } else {
+      const fase = (ctx.tempoMs % ctx.cicloMs) / ctx.cicloMs
+      crownSway = fase < 0.25 ? 0 : fase < 0.5 ? 1 : fase < 0.75 ? 0 : -1
+      blink = fase > 0.91
+      if (fase > 0.56 && fase < 0.72) {
+        pulseY = 22 - ((fase - 0.56) / 0.16) * 22
+        spark = 0.68
+      }
+    }
+
+    desenharDende(quadro, 7, oy, {
+      body: paleta.dourado,
+      shadow: sombrearRgb(paleta.dourado, 0.58),
+      hi: paleta.estrela,
+      tip,
+      core: paleta.acento,
+      fundo: paleta.fundoBaixo,
+      estrela: paleta.estrela,
+      estado,
+      crouch,
+      crownLag,
+      crownSway,
+      blink,
+      expr,
+      lookX: ctx.lookX,
+      lookY: ctx.lookY,
+      spark,
+      pulseY,
+      groundShadow: oy >= 7,
+    })
+  }, [])
+
+  const trabalhosValidos = TRABALHOS_REAIS.flatMap((t) => {
+    const hrefPrincipal = urlExternaSegura(t.link)
+    if (!hrefPrincipal) return []
+    return [{ trabalho: t, hrefPrincipal, hrefCodigo: urlExternaSegura(t.repositorio) }]
+  })
+
+  if (trabalhosValidos.length === 0) return null
+
+  const trabalhosVisiveis =
+    filtro === 'todos' ? trabalhosValidos : trabalhosValidos.filter((item) => item.trabalho.categoria === filtro)
+
   return (
     <section
       ref={ref}
@@ -73,13 +389,41 @@ export function Trabalhos({ movimento }: { movimento: boolean }) {
             </span>
           ))}
           <span className="sinapse-trabalhos-mascote" aria-hidden="true">
-            <Mascote variante="pousado" className="sinapse-mascote-dourado" />
+            <DendeCanvas
+              largura={40}
+              altura={40}
+              className="sinapse-mascote-dourado"
+              movimento={movimento}
+              estado={categoriaAtiva ? 'happy' : 'idle'}
+              cicloMs={CICLO_DENDE_TRABALHOS_MS}
+              desenhar={desenharDendeDourado}
+            />
           </span>
         </h2>
         <p className="sinapse-servicos-apoio">{TRABALHOS_APOIO}</p>
-        <div className="sinapse-trabalhos-lista">
-          {TRABALHOS_REAIS.map((t) => (
-            <Cartao key={t.id} nome={t.nome} tipo={t.tipo} imagem={t.imagem} link={urlExternaSegura(t.link)} />
+        {raioX && <p className="sinapse-xray-chip">{TRABALHOS_XRAY_TEXTO}</p>}
+        <div className="sinapse-trabalhos-filtros" role="group" aria-label={TRABALHOS_FILTRO_ROTULO}>
+          {TRABALHOS_FILTROS.map((opcao) => (
+            <BotaoFiltro
+              key={opcao.id}
+              id={opcao.id}
+              rotulo={opcao.rotulo}
+              selecionado={filtro === opcao.id}
+              movimento={movimento}
+              aoSelecionar={setFiltro}
+            />
+          ))}
+        </div>
+        <div className="sinapse-trabalhos-lista" data-filtro={filtro}>
+          {trabalhosVisiveis.map(({ trabalho, hrefPrincipal, hrefCodigo }) => (
+            <CartaoTrabalho
+              key={trabalho.id}
+              trabalho={trabalho}
+              hrefPrincipal={hrefPrincipal}
+              hrefCodigo={hrefCodigo}
+              movimento={movimento}
+              aoMudarCategoriaAtiva={setCategoriaAtiva}
+            />
           ))}
         </div>
       </div>

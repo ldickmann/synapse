@@ -3,6 +3,7 @@
 import { expect, test, type BrowserContextOptions, type Page } from '@playwright/test'
 import { linkWhatsApp } from '../lib/contato.ts'
 import { NOME_COMPLETO } from '../lib/marca.ts'
+import { TRABALHOS_REAIS } from '../lib/trabalhos.ts'
 import { CELULAR, CELULAR_375, DESKTOP, esperarEntrada } from './comum.ts'
 
 async function conferirLinksWhatsApp(page: Page, minimo: number): Promise<void> {
@@ -916,5 +917,85 @@ test.describe('Fase 4: pintura contínua 12×12, Restaurar, telemetria viva, Ope
     await expect(primeiroDetalhes).toHaveAttribute('open', '')
     await expect(primeiroDetalhes.locator('.sinapse-servico-pratica-etapa')).toHaveCount(3)
     await expect(primeiroDetalhes).toContainText('Conversa direta')
+  })
+})
+
+test.describe('Fase 5: Trabalhos com 3 projetos WebP, filtros, Fenda de Prisma 32-bit e Detalhes (1440)', () => {
+  test.use(DESKTOP)
+  test('Trabalhos: exibe 3 projetos https válidos (1200×900), filtra por categoria, abre Detalhes e não aninha <a>', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await esperarEntrada(page)
+
+    const secao = page.locator('#trabalhos')
+    await secao.scrollIntoViewIfNeeded()
+    await expect(secao).toHaveAttribute('data-visto', 'true')
+
+    // Dendê dourado 32-bit no título da seção.
+    await expect(secao.locator('.sinapse-trabalhos-mascote .sinapse-mascote')).toHaveAttribute('data-mascote', '')
+
+    // 3 cartões de TRABALHOS_REAIS com links https:, target="_blank", rel="noopener noreferrer" e zero <a> aninhado.
+    const cartoes = secao.locator('article.sinapse-trabalho')
+    await expect(cartoes).toHaveCount(TRABALHOS_REAIS.length)
+    await expect(secao.locator('article.sinapse-trabalho a a')).toHaveCount(0)
+
+    // Todas as 3 imagens WebP 1200x900 carregam com dimensões exatas e canvas FendaPrisma 120x90 presente.
+    await expect
+      .poll(async () =>
+        secao.locator('img').evaluateAll((imgs) =>
+          imgs.map((img) => ({
+            completo: img instanceof HTMLImageElement && img.complete,
+            w: img instanceof HTMLImageElement ? img.naturalWidth : 0,
+            h: img instanceof HTMLImageElement ? img.naturalHeight : 0,
+          })),
+        ),
+      )
+      .toEqual(TRABALHOS_REAIS.map(() => ({ completo: true, w: 1200, h: 900 })))
+
+    await expect(secao.locator('canvas.sinapse-trabalho-fenda')).toHaveCount(TRABALHOS_REAIS.length)
+
+    for (const trabalho of TRABALHOS_REAIS) {
+      const cartao = secao.locator(`article.sinapse-trabalho[data-categoria="${trabalho.categoria}"]`, {
+        hasText: trabalho.nome,
+      })
+      const linkPrincipal = cartao.locator('a.sinapse-trabalho-principal')
+      await expect(linkPrincipal).toHaveAttribute('href', /^https:\/\//)
+      await expect(linkPrincipal).toHaveAttribute('target', '_blank')
+      await expect(linkPrincipal).toHaveAttribute('rel', 'noopener noreferrer')
+    }
+
+    // Painel Detalhes começa desmontado (X3) e alterna ao clicar.
+    await expect(secao.locator('.sinapse-trabalho-extra')).toHaveCount(0)
+    const cartaoSmash = secao.locator('article.sinapse-trabalho', { hasText: 'Smash Burger' })
+    const botaoDetalhes = cartaoSmash.locator('.sinapse-trabalho-detalhes')
+    await expect(botaoDetalhes).toHaveAttribute('aria-expanded', 'false')
+    await botaoDetalhes.click()
+    await expect(botaoDetalhes).toHaveAttribute('aria-expanded', 'true')
+    await expect(cartaoSmash.locator('.sinapse-trabalho-extra')).toContainText('Vue 3')
+    await botaoDetalhes.click()
+    await expect(botaoDetalhes).toHaveAttribute('aria-expanded', 'false')
+    await expect(cartaoSmash.locator('.sinapse-trabalho-extra')).toHaveCount(0)
+
+    // Filtros progressivos (Todos, Site, Sistema, Loja) e link secundário Ver código só onde há repositório.
+    const filtroSistema = secao.locator('.sinapse-trabalhos-filtro[data-categoria="sistema"]')
+    await filtroSistema.click()
+    await expect(filtroSistema).toHaveAttribute('aria-pressed', 'true')
+    await expect(cartoes).toHaveCount(1)
+    await expect(cartoes.first()).toContainText('Smash Burger')
+    const linkCodigo = cartoes.first().locator('a.sinapse-trabalho-codigo')
+    await expect(linkCodigo).toHaveAttribute('href', 'https://github.com/ldickmann/smash-burguer')
+    await expect(linkCodigo).toHaveAttribute('target', '_blank')
+    await expect(linkCodigo).toHaveAttribute('rel', 'noopener noreferrer')
+
+    const filtroLoja = secao.locator('.sinapse-trabalhos-filtro[data-categoria="loja"]')
+    await filtroLoja.click()
+    await expect(cartoes).toHaveCount(1)
+    await expect(cartoes.first()).toContainText('Belezuura')
+    await expect(cartoes.first().locator('a.sinapse-trabalho-codigo')).toHaveCount(0)
+
+    const filtroTodos = secao.locator('.sinapse-trabalhos-filtro[data-categoria="todos"]')
+    await filtroTodos.click()
+    await expect(cartoes).toHaveCount(TRABALHOS_REAIS.length)
   })
 })

@@ -2,6 +2,7 @@
 import { NUMERO_WHATSAPP } from './contato'
 import { CIDADE, MUNICIPIO, NOME_COMPLETO } from './marca'
 import { ATENDIMENTO, REGIAO, type Servico } from './oferta'
+import type { CategoriaTrabalho } from './trabalhos'
 
 /** Atalho clicável do marquee do Hero (puro, sem visual — G21). */
 export type AtalhoPapel = {
@@ -140,8 +141,34 @@ export const SERVICOS_LINHAS: Readonly<Record<Servico, string>> = {
 export const FRASE_GIGANTE = `${ATENDIMENTO}.`
 
 export const TRABALHOS_TITULO = 'Trabalhos'
-export const TRABALHOS_APOIO = 'Sites que já estão no ar. Toque para abrir numa aba nova.'
-export const TRABALHOS_LINK = 'Abrir o site'
+export const TRABALHOS_APOIO = 'Sites e sistemas que já estão no ar. Toque para abrir numa aba nova.'
+export const TRABALHOS_FILTRO_ROTULO = 'Filtrar trabalhos por categoria'
+export const TRABALHOS_LINK_CODIGO = 'Ver código'
+export const TRABALHOS_BOTAO_DETALHES = 'Detalhes'
+export const TRABALHOS_XRAY_TEXTO =
+  'Trabalhos: grade 4:3 responsiva, filtros progressivos, Fenda de Prisma 32-bit e detalhes sob demanda'
+
+/** Texto do link principal de cada trabalho conforme a categoria da entrega. */
+export const TRABALHOS_LINK_POR_CATEGORIA: Readonly<Record<CategoriaTrabalho, string>> = {
+  site: 'Abrir o site',
+  sistema: 'Abrir o sistema',
+  loja: 'Abrir a loja',
+}
+
+/** Rótulos curtos das categorias usados nos cartões de trabalhos. */
+export const TRABALHOS_CATEGORIAS_ROTULO: Readonly<Record<CategoriaTrabalho, string>> = {
+  site: 'Site',
+  sistema: 'Sistema',
+  loja: 'Loja',
+}
+
+/** Opções do filtro progressivo da seção de Trabalhos (sempre começa em `todos` para paridade X3). */
+export const TRABALHOS_FILTROS: readonly { readonly id: 'todos' | CategoriaTrabalho; readonly rotulo: string }[] = [
+  { id: 'todos', rotulo: 'Todos' },
+  { id: 'site', rotulo: 'Site' },
+  { id: 'sistema', rotulo: 'Sistema' },
+  { id: 'loja', rotulo: 'Loja' },
+]
 
 export const PERGUNTAS_TITULO = 'Perguntas que sempre aparecem'
 
