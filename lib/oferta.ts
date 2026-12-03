@@ -81,7 +81,16 @@ export function linhasCondicionais(): string[] {
   return linhas
 }
 
-export type Pergunta = { pergunta: string; resposta: string }
+/** Categoria temática usada no filtro progressivo das perguntas frequentes. */
+export type CategoriaPergunta = 'comecar' | 'atendimento' | 'tecnico'
+
+/** Item factual de pergunta e resposta da seção de dúvidas frequentes (§6). */
+export type Pergunta = {
+  readonly pergunta: string
+  readonly resposta: string
+  readonly categoria: CategoriaPergunta
+  readonly ponteContato?: boolean
+}
 
 // As duas últimas aguardam confirmação do Lucas (docs/especificacao.md §6).
 export const PERGUNTAS: readonly Pergunta[] = [
@@ -89,25 +98,33 @@ export const PERGUNTAS: readonly Pergunta[] = [
     pergunta: 'Não entendo de tecnologia. Tem problema?',
     resposta:
       'Não. Você me conta do seu negócio e eu cuido da parte técnica. A gente conversa em português claro, sem termos difíceis.',
+    categoria: 'comecar',
+    ponteContato: true,
   },
   {
     pergunta: 'Quanto custa?',
     resposta: 'Depende do que o seu negócio precisa. Me chama no WhatsApp, eu entendo o caso e te passo um orçamento.',
+    categoria: 'comecar',
+    ponteContato: true,
   },
   {
     pergunta: `Você atende fora de ${MUNICIPIO}?`,
     resposta: `Sim. Em ${REGIAO.presencial} eu vou até você. Para outras cidades, atendo à distância.`,
+    categoria: 'atendimento',
   },
   {
     pergunta: 'O site funciona bem no celular?',
     resposta: 'Sim. Eu faço pensando no celular primeiro, porque é onde a maioria dos clientes abre.',
+    categoria: 'tecnico',
   },
   {
     pergunta: 'Preciso ter domínio e hospedagem antes?',
     resposta: 'Não precisa ter antes. Eu oriento o que contratar e deixo tudo configurado.',
+    categoria: 'tecnico',
   },
   {
     pergunta: 'Posso mudar textos e fotos depois?',
     resposta: 'Sim. No começo definimos o que você vai precisar alterar sozinho e eu preparo o site para isso.',
+    categoria: 'tecnico',
   },
 ]

@@ -75,8 +75,8 @@ export function Pagina({ assinatura }: { readonly assinatura: ReactNode }) {
         <Servicos movimento={movimento} mascote={pronto} raioX={raioX} servicoExterno={servicoExterno} />
         <Trabalhos movimento={movimento} raioX={raioX} />
         <Sobre movimento={movimento} raioX={raioX} aoAlternarRaioX={alternarRaioX} />
-        <Perguntas movimento={movimento} />
-        <Contato movimento={movimento} />
+        <Perguntas movimento={movimento} raioX={raioX} />
+        <Contato movimento={movimento} raioX={raioX} />
       </main>
       <Rodape aoReverAbertura={() => setAberturaSeq((n) => n + 1)} />
       <div className="sinapse-assinatura">{assinatura}</div>

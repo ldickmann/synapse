@@ -45,6 +45,15 @@ import {
   LARGURA_ESCADA,
   POSICOES_TRILHOS_PADRAO,
 } from '../componentes/rede/escada.ts'
+import {
+  linkWhatsApp,
+  MENSAGEM_WHATSAPP,
+  montarMensagemWhatsApp,
+  NUMERO_WHATSAPP,
+  OPCOES_ASSUNTO_WHATSAPP,
+  OPCOES_FORMATO_WHATSAPP,
+} from '../lib/contato.ts'
+import { PERGUNTAS } from '../lib/oferta.ts'
 
 const PALETA_TESTE: PaletaPixel = (() => {
   const rgb = {
@@ -652,5 +661,34 @@ test.describe('Holograma RAM 32-bit (componentes/pixel/holograma.ts)', () => {
     const destVazio = new Uint8ClampedArray(qVazio.col.length)
     descarregarQuadro(qVazio, destVazio)
     expect(contarPixelsVisiveis(destVazio), 'intensidade 0 limpa o holograma').toBe(0)
+  })
+})
+
+test.describe('Montador de WhatsApp e categorias de Perguntas (lib/contato.ts e lib/oferta.ts)', () => {
+  test('montarMensagemWhatsApp preserva MENSAGEM_WHATSAPP no estado padrão (G4) e personaliza combinações', () => {
+    expect(montarMensagemWhatsApp()).toBe(MENSAGEM_WHATSAPP)
+    expect(montarMensagemWhatsApp('site', 'qualquer')).toBe(MENSAGEM_WHATSAPP)
+    expect(linkWhatsApp()).toBe(`https://wa.me/${NUMERO_WHATSAPP}?text=${encodeURIComponent(MENSAGEM_WHATSAPP)}`)
+    expect(linkWhatsApp(montarMensagemWhatsApp('site', 'qualquer'))).toBe(linkWhatsApp())
+    expect(linkWhatsApp('   ')).toBe(linkWhatsApp())
+
+    const personalizada = montarMensagemWhatsApp('sistema', 'presencial')
+    expect(personalizada).toContain('um sistema sob medida')
+    expect(personalizada).toContain('reunião presencial em Blumenau')
+    expect(linkWhatsApp(personalizada)).toBe(
+      `https://wa.me/${NUMERO_WHATSAPP}?text=${encodeURIComponent(personalizada)}`,
+    )
+
+    const manutencaoDistancia = montarMensagemWhatsApp('manutencao', 'distancia')
+    expect(manutencaoDistancia).toContain('melhorar um site que já existe')
+    expect(manutencaoDistancia).toContain('atendimento à distância')
+
+    expect(OPCOES_ASSUNTO_WHATSAPP.length).toBe(3)
+    expect(OPCOES_FORMATO_WHATSAPP.length).toBe(3)
+    expect(PERGUNTAS.length).toBe(6)
+    expect(PERGUNTAS.filter((p) => p.categoria === 'comecar').length).toBe(2)
+    expect(PERGUNTAS.filter((p) => p.categoria === 'atendimento').length).toBe(1)
+    expect(PERGUNTAS.filter((p) => p.categoria === 'tecnico').length).toBe(3)
+    expect(PERGUNTAS.filter((p) => p.ponteContato === true).length).toBe(2)
   })
 })

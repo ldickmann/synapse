@@ -1,7 +1,7 @@
 // Critérios de aceite de `/` (docs/especificacao.md §5), contra `pnpm start`.
 // Uso: pnpm build && pnpm verificar:testes   (um só: pnpm verificar:testes tests/site.spec.ts -g "X2")
 import { expect, test, type BrowserContextOptions, type Page } from '@playwright/test'
-import { linkWhatsApp } from '../lib/contato.ts'
+import { linkWhatsApp, montarMensagemWhatsApp } from '../lib/contato.ts'
 import { NOME_COMPLETO } from '../lib/marca.ts'
 import { TRABALHOS_REAIS } from '../lib/trabalhos.ts'
 import { CELULAR, CELULAR_375, DESKTOP, esperarEntrada } from './comum.ts'
@@ -1095,5 +1095,106 @@ test.describe('Fase 6: Quem faz PCB, Holograma RAM 32-bit, Dendê Leitor, Copiar
     } finally {
       await contextoReduzido.close()
     }
+  })
+})
+
+test.describe('Fase 7: Perguntas (filtros + ponte), Montador em 2 toques, Farol WhatsApp e AssinaturaStory (1440)', () => {
+  test.use(DESKTOP)
+  test('Perguntas filtra e expõe ponte #contato; Contato atualiza prévia/href, acende Farol WhatsApp e preserva AssinaturaStory', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await esperarEntrada(page)
+
+    // G4 no carregamento inicial: CTA final igual a linkWhatsApp().
+    const ctaFinal = page.locator('[data-testid="whatsapp-final"]')
+    await expect(ctaFinal).toHaveAttribute('href', linkWhatsApp())
+
+    // 1. Perguntas: filtros progressivos + ponte #contato ao abrir pergunta de "Começar".
+    const perguntas = page.locator('#perguntas')
+    await perguntas.scrollIntoViewIfNeeded()
+    await expect(perguntas.locator('.sinapse-pergunta')).toHaveCount(6)
+
+    const filtroComecar = perguntas.locator('.sinapse-perguntas-filtro[data-categoria="comecar"]')
+    await filtroComecar.click()
+    await expect(filtroComecar).toHaveAttribute('aria-pressed', 'true')
+    await expect(perguntas.locator('.sinapse-pergunta')).toHaveCount(2)
+
+    const primeiraPergunta = perguntas.locator('.sinapse-pergunta').first()
+    const ponte = primeiraPergunta.locator('a.sinapse-pergunta-ponte')
+    await expect(ponte).not.toHaveAttribute('data-efeito', '')
+    await primeiraPergunta.locator('summary').click()
+    await expect(primeiraPergunta).toHaveAttribute('open', '')
+    await expect(ponte).toHaveAttribute('href', '#contato')
+    await expect(ponte).toHaveAttribute('data-efeito', '')
+
+    await perguntas.locator('.sinapse-perguntas-filtro[data-categoria="tecnico"]').click()
+    await expect(perguntas.locator('.sinapse-pergunta')).toHaveCount(3)
+
+    await perguntas.locator('.sinapse-perguntas-filtro[data-categoria="todas"]').click()
+    await expect(perguntas.locator('.sinapse-pergunta')).toHaveCount(6)
+
+    // 2. Contato: Montador em 2 toques atualiza prévia ao vivo, href do CTA e aciona o Dendê Acenando 32-bit.
+    const contato = page.locator('#contato')
+    await contato.scrollIntoViewIfNeeded()
+    await expect(contato.locator('.sinapse-aceno canvas.sinapse-mascote')).toHaveAttribute('data-mascote', '')
+    const balaoAceno = contato.locator('.sinapse-aceno-balao')
+    await expect(balaoAceno).toHaveText('')
+
+    const previa = contato.locator('.sinapse-montador-mensagem')
+    await expect(previa).toHaveAttribute('role', 'status')
+    await expect(previa).toHaveAttribute('aria-live', 'polite')
+    await expect(previa).toHaveText(montarMensagemWhatsApp('site', 'qualquer'))
+
+    await contato.locator('.sinapse-montador-chip[data-grupo="assunto"][data-valor="sistema"]').click()
+    await contato.locator('.sinapse-montador-chip[data-grupo="formato"][data-valor="presencial"]').click()
+
+    const esperada = montarMensagemWhatsApp('sistema', 'presencial')
+    await expect(previa).toHaveText(esperada)
+    await expect(ctaFinal).toHaveAttribute('href', linkWhatsApp(esperada))
+    await expect(balaoAceno).toHaveAttribute('data-visivel', 'true')
+
+    // 3. Farol WhatsApp: hover e foco por Tab aplicam exatamente --color-sinapse-whatsapp no background.
+    const corEsperadaWa = await page.evaluate(() => {
+      const probe = document.createElement('span')
+      probe.style.backgroundColor = 'var(--color-sinapse-whatsapp)'
+      document.body.appendChild(probe)
+      const cor = getComputedStyle(probe).backgroundColor
+      probe.remove()
+      return cor
+    })
+
+    await ctaFinal.hover()
+    await expect(ctaFinal).toHaveAttribute('data-ativo', 'true')
+    await expect.poll(() => ctaFinal.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(corEsperadaWa)
+
+    await page.mouse.move(0, 0)
+    await expect(ctaFinal).toHaveAttribute('data-ativo', 'false')
+
+    const ultimoChipFormato = contato.locator('.sinapse-montador-chip[data-grupo="formato"]').last()
+    await ultimoChipFormato.focus()
+    let focadoPorTab = false
+    for (let i = 0; i < 6 && !focadoPorTab; i++) {
+      await page.keyboard.press('Tab')
+      focadoPorTab = await ctaFinal.evaluate((el) => el === document.activeElement)
+    }
+    expect(focadoPorTab, 'Tab chega em whatsapp-final').toBe(true)
+    await expect(ctaFinal).toHaveAttribute('data-ativo', 'true')
+    await expect.poll(() => ctaFinal.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(corEsperadaWa)
+
+    // 4. Modo Raio-X exibe chips em todas as 6 seções (incluindo Perguntas e Contato).
+    const dip = page.locator('.sinapse-dip-btn')
+    await dip.scrollIntoViewIfNeeded()
+    await dip.click()
+    await expect(page.locator('.sinapse-xray-chip')).toHaveCount(6)
+    await expect(perguntas.locator('.sinapse-xray-chip')).toBeVisible()
+    await expect(contato.locator('.sinapse-xray-chip')).toBeVisible()
+    await dip.click()
+    await expect(page.locator('.sinapse-xray-chip')).toHaveCount(0)
+
+    // 5. Assinatura Story intacta ao final da página.
+    const assinatura = page.locator('.sinapse-assinatura .ldk-story')
+    await assinatura.scrollIntoViewIfNeeded()
+    await expect(assinatura).toBeVisible()
   })
 })

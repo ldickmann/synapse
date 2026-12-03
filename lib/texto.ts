@@ -1,7 +1,7 @@
 // Todas as strings do site. Os fatos vêm dos outros arquivos de lib/.
 import { NUMERO_WHATSAPP } from './contato'
 import { CIDADE, MUNICIPIO, NOME_COMPLETO } from './marca'
-import { ATENDIMENTO, REGIAO, type Servico } from './oferta'
+import { ATENDIMENTO, REGIAO, type CategoriaPergunta, type Servico } from './oferta'
 import type { CategoriaTrabalho } from './trabalhos'
 
 /** Atalho clicável do marquee do Hero (puro, sem visual — G21). */
@@ -180,9 +180,29 @@ export const TRABALHOS_FILTROS: readonly { readonly id: 'todos' | CategoriaTraba
 ]
 
 export const PERGUNTAS_TITULO = 'Perguntas que sempre aparecem'
+export const PERGUNTAS_FILTRO_ROTULO = 'Filtrar perguntas por assunto'
+export const PERGUNTAS_PONTE_CONTATO = 'Montar mensagem no WhatsApp'
+export const PERGUNTAS_XRAY_TEXTO =
+  'Perguntas: filtros progressivos, acordeões nativos com PixelFX feixe e ponte direta ao montador'
+
+/** Opções do filtro progressivo de perguntas (inicia em `todas` para paridade X3 sem JS). */
+export const PERGUNTAS_FILTROS: readonly { readonly id: 'todas' | CategoriaPergunta; readonly rotulo: string }[] = [
+  { id: 'todas', rotulo: 'Todas' },
+  { id: 'comecar', rotulo: 'Começar' },
+  { id: 'atendimento', rotulo: 'Atendimento' },
+  { id: 'tecnico', rotulo: 'Técnico' },
+]
 
 export const CONTATO_TITULO = 'Contato'
 export const CONTATO_TEXTO = 'Me conta o que o seu negócio precisa. Eu respondo pelo WhatsApp.'
+export const CONTATO_MONTADOR_ASSUNTO = 'Sobre o que vamos conversar (opcional):'
+export const CONTATO_MONTADOR_FORMATO = 'Formato da conversa:'
+export const CONTATO_MONTADOR_PREVIA_ROTULO = 'Mensagem pronta para o WhatsApp:'
+export const CONTATO_CARGA_DICA = 'Toque direto ou segure o botão antes de abrir.'
+export const CONTATO_DENDE_ROTULO = 'Dendê acenando no contato: toque para reagir'
+export const CONTATO_DENDE_FALAS: readonly string[] = ['chama aí', 'mensagem pronta', 'vamos conversar']
+export const CONTATO_XRAY_TEXTO =
+  'Contato: montador em 2 toques com link dinâmico wa.me, Farol WhatsApp e Dendê acenando 32-bit'
 export const RODAPE_TOPO = 'Voltar ao topo'
 export const RODAPE_REVER_ABERTURA = 'Rever abertura'
 

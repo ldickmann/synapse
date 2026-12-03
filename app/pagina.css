@@ -791,70 +791,196 @@ body {
   }
 }
 
-/* ---------- Botão de contato ---------- */
+/* ---------- Botão Farol WhatsApp ---------- */
 
 .sinapse-botao {
+  --botao-fundo: var(--color-sinapse-acento);
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 10px;
   min-height: 56px;
+  max-width: 100%;
   margin-top: 24px;
-  padding: 0 28px;
-  font-size: 17px;
+  padding: 0 18px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--color-sinapse-fundo-baixo);
-  background: var(--color-sinapse-acento);
+  background: var(--botao-fundo);
   border-radius: var(--radius-sinapse-botao);
   box-shadow: 5px 5px 0 var(--color-sinapse-dourado);
   text-decoration: none;
   overflow: hidden;
   transition:
     transform var(--dur-sinapse-curta) var(--ease-sinapse-pulso),
-    box-shadow var(--dur-sinapse-curta) var(--ease-sinapse-pulso);
+    box-shadow var(--dur-sinapse-curta) var(--ease-sinapse-pulso),
+    background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
 }
 
-.sinapse-botao-bits::before {
-  content: "1101 1011";
+.sinapse-wa-icone {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
 }
 
-.sinapse-botao-bits {
+.sinapse-wa-icone svg {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+.sinapse-wa-traco {
+  fill: var(--botao-fundo);
+  transition: fill var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+.sinapse-wa-onda {
   position: absolute;
-  right: 10px;
-  bottom: 2px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  inset: -2px;
+  border: 2px solid currentColor;
   opacity: 0;
-  transition: opacity var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+  pointer-events: none;
 }
 
-.sinapse-botao[data-ativo="true"] {
+.sinapse-wa-pontos {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 10px;
+  flex: 0 0 auto;
+}
+
+.sinapse-wa-pontos i {
+  display: block;
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+.sinapse-wa-barra {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--color-sinapse-whatsapp-escuro);
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.sinapse-botao[data-ativo="true"],
+.sinapse-botao[data-carregando="true"] {
+  --botao-fundo: var(--color-sinapse-whatsapp);
+  color: var(--color-sinapse-fundo-baixo);
+  background: var(--color-sinapse-whatsapp);
   transform: translate(2px, 2px);
-  box-shadow: 3px 3px 0 var(--color-sinapse-dourado);
+  box-shadow: 3px 3px 0 var(--color-sinapse-whatsapp-escuro);
 }
 
-.sinapse-botao[data-ativo="true"] .sinapse-botao-bits {
-  opacity: 0.8;
+.sinapse-botao[data-ativo="true"] .sinapse-wa-onda,
+.sinapse-botao[data-carregando="true"] .sinapse-wa-onda {
+  animation: sinapse-wa-onda 960ms steps(4, end) infinite;
 }
 
+.sinapse-botao[data-ativo="true"] .sinapse-wa-pontos i,
+.sinapse-botao[data-carregando="true"] .sinapse-wa-pontos i {
+  opacity: 1;
+  animation: sinapse-wa-ponto 560ms steps(2, end) infinite;
+}
+
+.sinapse-botao[data-ativo="true"] .sinapse-wa-pontos i:nth-child(2),
+.sinapse-botao[data-carregando="true"] .sinapse-wa-pontos i:nth-child(2) {
+  animation-delay: 140ms;
+}
+
+.sinapse-botao[data-ativo="true"] .sinapse-wa-pontos i:nth-child(3),
+.sinapse-botao[data-carregando="true"] .sinapse-wa-pontos i:nth-child(3) {
+  animation-delay: 280ms;
+}
+
+.sinapse-botao[data-carregando="true"],
 .sinapse-botao:active {
-  transform: translate(5px, 5px);
-  box-shadow: 0 0 0 var(--color-sinapse-dourado);
+  transform: translate(4px, 4px);
+  box-shadow: 1px 1px 0 var(--color-sinapse-whatsapp-escuro);
 }
 
-/* No penhasco do contato o botão inverte: dourado da estrela sobre o marrom da poeira. */
+.sinapse-botao[data-carregando="true"] .sinapse-wa-barra {
+  animation: sinapse-wa-carga 560ms steps(6, end) forwards;
+}
+
+@keyframes sinapse-wa-onda {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.48);
+  }
+}
+
+@keyframes sinapse-wa-ponto {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes sinapse-wa-carga {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* No penhasco do contato o botão começa em dourado sobre o marrom e acende no Farol WhatsApp ao ativar. */
 .sinapse-botao-grande {
+  --botao-fundo: var(--color-sinapse-dourado);
   min-height: 64px;
-  padding: 0 36px;
-  font-size: 19px;
+  padding: 0 24px;
+  font-size: 18px;
   color: var(--color-sinapse-marrom);
-  background: var(--color-sinapse-dourado);
+  background: var(--botao-fundo);
   box-shadow: 5px 5px 0 var(--color-sinapse-brasa);
 }
 
-.sinapse-botao-grande[data-ativo="true"] {
-  box-shadow: 3px 3px 0 var(--color-sinapse-brasa);
+.sinapse-botao-grande[data-ativo="true"],
+.sinapse-botao-grande[data-carregando="true"] {
+  --botao-fundo: var(--color-sinapse-whatsapp);
+  color: var(--color-sinapse-fundo-baixo);
+  background: var(--color-sinapse-whatsapp);
+  box-shadow: 3px 3px 0 var(--color-sinapse-whatsapp-escuro);
+}
+
+.sinapse-botao-grande[data-carregando="true"],
+.sinapse-botao-grande:active {
+  box-shadow: 1px 1px 0 var(--color-sinapse-whatsapp-escuro);
+}
+
+@media (min-width: 768px) {
+  .sinapse-botao {
+    padding: 0 26px;
+    font-size: 17px;
+  }
+
+  .sinapse-botao-grande {
+    padding: 0 34px;
+    font-size: 19px;
+  }
 }
 
 /* ---------- Seções ---------- */
@@ -1232,8 +1358,72 @@ body {
 
 /* ---------- Perguntas ---------- */
 
+.sinapse-perguntas-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.sinapse-perguntas-filtro {
+  --filtro-cor: var(--color-sinapse-dourado);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-sinapse-texto);
+  background: var(--color-sinapse-fundo-baixo);
+  border: 2px solid var(--color-sinapse-linha);
+  border-radius: var(--radius-sinapse-botao);
+  cursor: pointer;
+  transition:
+    color var(--dur-sinapse-curta) var(--ease-sinapse-pulso),
+    background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    border-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    transform var(--dur-sinapse-curta) var(--ease-sinapse-pulso);
+}
+
+.sinapse-perguntas-filtro[data-categoria="comecar"] {
+  --filtro-cor: var(--color-sinapse-acento);
+}
+
+.sinapse-perguntas-filtro[data-categoria="atendimento"] {
+  --filtro-cor: var(--color-sinapse-azul);
+}
+
+.sinapse-perguntas-filtro[data-categoria="tecnico"] {
+  --filtro-cor: var(--color-sinapse-pessego);
+}
+
+.sinapse-perguntas-filtro-ponto {
+  width: 8px;
+  height: 8px;
+  background: var(--filtro-cor);
+  flex: 0 0 auto;
+}
+
+.sinapse-perguntas-filtro[data-ativo="true"] {
+  border-color: var(--filtro-cor);
+  color: var(--filtro-cor);
+  transform: translateY(-2px);
+}
+
+.sinapse-perguntas-filtro[aria-pressed="true"] {
+  background: var(--filtro-cor);
+  border-color: var(--filtro-cor);
+  color: var(--color-sinapse-fundo-baixo);
+  box-shadow: 4px 4px 0 var(--color-sinapse-fundo-alto);
+}
+
+.sinapse-perguntas-filtro[aria-pressed="true"] .sinapse-perguntas-filtro-ponto {
+  background: var(--color-sinapse-fundo-baixo);
+}
+
 .sinapse-perguntas-lista {
-  margin-top: 32px;
+  margin-top: 22px;
   display: grid;
   gap: 2px;
 }
@@ -1312,6 +1502,32 @@ body {
   animation: sinapse-abrir var(--dur-sinapse-media) var(--ease-sinapse-pixel);
 }
 
+.sinapse-pergunta-ponte {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-sinapse-dourado);
+  text-decoration: none;
+  transition: color var(--dur-sinapse-curta) var(--ease-sinapse-pulso);
+}
+
+.sinapse-pergunta-ponte::after {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+.sinapse-pergunta-ponte[data-ativo="true"] {
+  color: var(--color-sinapse-whatsapp);
+}
+
 @keyframes sinapse-abrir {
   from {
     opacity: 0;
@@ -1365,6 +1581,16 @@ body {
   z-index: 1;
 }
 
+.sinapse-contato-topo {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 18px;
+  width: fit-content;
+  max-width: 100%;
+}
+
 .sinapse-contato-titulo {
   position: relative;
   display: flex;
@@ -1383,19 +1609,193 @@ body {
 }
 
 .sinapse-aceno {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  margin-bottom: 4px;
+}
+
+.sinapse-aceno-btn {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sinapse-aceno-btn .sinapse-mascote {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.sinapse-aceno-balao {
   position: absolute;
-  right: -0.5em;
-  top: -0.32em;
-  width: 0.36em;
-  color: var(--color-sinapse-pessego);
+  right: 0;
+  bottom: calc(100% + 4px);
+  padding: 4px 8px;
+  font-family: var(--fonte-sinapse-texto), sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--color-sinapse-fundo-baixo);
+  background: var(--color-sinapse-whatsapp);
+  border: 2px solid var(--color-sinapse-fundo-baixo);
+  box-shadow: 3px 3px 0 var(--color-sinapse-marrom);
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition:
+    opacity var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    transform var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+.sinapse-aceno-balao::before {
+  content: attr(data-fala);
+}
+
+.sinapse-aceno-balao[data-visivel="true"] {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .sinapse-contato-texto {
-  margin-top: 28px;
+  margin-top: 24px;
   font-size: clamp(20px, 2.4vw, 28px);
   line-height: 1.35;
-  max-width: 28ch;
+  max-width: 32ch;
   color: var(--color-sinapse-pessego);
+}
+
+.sinapse-montador {
+  margin-top: 26px;
+  max-width: 720px;
+  display: grid;
+  gap: 18px;
+  padding: 18px;
+  background: color-mix(in srgb, var(--color-sinapse-marrom) 78%, var(--color-sinapse-fundo-baixo));
+  border: 2px solid color-mix(in srgb, var(--color-sinapse-acento) 48%, var(--color-sinapse-ferrugem));
+  border-left: 4px solid var(--color-sinapse-dourado);
+}
+
+.sinapse-montador-bloco {
+  display: grid;
+  gap: 10px;
+}
+
+.sinapse-montador-rotulo {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-sinapse-pessego);
+}
+
+.sinapse-montador-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sinapse-montador-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-sinapse-texto);
+  background: var(--color-sinapse-fundo-baixo);
+  border: 2px solid color-mix(in srgb, var(--color-sinapse-pessego) 42%, var(--color-sinapse-ferrugem));
+  border-radius: var(--radius-sinapse-botao);
+  cursor: pointer;
+  transition:
+    color var(--dur-sinapse-curta) var(--ease-sinapse-pulso),
+    background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    border-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    transform var(--dur-sinapse-curta) var(--ease-sinapse-pulso);
+}
+
+.sinapse-montador-chip-ponto {
+  width: 8px;
+  height: 8px;
+  background: var(--color-sinapse-dourado);
+  flex: 0 0 auto;
+}
+
+.sinapse-montador-chip[data-ativo="true"] {
+  border-color: var(--color-sinapse-dourado);
+  color: var(--color-sinapse-dourado);
+  transform: translateY(-2px);
+}
+
+.sinapse-montador-chip[aria-pressed="true"] {
+  background: var(--color-sinapse-dourado);
+  border-color: var(--color-sinapse-dourado);
+  color: var(--color-sinapse-fundo-baixo);
+  box-shadow: 3px 3px 0 var(--color-sinapse-brasa);
+}
+
+.sinapse-montador-chip[aria-pressed="true"] .sinapse-montador-chip-ponto {
+  background: var(--color-sinapse-fundo-baixo);
+}
+
+.sinapse-montador-previa {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  background: var(--color-sinapse-fundo-baixo);
+  border-left: 3px solid var(--color-sinapse-whatsapp);
+}
+
+.sinapse-montador-previa-rotulo {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-sinapse-pessego);
+}
+
+.sinapse-montador-mensagem {
+  font-size: 15px;
+  line-height: 1.48;
+  color: var(--color-sinapse-texto);
+}
+
+.sinapse-contato-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.sinapse-contato-dica {
+  font-size: 14px;
+  color: var(--color-sinapse-pessego);
+}
+
+@media (min-width: 768px) {
+  .sinapse-aceno-btn {
+    width: 68px;
+    height: 68px;
+  }
+
+  .sinapse-aceno-balao {
+    left: 50%;
+    right: auto;
+    transform: translate(-50%, 4px);
+  }
+
+  .sinapse-aceno-balao[data-visivel="true"] {
+    transform: translate(-50%, 0);
+  }
+
+  .sinapse-montador {
+    padding: 22px 24px;
+  }
 }
 
 .sinapse-rodape {
@@ -1473,7 +1873,10 @@ body {
   .sinapse-nome-linha,
   .sinapse-pedaco,
   .sinapse-pergunta-corpo,
-  .sinapse-servico-pratica-lista {
+  .sinapse-servico-pratica-lista,
+  .sinapse-wa-onda,
+  .sinapse-wa-pontos i,
+  .sinapse-wa-barra {
     animation: none !important;
   }
 
