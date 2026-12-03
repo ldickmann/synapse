@@ -25,6 +25,12 @@ import { ALTURA_CORTINA, desenharCortinaAbertura, LARGURA_CORTINA } from '../com
 import { criarInstanciaFx, desenharInstanciaFx } from '../componentes/pixel/efeitos.ts'
 import { ALTURA_FENDA, desenharFendaPrisma, LARGURA_FENDA, type CorFendaPrisma } from '../componentes/pixel/fenda.ts'
 import { assinarFx, emitirFx, type EventoFx } from '../componentes/pixel/fx.ts'
+import {
+  ALTURA_HOLOGRAMA,
+  desenharHologramaRam,
+  LARGURA_HOLOGRAMA,
+  type LetraHolograma,
+} from '../componentes/pixel/holograma.ts'
 import { comporFaiscasNebulosa, gerarNebulosaBase } from '../componentes/pixel/nebulosa.ts'
 import { hexParaRgb, misturarRgb, sombrearRgb, type PaletaPixel, type Rgb } from '../componentes/pixel/paleta.ts'
 import {
@@ -588,5 +594,63 @@ test.describe('Fenda de Prisma 32-bit (componentes/pixel/fenda.ts)', () => {
     })
     descarregarQuadro(qLimpo, destLimpo)
     expect(contarPixelsVisiveis(destLimpo), 'fenda inativa deixa o quadro transparente').toBe(0)
+  })
+})
+
+test.describe('Holograma RAM 32-bit (componentes/pixel/holograma.ts)', () => {
+  test('opera em 120x27, diferencia D/L/K e leitura/escrita, anima varredura e tolera entradas degeneradas', () => {
+    expect(LARGURA_HOLOGRAMA).toBe(120)
+    expect(ALTURA_HOLOGRAMA).toBe(27)
+
+    const letras: readonly LetraHolograma[] = ['D', 'L', 'K']
+    const quadrosLeitura: Uint8ClampedArray[] = []
+    for (const letra of letras) {
+      const q = criarQuadro(LARGURA_HOLOGRAMA, ALTURA_HOLOGRAMA)
+      const dest = new Uint8ClampedArray(q.col.length)
+      desenharHologramaRam(q, PALETA_TESTE, { letra, modo: 'leitura' })
+      descarregarQuadro(q, dest)
+      expect(contarPixelsVisiveis(dest), `pixels visíveis do holograma ${letra}`).toBeGreaterThan(250)
+      quadrosLeitura.push(dest)
+    }
+    expect(quadrosLeitura[0], 'glifo ativo D difere de L').not.toEqual(quadrosLeitura[1])
+    expect(quadrosLeitura[1], 'glifo ativo L difere de K').not.toEqual(quadrosLeitura[2])
+
+    // Modo escrita (rosa) difere do modo leitura (azul) para a mesma letra.
+    const qEscrita = criarQuadro(LARGURA_HOLOGRAMA, ALTURA_HOLOGRAMA)
+    const destEscrita = new Uint8ClampedArray(qEscrita.col.length)
+    desenharHologramaRam(qEscrita, PALETA_TESTE, { letra: 'D', modo: 'escrita' })
+    descarregarQuadro(qEscrita, destEscrita)
+    expect(destEscrita, 'modo escrita difere do modo leitura').not.toEqual(quadrosLeitura[0])
+
+    // Linha de varredura ativa altera o quadro em relação ao quadro estático assentado.
+    const qVarredura = criarQuadro(LARGURA_HOLOGRAMA, ALTURA_HOLOGRAMA)
+    const destVarredura = new Uint8ClampedArray(qVarredura.col.length)
+    desenharHologramaRam(qVarredura, PALETA_TESTE, {
+      letra: 'D',
+      modo: 'leitura',
+      varredura: 0.45,
+      tempoMs: 320,
+    })
+    descarregarQuadro(qVarredura, destVarredura)
+    expect(destVarredura, 'quadro com linha de varredura difere do estático').not.toEqual(quadrosLeitura[0])
+
+    // Entradas degeneradas não lançam exceção e intensidade 0 zera o quadro.
+    const qDeg = criarQuadro(LARGURA_HOLOGRAMA, ALTURA_HOLOGRAMA)
+    desenharHologramaRam(qDeg, PALETA_TESTE, {
+      letra: 'K',
+      modo: 'escrita',
+      varredura: Number.NaN,
+      intensidade: Number.POSITIVE_INFINITY,
+      tempoMs: Number.NaN,
+    })
+    const destDeg = new Uint8ClampedArray(qDeg.col.length)
+    descarregarQuadro(qDeg, destDeg)
+    expect(contarPixelsVisiveis(destDeg)).toBeGreaterThan(250)
+
+    const qVazio = criarQuadro(LARGURA_HOLOGRAMA, ALTURA_HOLOGRAMA)
+    desenharHologramaRam(qVazio, PALETA_TESTE, { letra: 'L', modo: 'leitura', intensidade: 0 })
+    const destVazio = new Uint8ClampedArray(qVazio.col.length)
+    descarregarQuadro(qVazio, destVazio)
+    expect(contarPixelsVisiveis(destVazio), 'intensidade 0 limpa o holograma').toBe(0)
   })
 })

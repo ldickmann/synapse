@@ -43,11 +43,15 @@ export function Pagina({ assinatura }: { readonly assinatura: ReactNode }) {
   )
   const reduzido = useSyncExternalStore(assinarMovimento, prefereMovimentoReduzido, () => false)
   const movimento = pronto && !reduzido
-  const [raioX] = useState(false)
+  const [raioX, setRaioX] = useState(false)
   const [aberturaSeq, setAberturaSeq] = useState(0)
   const [secaoAtiva, setSecaoAtiva] = useState('topo')
   const [servicoExterno, setServicoExterno] = useState<PedidoServicoExterno | null>(null)
   const seqServicoRef = useRef(0)
+
+  const alternarRaioX = useCallback(() => {
+    setRaioX((atual) => !atual)
+  }, [])
 
   const selecionarServicoExterno = useCallback((servico: Servico) => {
     setServicoExterno({ id: ++seqServicoRef.current, servico })
@@ -70,7 +74,7 @@ export function Pagina({ assinatura }: { readonly assinatura: ReactNode }) {
         <Hero movimento={movimento} raioX={raioX} aoSelecionarServico={selecionarServicoExterno} />
         <Servicos movimento={movimento} mascote={pronto} raioX={raioX} servicoExterno={servicoExterno} />
         <Trabalhos movimento={movimento} raioX={raioX} />
-        <Sobre movimento={movimento} />
+        <Sobre movimento={movimento} raioX={raioX} aoAlternarRaioX={alternarRaioX} />
         <Perguntas movimento={movimento} />
         <Contato movimento={movimento} />
       </main>

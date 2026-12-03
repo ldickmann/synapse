@@ -29,7 +29,7 @@ export const PAPEIS: readonly string[] = PAPEIS_ATALHOS.map((p) => p.rotulo)
 export const HERO_DENDE_FALAS: readonly string[] = ['oi', 'clique em LUCAS', 'chama no WhatsApp', 'sinapse ativa']
 
 export const HERO_DENDE_ROTULO = 'Dendê pousado no nome: toque para reagir'
-export const HERO_XRAY_TEXTO = 'Hero: decodificação binária sob demanda, brasas PixelFX e Dendê 16-bit'
+export const HERO_XRAY_TEXTO = 'Hero: decodificação binária sob demanda, brasas PixelFX e Dendê 32-bit'
 
 export const H1 = `Faço o site do seu negócio em ${MUNICIPIO}.`
 export const APOIO = `Site, sistema sob medida ou manutenção do que já existe. Atendo em ${REGIAO.presencial}, e à distância em ${REGIAO.distancia}.`
@@ -75,6 +75,15 @@ export const SOBRE_ROTAS = {
   perto: `Em ${REGIAO.presencial} eu vou até você.`,
   longe: `Para ${REGIAO.distancia}, atendo à distância.`,
 } as const
+export const SOBRE_DENDE_ROTULO = 'Acionar Dendê leitor nos chips da RAM'
+export const SOBRE_DENDE_FALA_LEITURA = 'lendo DLK'
+export const SOBRE_DENDE_FALA_ESCRITA = 'gravando DLK'
+export const SOBRE_BOTAO_COPIAR = 'Copiar número'
+export const SOBRE_COPIADO_STATUS = 'Número copiado para a área de transferência.'
+export const SOBRE_COPIAR_INDISPONIVEL = 'Selecione o número acima para copiar.'
+export const SOBRE_DIP_RAIO_X = 'Modo Raio-X'
+export const SOBRE_XRAY_TEXTO =
+  'Quem faz: placa PCB em CSS, RAM DIMM 128b com holograma 32-bit, Dendê leitor com laser e chave DIP'
 
 /** Blumenau, SC: as coordenadas mostradas na placa de Quem faz. */
 export const COORDENADAS = { lat: '-26.9189', lon: '-49.0658' } as const

@@ -999,3 +999,101 @@ test.describe('Fase 5: Trabalhos com 3 projetos WebP, filtros, Fenda de Prisma 3
     await expect(cartoes).toHaveCount(TRABALHOS_REAIS.length)
   })
 })
+
+test.describe('Fase 6: Quem faz PCB, Holograma RAM 32-bit, Dendê Leitor, Copiar número e DIP Raio-X (1440)', () => {
+  test.use(DESKTOP)
+  test('Quem faz: holograma RAM 120×27, Dendê Leitor aciona chips/modo, Copiar atualiza aria-live e DIP alterna Raio-X', async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    await page.goto('/')
+    await esperarEntrada(page)
+
+    const secao = page.locator('#quem')
+    await secao.scrollIntoViewIfNeeded()
+    await expect(secao).toHaveAttribute('data-visto', 'true')
+
+    // Holograma RAM 32-bit presente acima dos 8 chips DIMM.
+    const holograma = secao.locator('canvas.sinapse-ram-holograma')
+    await expect(holograma).toBeVisible()
+    await expect(holograma).toHaveAttribute('width', '120')
+    await expect(holograma).toHaveAttribute('height', '27')
+    await expect(holograma).toHaveAttribute('aria-hidden', 'true')
+
+    // Dendê Leitor Rosa 32-bit ampliado (72x72 no desktop) com canvas data-mascote e mini-balão via attr().
+    const leitorBtn = secao.locator('.sinapse-ram-mascote-btn')
+    await expect(leitorBtn).toBeVisible()
+    await expect(leitorBtn.locator('canvas.sinapse-mascote')).toHaveAttribute('data-mascote', '')
+    const caixaLeitor = await leitorBtn.boundingBox()
+    expect(caixaLeitor, 'dimensões do botão do Dendê Leitor').not.toBeNull()
+    if (caixaLeitor) {
+      expect(caixaLeitor.width).toBeGreaterThanOrEqual(72)
+      expect(caixaLeitor.height).toBeGreaterThanOrEqual(72)
+    }
+
+    const balao = secao.locator('.sinapse-ram-balao')
+    await expect(balao).toHaveText('')
+    await leitorBtn.click()
+    await expect(secao.locator('.sinapse-ram-chip[data-chip="0"]')).toHaveAttribute('data-selecionado', 'true')
+    await expect(secao.locator('.sinapse-ram-endereco')).toHaveAttribute('data-modo', 'escrita')
+    await expect(balao).toHaveAttribute('data-visivel', 'true')
+    await expect(balao).toHaveAttribute('data-fala', 'gravando DLK')
+
+    await leitorBtn.click()
+    await expect(secao.locator('.sinapse-ram-chip[data-chip="1"]')).toHaveAttribute('data-selecionado', 'true')
+    await expect(secao.locator('.sinapse-ram-endereco')).toHaveAttribute('data-modo', 'leitura')
+    await expect(balao).toHaveAttribute('data-fala', 'lendo DLK')
+
+    // Botão Copiar número (>= 44px) e região role="status" aria-live="polite" vazia no carregamento inicial (X3).
+    const statusCopia = secao.locator('.sinapse-copiado-status')
+    await expect(statusCopia).toHaveAttribute('role', 'status')
+    await expect(statusCopia).toHaveAttribute('aria-live', 'polite')
+    await expect(statusCopia).toHaveText('')
+
+    const copiarBtn = secao.locator('.sinapse-copiar-btn')
+    const caixaCopiar = await copiarBtn.boundingBox()
+    expect(caixaCopiar, 'dimensões do botão Copiar número').not.toBeNull()
+    if (caixaCopiar) expect(caixaCopiar.height).toBeGreaterThanOrEqual(44)
+    await copiarBtn.click()
+    await expect(statusCopia).not.toHaveText('')
+
+    // Chave DIP "Modo Raio-X" (>= 44px) alterna data-xray="true" e exibe chips técnicos em português.
+    const invol = page.locator('.sinapse-invol')
+    const dipBtn = secao.locator('.sinapse-dip-btn')
+    await expect(invol).toHaveAttribute('data-xray', 'false')
+    await expect(dipBtn).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.locator('.sinapse-xray-chip')).toHaveCount(0)
+
+    const caixaDip = await dipBtn.boundingBox()
+    expect(caixaDip, 'dimensões da chave DIP Modo Raio-X').not.toBeNull()
+    if (caixaDip) expect(caixaDip.height).toBeGreaterThanOrEqual(44)
+
+    await dipBtn.click()
+    await expect(invol).toHaveAttribute('data-xray', 'true')
+    await expect(dipBtn).toHaveAttribute('aria-pressed', 'true')
+    expect(await page.locator('.sinapse-xray-chip').count()).toBeGreaterThanOrEqual(4)
+    await expect(secao.locator('.sinapse-xray-chip')).toBeVisible()
+
+    await dipBtn.click()
+    await expect(invol).toHaveAttribute('data-xray', 'false')
+    await expect(dipBtn).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.locator('.sinapse-xray-chip')).toHaveCount(0)
+
+    // Movimento reduzido: Dendê Leitor alterna chip/modo sem acender células [data-aceso] (G7/X4/X7).
+    const contextoReduzido = await browser.newContext({ ...DESKTOP, baseURL, reducedMotion: 'reduce' })
+    try {
+      const pageRed = await contextoReduzido.newPage()
+      await pageRed.goto('/')
+      await esperarEntrada(pageRed)
+      await pageRed.locator('#quem').scrollIntoViewIfNeeded()
+
+      await pageRed.locator('.sinapse-ram-mascote-btn').click()
+      await expect(pageRed.locator('.sinapse-ram-chip[data-chip="0"]')).toHaveAttribute('data-selecionado', 'true')
+      await expect(pageRed.locator('.sinapse-ram-endereco')).toHaveAttribute('data-modo', 'escrita')
+      await expect(pageRed.locator('.sinapse-ram-chip i[data-aceso]')).toHaveCount(0)
+    } finally {
+      await contextoReduzido.close()
+    }
+  })
+})

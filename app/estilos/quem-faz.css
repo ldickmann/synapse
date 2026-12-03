@@ -181,10 +181,15 @@
   border-color: var(--color-sinapse-ceu);
 }
 
-.sinapse-sobre-dados[data-pulso="escrita"],
-.sinapse-sobre-dados:has(.sinapse-numero[data-ativo="true"]) {
+.sinapse-sobre-dados[data-pulso="escrita"] {
   --trilha: var(--color-sinapse-acento);
   border-color: var(--color-sinapse-acento);
+}
+
+.sinapse-sobre-dados[data-pulso="copiado"],
+.sinapse-sobre-dados:has(.sinapse-numero[data-ativo="true"]) {
+  --trilha: var(--color-sinapse-whatsapp);
+  border-color: var(--color-sinapse-whatsapp);
 }
 
 .sinapse-placa-topo {
@@ -334,15 +339,63 @@
 .sinapse-ram-mascote {
   position: relative;
   z-index: 2;
-  display: block;
-  width: 39px;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: flex-end;
   flex-shrink: 0;
-  margin-right: 12px;
-  margin-bottom: -2px;
+  margin-right: 4px;
+  margin-bottom: -6px;
 }
 
-.sinapse-sobre-dados[data-modo="escrita"] .sinapse-ram-mascote .sinapse-mascote-rosa {
-  --mascote-faisca: var(--color-sinapse-estrela);
+.sinapse-ram-mascote-btn {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sinapse-ram-mascote-btn .sinapse-mascote {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.sinapse-ram-balao {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--color-sinapse-fundo-baixo);
+  background: var(--color-sinapse-azul);
+  border: 1px solid var(--color-sinapse-estrela);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    transform var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+.sinapse-ram-balao::before {
+  content: attr(data-fala);
+}
+
+.sinapse-ram-balao[data-visivel="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.sinapse-sobre-dados[data-modo="escrita"] .sinapse-ram-balao {
+  background: var(--color-sinapse-rosa);
 }
 
 /* Memória RAM no slot DIMM: 8 chips clicáveis com DLK em ASCII, pinos, chanfro-chave e endereço em attr(). */
@@ -391,6 +444,28 @@
   background: var(--color-sinapse-fundo-alto);
   border: 2px solid var(--trilha);
   transition: border-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+/* Visor holográfico 32-bit "DLK" acima dos 8 chips DIMM (proporção exata 120/27). */
+.sinapse-ram-visor {
+  position: relative;
+  margin-bottom: 5px;
+  background: var(--color-sinapse-fundo-baixo);
+  border: 1px solid color-mix(in srgb, var(--color-sinapse-azul) 38%, transparent);
+  overflow: hidden;
+}
+
+.sinapse-ram[data-modo="escrita"] .sinapse-ram-visor {
+  border-color: color-mix(in srgb, var(--color-sinapse-rosa) 48%, transparent);
+}
+
+.sinapse-ram-holograma {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 120 / 27;
+  image-rendering: pixelated;
+  pointer-events: none;
 }
 
 /* Entalhes laterais da placa do pente de RAM. */
@@ -588,15 +663,143 @@
 }
 
 .sinapse-numero[data-ativo="true"] {
-  color: var(--color-sinapse-pessego);
+  color: var(--color-sinapse-whatsapp);
 }
 
 .sinapse-numero[data-ativo="true"] .sinapse-numero-digitos {
-  border-bottom-color: var(--color-sinapse-acento);
+  border-bottom-color: var(--color-sinapse-whatsapp);
 }
 
+.sinapse-numero[data-ativo="true"] .sinapse-numero-icone,
 .sinapse-numero[data-ativo="true"] .sinapse-numero-rotulo {
+  color: var(--color-sinapse-whatsapp);
+}
+
+/* Faixa de ações abaixo do mostrador de telefone (preserva largura total 100cqi do X7). */
+.sinapse-placa-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+  margin-top: 14px;
+}
+
+.sinapse-copiar-btn,
+.sinapse-dip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-sinapse-texto);
+  background: var(--color-sinapse-fundo);
+  border: 2px solid var(--color-sinapse-linha);
+  border-radius: 2px;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    border-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+.sinapse-copiar-btn {
+  flex: 1 1 148px;
+}
+
+.sinapse-copiar-btn[data-ativo="true"] {
+  color: var(--color-sinapse-whatsapp);
+  background: var(--color-sinapse-fundo-baixo);
+  border-color: var(--color-sinapse-whatsapp);
+}
+
+.sinapse-copiar-btn[data-copiado="true"] {
+  color: var(--color-sinapse-fundo-baixo);
+  background: var(--color-sinapse-whatsapp);
+  border-color: var(--color-sinapse-whatsapp-escuro);
+}
+
+.sinapse-acao-icone {
+  flex-shrink: 0;
+}
+
+/* Micro-chave DIP física de PCB para alternar o Modo Raio-X. */
+.sinapse-dip-btn {
+  flex: 1 1 160px;
+  padding-inline: 10px 12px;
+}
+
+.sinapse-dip-btn[data-ativo="true"] {
+  color: var(--color-sinapse-estrela);
+  background: var(--color-sinapse-fundo-baixo);
+  border-color: var(--color-sinapse-azul);
+}
+
+.sinapse-dip-btn[aria-pressed="true"] {
   color: var(--color-sinapse-dourado);
+  background: var(--color-sinapse-fundo-baixo);
+  border-color: var(--color-sinapse-dourado);
+}
+
+.sinapse-dip-btn[aria-pressed="true"][data-ativo="true"] {
+  color: var(--color-sinapse-estrela);
+}
+
+.sinapse-dip-trilho {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 28px;
+  height: 16px;
+  padding: 2px;
+  flex-shrink: 0;
+  background: var(--color-sinapse-fundo-baixo);
+  border: 1px solid var(--color-sinapse-ceu);
+}
+
+.sinapse-dip-pino {
+  width: 10px;
+  height: 10px;
+  background: var(--color-sinapse-poeira);
+  transform: translateX(0);
+  transition:
+    transform var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+.sinapse-dip-btn[aria-pressed="true"] .sinapse-dip-trilho {
+  border-color: var(--color-sinapse-dourado);
+}
+
+.sinapse-dip-btn[aria-pressed="true"] .sinapse-dip-pino {
+  background: var(--color-sinapse-dourado);
+  transform: translateX(12px);
+}
+
+.sinapse-dip-rotulo {
+  white-space: nowrap;
+}
+
+.sinapse-copiado-status {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--color-sinapse-whatsapp);
+}
+
+.sinapse-copiado-status[data-erro="true"] {
+  color: var(--color-sinapse-dourado);
+}
+
+.sinapse-copiado-status:empty {
+  display: none;
 }
 
 @media (min-width: 768px) {
@@ -618,6 +821,11 @@
 
   .sinapse-sobre-dados {
     padding: 24px;
+  }
+
+  .sinapse-ram-mascote-btn {
+    width: 72px;
+    height: 72px;
   }
 
   .sinapse-ram-chips {
