@@ -1,10 +1,33 @@
 // Critérios de aceite de `/` (docs/especificacao.md §5), contra `pnpm start`.
 // Uso: pnpm build && pnpm verificar:testes   (um só: pnpm verificar:testes tests/site.spec.ts -g "X2")
+import { existsSync } from 'node:fs'
+import path from 'node:path'
 import { expect, test, type BrowserContextOptions, type Page } from '@playwright/test'
 import { linkWhatsApp, montarMensagemWhatsApp } from '../lib/contato.ts'
-import { NOME_COMPLETO } from '../lib/marca.ts'
+import { MUNICIPIO, NOME_COMPLETO } from '../lib/marca.ts'
+import { DESCRICAO, OG_ALT, OG_ALTURA, OG_IMAGEM_CAMINHO, OG_LARGURA, TITULO } from '../lib/metadados.ts'
+import { CIDADES_REGIAO, SERVICOS } from '../lib/oferta.ts'
 import { TRABALHOS_REAIS } from '../lib/trabalhos.ts'
 import { CELULAR, CELULAR_375, DESKTOP, esperarEntrada } from './comum.ts'
+
+const RAIZ_PROJETO = path.resolve(import.meta.dirname, '..')
+const ASSINATURA_PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const
+
+type RegistroJson = Record<string, unknown>
+
+function ehRegistroJson(valor: unknown): valor is RegistroJson {
+  return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
+}
+
+function lerStringJson(registro: RegistroJson, chave: string): string | null {
+  const valor = registro[chave]
+  return typeof valor === 'string' ? valor : null
+}
+
+function lerListaRegistros(valor: unknown): RegistroJson[] {
+  if (!Array.isArray(valor)) return []
+  return valor.filter(ehRegistroJson)
+}
 
 async function conferirLinksWhatsApp(page: Page, minimo: number): Promise<void> {
   const hrefs = await page.evaluate(() =>
@@ -241,6 +264,63 @@ test.describe('G12 foco visível (1440)', () => {
   })
 })
 
+test.describe('G13 prévia social Open Graph e WhatsApp', () => {
+  test('G13: prévia social 1200×630 (< 600 KB) em og:image e twitter:image com PNG válido e head < 300 KB', async ({
+    page,
+    request,
+  }) => {
+    const respostaHtml = await request.get('/')
+    expect(respostaHtml.status(), 'status de /').toBe(200)
+    const html = await respostaHtml.text()
+    const fimHead = html.toLowerCase().indexOf('</head>')
+    expect(fimHead, 'tag </head> presente no HTML').toBeGreaterThan(0)
+    const bytesHead = Buffer.byteLength(html.slice(0, fimHead + '</head>'.length), 'utf8')
+    expect(bytesHead, 'tamanho do <head> abaixo do limite de 300 KB do WhatsApp').toBeLessThan(300_000)
+
+    await page.goto('/')
+    const lerMeta = async (seletor: string): Promise<string | null> =>
+      page.locator(seletor).first().getAttribute('content')
+
+    const ogImage = await lerMeta('meta[property="og:image"]')
+    const ogWidth = await lerMeta('meta[property="og:image:width"]')
+    const ogHeight = await lerMeta('meta[property="og:image:height"]')
+    const ogType = await lerMeta('meta[property="og:image:type"]')
+    const ogAlt = await lerMeta('meta[property="og:image:alt"]')
+    const twitterImage = await lerMeta('meta[name="twitter:image"]')
+    const twitterAlt = await lerMeta('meta[name="twitter:image:alt"]')
+
+    expect(ogImage, 'meta og:image presente').toBeTruthy()
+    expect(twitterImage, 'meta twitter:image presente').toBeTruthy()
+    expect(ogWidth, 'og:image:width').toBe(String(OG_LARGURA))
+    expect(ogHeight, 'og:image:height').toBe(String(OG_ALTURA))
+    expect(ogType, 'og:image:type').toBe('image/png')
+    expect(ogAlt, 'og:image:alt').toBe(OG_ALT)
+    expect(twitterAlt, 'twitter:image:alt').toBe(OG_ALT)
+    if (!ogImage || !twitterImage) return
+
+    const urlOg = new URL(ogImage)
+    const urlTwitter = new URL(twitterImage)
+    expect(['http:', 'https:'], 'protocolo absoluto em og:image').toContain(urlOg.protocol)
+    expect(['http:', 'https:'], 'protocolo absoluto em twitter:image').toContain(urlTwitter.protocol)
+    expect(urlOg.pathname, 'caminho de og:image').toBe(OG_IMAGEM_CAMINHO)
+    expect(urlTwitter.pathname, 'caminho de twitter:image').toBe(OG_IMAGEM_CAMINHO)
+
+    const respostaImg = await request.get(urlOg.pathname)
+    expect(respostaImg.status(), `status de ${urlOg.pathname}`).toBe(200)
+    const tipoImg = (respostaImg.headers()['content-type'] ?? '').split(';')[0]?.trim() ?? ''
+    expect(tipoImg, 'Content-Type da imagem OG').toBe('image/png')
+
+    const corpo = await respostaImg.body()
+    expect(corpo.length, 'tamanho da imagem OG > 0').toBeGreaterThan(24)
+    expect(corpo.length, 'peso da imagem OG abaixo do limite de 600 KB do WhatsApp').toBeLessThan(600_000)
+    for (let i = 0; i < ASSINATURA_PNG.length; i++) {
+      expect(corpo[i], `assinatura PNG byte ${i}`).toBe(ASSINATURA_PNG[i])
+    }
+    expect(corpo.readUInt32BE(16), 'largura IHDR do PNG').toBe(OG_LARGURA)
+    expect(corpo.readUInt32BE(20), 'altura IHDR do PNG').toBe(OG_ALTURA)
+  })
+})
+
 test.describe('G14 fontes self-hosted', () => {
   test('G14: nenhuma requisição a fonts.googleapis.com ou fonts.gstatic.com', async ({ page }) => {
     const externas: string[] = []
@@ -363,6 +443,162 @@ test.describe('G28 favicon, ícones e manifesto', () => {
     // O gerador do favicon põe blocos <metadata> (o crédito dele e as credenciais C2PA do SVG de origem): 15 kB que a
     // aba não usa.
     expect(await (await request.get('/icon0.svg')).text(), 'icon0.svg').not.toContain('<metadata')
+  })
+})
+
+test.describe('G29 SEO técnico, rastreamento e JSON-LD Schema.org', () => {
+  test('G29: robots.txt, sitemap.xml, canonical, metadados sociais e JSON-LD válido', async ({ page, request }) => {
+    // 1. robots.txt sem Disallow: / e com Sitemap:.
+    const respRobots = await request.get('/robots.txt')
+    expect(respRobots.status(), 'status de /robots.txt').toBe(200)
+    expect(respRobots.headers()['content-type'] ?? '', 'Content-Type de /robots.txt').toContain('text/plain')
+    const textoRobots = await respRobots.text()
+    expect(textoRobots, 'Allow: / em robots.txt').toMatch(/^Allow:\s*\/$/m)
+    expect(textoRobots, 'ausência de Disallow: / em robots.txt').not.toMatch(/^Disallow:\s*\/$/m)
+    expect(textoRobots, 'Sitemap em robots.txt').toMatch(/^Sitemap:\s*https?:\/\/\S+\/sitemap\.xml$/m)
+
+    // 2. sitemap.xml limpo (sem changefreq nem priority).
+    const respSitemap = await request.get('/sitemap.xml')
+    expect(respSitemap.status(), 'status de /sitemap.xml').toBe(200)
+    expect(respSitemap.headers()['content-type'] ?? '', 'Content-Type de /sitemap.xml').toContain('application/xml')
+    const textoSitemap = await respSitemap.text()
+    expect(textoSitemap, '<urlset em sitemap.xml').toContain('<urlset')
+    expect(textoSitemap, '<loc> da home canônica em sitemap.xml').toMatch(/<loc>https?:\/\/[^<]+\/<\/loc>/)
+    expect(textoSitemap, 'sem <changefreq> em sitemap.xml').not.toContain('<changefreq>')
+    expect(textoSitemap, 'sem <priority> em sitemap.xml').not.toContain('<priority>')
+
+    // 3. Artefatos gerados presentes na exportação estática (out/).
+    expect(existsSync(path.join(RAIZ_PROJETO, 'out', 'robots.txt')), 'out/robots.txt existe').toBe(true)
+    expect(existsSync(path.join(RAIZ_PROJETO, 'out', 'sitemap.xml')), 'out/sitemap.xml existe').toBe(true)
+    expect(
+      existsSync(path.join(RAIZ_PROJETO, 'out', OG_IMAGEM_CAMINHO.replace(/^\//, ''))),
+      'imagem OG existe em out/',
+    ).toBe(true)
+
+    // 4. Hidratação sem console.error nem pageerror + metadados on-page e sociais.
+    const errosConsole: string[] = []
+    const errosPagina: string[] = []
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errosConsole.push(msg.text())
+    })
+    page.on('pageerror', (erro) => errosPagina.push(erro.message))
+
+    await page.goto('/')
+    await esperarEntrada(page)
+    expect(errosConsole, 'console.error na hidratação').toEqual([])
+    expect(errosPagina, 'pageerror na hidratação').toEqual([])
+
+    const lerMeta = async (seletor: string): Promise<string | null> =>
+      page.locator(seletor).first().getAttribute('content')
+
+    await expect(page).toHaveTitle(TITULO)
+    const canonical = await page.locator('link[rel="canonical"]').first().getAttribute('href')
+    expect(canonical, 'link rel="canonical" presente').toBeTruthy()
+    if (canonical) {
+      const urlCanonical = new URL(canonical)
+      expect(['http:', 'https:'], 'canonical absoluto').toContain(urlCanonical.protocol)
+    }
+
+    const descricao = await lerMeta('meta[name="description"]')
+    expect(descricao, 'meta description').toBe(DESCRICAO)
+    expect(descricao?.length ?? 0, 'comprimento de meta description ≤ 165').toBeLessThanOrEqual(165)
+
+    const robotsMeta = (await lerMeta('meta[name="robots"]')) ?? ''
+    const googlebotMeta = (await lerMeta('meta[name="googlebot"]')) ?? ''
+    expect(`${robotsMeta} ${googlebotMeta}`, 'max-image-preview:large presente').toContain('max-image-preview:large')
+
+    expect(await lerMeta('meta[property="og:title"]'), 'og:title').toBe(TITULO)
+    expect(await lerMeta('meta[property="og:description"]'), 'og:description').toBe(DESCRICAO)
+    expect(await lerMeta('meta[property="og:site_name"]'), 'og:site_name').toBe(NOME_COMPLETO)
+    expect(await lerMeta('meta[property="og:locale"]'), 'og:locale').toBe('pt_BR')
+    expect(await lerMeta('meta[name="twitter:card"]'), 'twitter:card').toBe('summary_large_image')
+    expect(await lerMeta('meta[name="twitter:title"]'), 'twitter:title').toBe(TITULO)
+    expect(await lerMeta('meta[name="twitter:description"]'), 'twitter:description').toBe(DESCRICAO)
+
+    // 5. Exatamente 1 bloco JSON-LD válido e validado por type guards explícitos.
+    const blocosJsonLd = page.locator('script[type="application/ld+json"]')
+    await expect(blocosJsonLd).toHaveCount(1)
+    const brutoJsonLd = (await blocosJsonLd.first().textContent()) ?? ''
+    expect(brutoJsonLd.trim().length, 'conteúdo JSON-LD não vazio').toBeGreaterThan(0)
+
+    for (const proibido of [
+      'ProfessionalService',
+      'LocalBusiness',
+      'streetAddress',
+      'postalCode',
+      'aggregateRating',
+      'review',
+      'priceRange',
+      'openingHoursSpecification',
+    ]) {
+      expect(brutoJsonLd, `termo proibido ${proibido} ausente no JSON-LD`).not.toContain(`"${proibido}"`)
+    }
+
+    const documento: unknown = JSON.parse(brutoJsonLd)
+    expect(ehRegistroJson(documento), 'JSON-LD raiz é objeto').toBe(true)
+    if (!ehRegistroJson(documento)) return
+
+    expect(lerStringJson(documento, '@context'), '@context Schema.org').toBe('https://schema.org')
+    const grafo = lerListaRegistros(documento['@graph'])
+    expect(grafo.length, 'nós em @graph').toBeGreaterThanOrEqual(6)
+
+    const porTipo = (tipo: string) => grafo.filter((no) => lerStringJson(no, '@type') === tipo)
+
+    const websites = porTipo('WebSite')
+    expect(websites, '1 nó WebSite').toHaveLength(1)
+    const website = websites[0]
+    if (website) {
+      expect(lerStringJson(website, 'name'), 'WebSite.name').toBe(NOME_COMPLETO)
+      expect(lerStringJson(website, 'inLanguage'), 'WebSite.inLanguage').toBe('pt-BR')
+    }
+
+    const paginas = porTipo('ProfilePage')
+    expect(paginas, '1 nó ProfilePage').toHaveLength(1)
+    const profilePage = paginas[0]
+    if (profilePage) {
+      expect(lerStringJson(profilePage, 'name'), 'ProfilePage.name').toBe(TITULO)
+      expect(ehRegistroJson(profilePage.mainEntity), 'ProfilePage.mainEntity').toBe(true)
+      expect(lerStringJson(profilePage, 'dateModified'), 'ProfilePage.dateModified').toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    }
+
+    const pessoas = porTipo('Person')
+    expect(pessoas, '1 nó Person').toHaveLength(1)
+    const pessoa = pessoas[0]
+    if (pessoa) {
+      expect(lerStringJson(pessoa, 'name'), 'Person.name').toBe(NOME_COMPLETO)
+      expect(lerStringJson(pessoa, 'telephone'), 'Person.telephone E.164').toMatch(/^\+\d{12,13}$/)
+      expect(Object.hasOwn(pessoa, 'areaServed'), 'Person sem areaServed').toBe(false)
+      expect(
+        Array.isArray(pessoa.sameAs) && pessoa.sameAs.includes('https://github.com/ldickmann'),
+        'sameAs GitHub',
+      ).toBe(true)
+    }
+
+    const servicos = porTipo('Service')
+    expect(servicos, '3 nós Service').toHaveLength(SERVICOS.length)
+    expect(
+      servicos.map((s) => lerStringJson(s, 'name')),
+      'nomes dos Service alinhados a SERVICOS',
+    ).toEqual(SERVICOS.map((s) => s.nome))
+    for (const servico of servicos) {
+      const areas = lerListaRegistros(servico.areaServed).map((a) => lerStringJson(a, 'name'))
+      expect(areas, 'Service.areaServed inclui Blumenau').toContain(MUNICIPIO)
+      for (const cidade of CIDADES_REGIAO) {
+        expect(areas, `Service.areaServed inclui ${cidade}`).toContain(cidade)
+      }
+      expect(areas, 'Service.areaServed inclui Santa Catarina').toContain('Santa Catarina')
+      expect(areas, 'Service.areaServed inclui Brasil').toContain('Brasil')
+    }
+
+    const trabalhosJson = porTipo('CreativeWork')
+    expect(trabalhosJson, '3 nós CreativeWork').toHaveLength(TRABALHOS_REAIS.length)
+    expect(
+      trabalhosJson.map((t) => lerStringJson(t, 'name')),
+      'nomes dos CreativeWork alinhados a TRABALHOS_REAIS',
+    ).toEqual(TRABALHOS_REAIS.map((t) => t.nome))
+    for (const item of trabalhosJson) {
+      expect(lerStringJson(item, 'url'), 'CreativeWork.url https:').toMatch(/^https:\/\//)
+    }
   })
 })
 
