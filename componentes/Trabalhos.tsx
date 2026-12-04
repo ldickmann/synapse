@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ToggleEvent } from 'react'
 import {
   TRABALHOS_APOIO,
   TRABALHOS_BOTAO_DETALHES,
@@ -121,17 +121,14 @@ function CartaoTrabalho({
   readonly aoMudarCategoriaAtiva: (categoria: CategoriaTrabalho | null) => void
 }) {
   const { ativo: principalAtivo, props: principalProps } = useAtivo()
-  const { onPointerLeave: sairPrincipal, ...restoPrincipalProps } = principalProps
   const { ativo: detalhesHover, props: detalhesProps } = useAtivo()
   const { ativo: codigoAtivo, props: codigoProps } = useAtivo()
-  const [detalhesAbertos, setDetalhesAbertos] = useState(false)
   const ponteiroRef = useRef<PonteiroFenda | null>(null)
   const extraRef = useRef<HTMLDivElement>(null)
   const rafFeixeRef = useRef(0)
 
   const ativoNoCartao = principalAtivo || detalhesHover || codigoAtivo
   const cor = COR_CATEGORIA[trabalho.categoria]
-  const idDetalhe = `sinapse-trabalho-detalhe-${trabalho.id}`
 
   useEffect(() => {
     if (ativoNoCartao) {
@@ -150,7 +147,7 @@ function CartaoTrabalho({
     }
   }, [])
 
-  const aoMoverPonteiro = (e: PointerEvent<HTMLAnchorElement>) => {
+  const aoMoverPonteiro = (e: PointerEvent<HTMLDivElement>) => {
     if (!movimento || e.pointerType === 'touch') return
     const caixa = e.currentTarget.querySelector('.sinapse-trabalho-imagem')?.getBoundingClientRect()
     if (!caixa || caixa.width <= 0 || caixa.height <= 0) return
@@ -161,75 +158,81 @@ function CartaoTrabalho({
 
   const aoSairPonteiro = () => {
     ponteiroRef.current = null
-    sairPrincipal()
   }
 
-  const aoAlternarDetalhes = () => {
-    const proximo = !detalhesAbertos
-    setDetalhesAbertos(proximo)
+  const aoAlternarDetalhes = (e: ToggleEvent<HTMLDetailsElement>) => {
     if (rafFeixeRef.current !== 0) {
       cancelAnimationFrame(rafFeixeRef.current)
       rafFeixeRef.current = 0
     }
-    if (proximo && movimento) {
-      rafFeixeRef.current = requestAnimationFrame(() => {
-        rafFeixeRef.current = 0
-        const rect = extraRef.current?.getBoundingClientRect()
-        if (rect && rect.width > 0 && rect.height > 0) {
-          emitirFx({
-            tipo: 'feixe',
-            rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
-            cor,
-          })
-        }
-      })
-    }
+    if (!e.currentTarget.open || !movimento) return
+    rafFeixeRef.current = requestAnimationFrame(() => {
+      rafFeixeRef.current = 0
+      const rect = extraRef.current?.getBoundingClientRect()
+      if (rect && rect.width > 0 && rect.height > 0) {
+        emitirFx({
+          tipo: 'feixe',
+          rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+          cor,
+        })
+      }
+    })
   }
 
   return (
     <article className="sinapse-trabalho" data-categoria={trabalho.categoria}>
-      <a
-        href={hrefPrincipal}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="sinapse-trabalho-principal"
-        data-efeito=""
-        data-ativo={principalAtivo ? 'true' : 'false'}
-        onPointerMove={aoMoverPonteiro}
-        onPointerLeave={aoSairPonteiro}
-        {...restoPrincipalProps}
-      >
-        <span className="sinapse-trabalho-imagem">
+      <div className="sinapse-trabalho-topo" onPointerMove={aoMoverPonteiro} onPointerLeave={aoSairPonteiro}>
+        <div className="sinapse-trabalho-imagem">
           {trabalho.imagem && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={trabalho.imagem} alt="" width={1200} height={900} loading="lazy" />
+            <img
+              src={trabalho.imagem}
+              alt={`Prévia de ${trabalho.nome}: ${trabalho.tipo}`}
+              width={1200}
+              height={900}
+              loading="lazy"
+              decoding="async"
+            />
           )}
           <FendaPrisma cor={cor} ativo={principalAtivo} movimento={movimento} ponteiroRef={ponteiroRef} />
-        </span>
-        <span className="sinapse-trabalho-texto">
+        </div>
+        <div className="sinapse-trabalho-texto">
           <span className="sinapse-trabalho-categoria">
             <span className="sinapse-trabalho-categoria-ponto" aria-hidden="true" />
             {TRABALHOS_CATEGORIAS_ROTULO[trabalho.categoria]}
           </span>
-          <span className="sinapse-trabalho-nome">{trabalho.nome}</span>
-          <span className="sinapse-trabalho-tipo">{trabalho.tipo}</span>
+          <h3 className="sinapse-trabalho-nome">
+            <a
+              href={hrefPrincipal}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="sinapse-trabalho-principal"
+              data-efeito=""
+              data-ativo={principalAtivo ? 'true' : 'false'}
+              {...principalProps}
+            >
+              {trabalho.nome}
+            </a>
+          </h3>
+          <p className="sinapse-trabalho-tipo">{trabalho.tipo}</p>
           <span className="sinapse-trabalho-link">{TRABALHOS_LINK_POR_CATEGORIA[trabalho.categoria]}</span>
-        </span>
-      </a>
+        </div>
+      </div>
       <div className="sinapse-trabalho-rodape">
-        <button
-          type="button"
-          className="sinapse-trabalho-acao sinapse-trabalho-detalhes"
-          aria-expanded={detalhesAbertos}
-          aria-controls={idDetalhe}
-          data-efeito=""
-          data-ativo={detalhesHover ? 'true' : 'false'}
-          onClick={aoAlternarDetalhes}
-          {...detalhesProps}
-        >
-          <span className="sinapse-trabalho-detalhes-mais" aria-hidden="true" />
-          {TRABALHOS_BOTAO_DETALHES}
-        </button>
+        <details className="sinapse-trabalho-detalhes-bloco" onToggle={aoAlternarDetalhes}>
+          <summary
+            className="sinapse-trabalho-acao sinapse-trabalho-detalhes"
+            data-efeito=""
+            data-ativo={detalhesHover ? 'true' : 'false'}
+            {...detalhesProps}
+          >
+            <span className="sinapse-trabalho-detalhes-mais" aria-hidden="true" />
+            {TRABALHOS_BOTAO_DETALHES}
+          </summary>
+          <div ref={extraRef} className="sinapse-trabalho-extra">
+            <p>{trabalho.detalhe}</p>
+          </div>
+        </details>
         {hrefCodigo && (
           <a
             href={hrefCodigo}
@@ -244,20 +247,16 @@ function CartaoTrabalho({
           </a>
         )}
       </div>
-      {detalhesAbertos && (
-        <div ref={extraRef} id={idDetalhe} className="sinapse-trabalho-extra">
-          <p>{trabalho.detalhe}</p>
-        </div>
-      )}
     </article>
   )
 }
 
 /**
  * Seção de trabalhos publicados (`TRABALHOS_REAIS`): título com Dendê dourado 32-bit reativo à
- * categoria ativa, filtros progressivos (`Todos`, `Site`, `Sistema`, `Loja`), cartões em Opção A
- * (`<article>` com link principal + Fenda de Prisma 32-bit + rodapé com `Detalhes` e `Ver código`
- * sem `<a>` aninhado, preservando X2 e X3) e chip condicional de Modo Raio-X.
+ * categoria ativa, filtros progressivos (`Todos`, `Site`, `Sistema`, `Loja`), cartões em `<article>`
+ * com link principal `https:` no `<h3>` estendido via CSS, prévia `<img>` fora do `<a>` com `alt`
+ * descritivo e `decoding="async"`, Fenda de Prisma 32-bit, acordeão nativo `<details>` para `Detalhes`
+ * (indexável e funcional sem JS, preservando X2 e X3) e link secundário `Ver código`.
  */
 export function Trabalhos({ movimento, raioX = false }: { readonly movimento: boolean; readonly raioX?: boolean }) {
   const [ref, visto] = useRevelar<HTMLElement>(movimento)

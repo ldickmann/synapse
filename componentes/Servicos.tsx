@@ -148,8 +148,8 @@ function CartaoServico({
           <i />
           <i />
         </span>
-        <span className="sinapse-servico-nome">{nome}</span>
-        <span className="sinapse-servico-linha">{SERVICOS_LINHAS[id]}</span>
+        <h3 className="sinapse-servico-nome">{nome}</h3>
+        <p className="sinapse-servico-linha">{SERVICOS_LINHAS[id]}</p>
       </a>
       <details className="sinapse-servico-pratica" onToggle={aoAlternarPratica}>
         <summary

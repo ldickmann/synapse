@@ -61,8 +61,20 @@ export const SERVICOS_PRATICA: Readonly<Record<Servico, readonly [EtapaPratica, 
   ],
 }
 
+/** Municípios do Vale do Itajaí atendidos presencialmente além de Blumenau (alinhado ao Google Business Profile). */
+export const CIDADES_REGIAO: readonly string[] = ['Gaspar', 'Indaial', 'Pomerode', 'Timbó', 'Brusque']
+
+/** Formata lista de cidades em português natural ("A, B e C") com acessos indexados checados. */
+export function formatarListaCidades(cidades: readonly string[] = CIDADES_REGIAO): string {
+  if (cidades.length === 0) return ''
+  if (cidades.length === 1) return cidades[0] ?? ''
+  const ultima = cidades[cidades.length - 1] ?? ''
+  return `${cidades.slice(0, -1).join(', ')} e ${ultima}`
+}
+
 export const REGIAO = {
   presencial: `${MUNICIPIO} e região`,
+  vale: 'Vale do Itajaí',
   distancia: 'todo o Brasil',
 } as const
 
@@ -92,7 +104,7 @@ export type Pergunta = {
   readonly ponteContato?: boolean
 }
 
-// As duas últimas aguardam confirmação do Lucas (docs/especificacao.md §6).
+/** Perguntas frequentes factuais exibidas na seção de dúvidas. */
 export const PERGUNTAS: readonly Pergunta[] = [
   {
     pergunta: 'Não entendo de tecnologia. Tem problema?',
@@ -109,7 +121,7 @@ export const PERGUNTAS: readonly Pergunta[] = [
   },
   {
     pergunta: `Você atende fora de ${MUNICIPIO}?`,
-    resposta: `Sim. Em ${REGIAO.presencial} eu vou até você. Para outras cidades, atendo à distância.`,
+    resposta: `Sim. Em ${MUNICIPIO} e no ${REGIAO.vale} (${formatarListaCidades()}) eu vou até você. Para outras cidades de Santa Catarina e de ${REGIAO.distancia}, atendo à distância.`,
     categoria: 'atendimento',
   },
   {

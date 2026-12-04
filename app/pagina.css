@@ -20,6 +20,7 @@ body {
 
 .sinapse-invol h1,
 .sinapse-invol h2,
+.sinapse-invol h3,
 .sinapse-invol p,
 .sinapse-invol pre {
   margin: 0;
@@ -1170,13 +1171,25 @@ body {
   --trabalho-sombra: var(--color-sinapse-ferrugem);
 }
 
-.sinapse-trabalho-principal {
+.sinapse-trabalho-topo {
+  position: relative;
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
   gap: 16px;
+}
+
+.sinapse-trabalho-principal {
   color: inherit;
   text-decoration: none;
+}
+
+/* Estende a área clicável do link principal para o topo do cartão sem envolver a imagem nem aninhar links. */
+.sinapse-trabalho-principal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
 }
 
 .sinapse-trabalho-imagem {
@@ -1274,13 +1287,28 @@ body {
 }
 
 .sinapse-trabalho-rodape {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
+  position: relative;
   padding: 10px 6px 2px;
   border-top: 1px solid var(--color-sinapse-linha);
+}
+
+.sinapse-trabalho-detalhes-bloco {
+  width: 100%;
+}
+
+.sinapse-trabalho-detalhes {
+  list-style: none;
+}
+
+.sinapse-trabalho-detalhes::-webkit-details-marker {
+  display: none;
+}
+
+.sinapse-trabalho-codigo {
+  position: absolute;
+  top: 10px;
+  right: 6px;
+  z-index: 1;
 }
 
 .sinapse-trabalho-acao {
@@ -1310,7 +1338,7 @@ body {
   background: color-mix(in srgb, var(--trabalho-cor) 12%, transparent);
 }
 
-.sinapse-trabalho-detalhes[aria-expanded="true"] {
+.sinapse-trabalho-detalhes-bloco[open] > .sinapse-trabalho-detalhes {
   color: var(--color-sinapse-fundo-baixo);
   background: var(--trabalho-cor);
   border-color: var(--trabalho-cor);
@@ -1343,11 +1371,12 @@ body {
   height: 10px;
 }
 
-.sinapse-trabalho-detalhes[aria-expanded="true"] .sinapse-trabalho-detalhes-mais::after {
+.sinapse-trabalho-detalhes-bloco[open] .sinapse-trabalho-detalhes-mais::after {
   transform: scaleY(0);
 }
 
 .sinapse-trabalho-extra {
+  margin-top: 12px;
   padding: 12px 10px 6px;
   border-top: 1px dashed var(--trabalho-cor);
   font-size: 15px;
