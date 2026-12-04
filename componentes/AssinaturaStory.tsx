@@ -40,7 +40,7 @@ export function AssinaturaStory() {
         className="ldk-story__l"
         href="https://github.com/ldickmann"
         target="_blank"
-        rel="noopener noreferrer nofollow"
+        rel="noopener noreferrer me"
       >
         <span className="ldk-story__q">
           <svg viewBox="589 659 850 755" aria-hidden="true" focusable="false">

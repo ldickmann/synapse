@@ -1,7 +1,14 @@
 // Todas as strings do site. Os fatos vêm dos outros arquivos de lib/.
 import { NUMERO_WHATSAPP } from './contato'
 import { CIDADE, MUNICIPIO, NOME_COMPLETO } from './marca'
-import { ATENDIMENTO, REGIAO, type CategoriaPergunta, type Servico } from './oferta'
+import {
+  ATENDIMENTO,
+  CIDADES_REGIAO,
+  REGIAO,
+  formatarListaCidades,
+  type CategoriaPergunta,
+  type Servico,
+} from './oferta'
 import type { CategoriaTrabalho } from './trabalhos'
 
 /** Atalho clicável do marquee do Hero (puro, sem visual — G21). */
@@ -72,8 +79,8 @@ export const SOBRE_TITULO = 'Quem faz'
 export const SOBRE_LIDE = `${NOME_COMPLETO}, desenvolvedor front-end em ${CIDADE}.`
 export const SOBRE_ATENDIMENTO = `${ATENDIMENTO}.`
 export const SOBRE_ROTAS = {
-  perto: `Em ${REGIAO.presencial} eu vou até você.`,
-  longe: `Para ${REGIAO.distancia}, atendo à distância.`,
+  perto: `Em ${MUNICIPIO} e no ${REGIAO.vale} (${formatarListaCidades(CIDADES_REGIAO)}) eu vou até você.`,
+  longe: `Para Santa Catarina e ${REGIAO.distancia}, atendo à distância.`,
 } as const
 export const SOBRE_DENDE_ROTULO = 'Acionar Dendê leitor nos chips da RAM'
 export const SOBRE_DENDE_FALA_LEITURA = 'lendo DLK'
@@ -155,7 +162,7 @@ export const TRABALHOS_FILTRO_ROTULO = 'Filtrar trabalhos por categoria'
 export const TRABALHOS_LINK_CODIGO = 'Ver código'
 export const TRABALHOS_BOTAO_DETALHES = 'Detalhes'
 export const TRABALHOS_XRAY_TEXTO =
-  'Trabalhos: grade 4:3 responsiva, filtros progressivos, Fenda de Prisma 32-bit e detalhes sob demanda'
+  'Trabalhos: grade 4:3 responsiva, filtros progressivos, Fenda de Prisma 32-bit e detalhes em acordeão nativo'
 
 /** Texto do link principal de cada trabalho conforme a categoria da entrega. */
 export const TRABALHOS_LINK_POR_CATEGORIA: Readonly<Record<CategoriaTrabalho, string>> = {

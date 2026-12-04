@@ -910,6 +910,10 @@ test.describe('Fase 4: pintura contínua 12×12, Restaurar, telemetria viva, Ope
     await expect(telemetria).toHaveAttribute('data-editado', 'false')
     await expect(telemetria).toContainText('Sensor restaurado')
 
+    // Hierarquia semântica: cada serviço usa <h3> e <p> dentro do <article>.
+    await expect(page.locator('article.sinapse-servico-item h3.sinapse-servico-nome')).toHaveCount(3)
+    await expect(page.locator('article.sinapse-servico-item p.sinapse-servico-linha')).toHaveCount(3)
+
     // Bandeja <details> "Como funciona na prática" dentro do cartão abre 3 etapas factuais.
     const primeiroDetalhes = page.locator('.sinapse-servico-item[data-servico="site"] .sinapse-servico-pratica')
     await expect(primeiroDetalhes).not.toHaveAttribute('open', '')
@@ -959,23 +963,26 @@ test.describe('Fase 5: Trabalhos com 3 projetos WebP, filtros, Fenda de Prisma 3
       const cartao = secao.locator(`article.sinapse-trabalho[data-categoria="${trabalho.categoria}"]`, {
         hasText: trabalho.nome,
       })
-      const linkPrincipal = cartao.locator('a.sinapse-trabalho-principal')
+      const linkPrincipal = cartao.locator('h3.sinapse-trabalho-nome a.sinapse-trabalho-principal')
       await expect(linkPrincipal).toHaveAttribute('href', /^https:\/\//)
       await expect(linkPrincipal).toHaveAttribute('target', '_blank')
       await expect(linkPrincipal).toHaveAttribute('rel', 'noopener noreferrer')
+      const imagem = cartao.locator('img')
+      await expect(imagem).toHaveAttribute('alt', `Prévia de ${trabalho.nome}: ${trabalho.tipo}`)
+      await expect(imagem).toHaveAttribute('decoding', 'async')
     }
 
-    // Painel Detalhes começa desmontado (X3) e alterna ao clicar.
-    await expect(secao.locator('.sinapse-trabalho-extra')).toHaveCount(0)
+    // Painel Detalhes usa <details> nativo (presente no HTML inicial para SEO e paridade X3) e alterna ao clicar.
     const cartaoSmash = secao.locator('article.sinapse-trabalho', { hasText: 'Smash Burger' })
-    const botaoDetalhes = cartaoSmash.locator('.sinapse-trabalho-detalhes')
-    await expect(botaoDetalhes).toHaveAttribute('aria-expanded', 'false')
-    await botaoDetalhes.click()
-    await expect(botaoDetalhes).toHaveAttribute('aria-expanded', 'true')
-    await expect(cartaoSmash.locator('.sinapse-trabalho-extra')).toContainText('Vue 3')
-    await botaoDetalhes.click()
-    await expect(botaoDetalhes).toHaveAttribute('aria-expanded', 'false')
-    await expect(cartaoSmash.locator('.sinapse-trabalho-extra')).toHaveCount(0)
+    const blocoDetalhes = cartaoSmash.locator('details.sinapse-trabalho-detalhes-bloco')
+    const resumoDetalhes = blocoDetalhes.locator('summary.sinapse-trabalho-detalhes')
+    await expect(blocoDetalhes).not.toHaveAttribute('open', '')
+    await expect(blocoDetalhes.locator('.sinapse-trabalho-extra')).toContainText('Vue 3')
+    await resumoDetalhes.click()
+    await expect(blocoDetalhes).toHaveAttribute('open', '')
+    await expect(blocoDetalhes.locator('.sinapse-trabalho-extra')).toBeVisible()
+    await resumoDetalhes.click()
+    await expect(blocoDetalhes).not.toHaveAttribute('open', '')
 
     // Filtros progressivos (Todos, Site, Sistema, Loja) e link secundário Ver código só onde há repositório.
     const filtroSistema = secao.locator('.sinapse-trabalhos-filtro[data-categoria="sistema"]')
@@ -1192,9 +1199,10 @@ test.describe('Fase 7: Perguntas (filtros + ponte), Montador em 2 toques, Farol 
     await dip.click()
     await expect(page.locator('.sinapse-xray-chip')).toHaveCount(0)
 
-    // 5. Assinatura Story intacta ao final da página.
+    // 5. Assinatura Story intacta ao final da página, com rel="noopener noreferrer me" (sem nofollow).
     const assinatura = page.locator('.sinapse-assinatura .ldk-story')
     await assinatura.scrollIntoViewIfNeeded()
     await expect(assinatura).toBeVisible()
+    await expect(assinatura.locator('a')).toHaveAttribute('rel', 'noopener noreferrer me')
   })
 })

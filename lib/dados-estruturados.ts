@@ -11,7 +11,7 @@ import {
   TITULO,
   ULTIMA_ATUALIZACAO_CONTEUDO,
 } from './metadados'
-import { SERVICOS } from './oferta'
+import { CIDADES_REGIAO, SERVICOS } from './oferta'
 import { SERVICOS_LINHAS } from './texto'
 import { TRABALHOS_REAIS } from './trabalhos'
 
@@ -70,6 +70,7 @@ export function construirGrafoJsonLd(): Record<string, unknown> {
 
   const areaAtendida: Record<string, string>[] = [
     { '@type': 'City', name: MUNICIPIO },
+    ...CIDADES_REGIAO.map((cidade) => ({ '@type': 'City', name: cidade })),
     { '@type': 'AdministrativeArea', name: 'Santa Catarina' },
     { '@type': 'Country', name: 'Brasil' },
   ]
@@ -91,7 +92,7 @@ export function construirGrafoJsonLd(): Record<string, unknown> {
       '@id': `${base}#trabalho-${trabalho.id}`,
       name: trabalho.nome,
       url,
-      description: trabalho.tipo,
+      description: trabalho.detalhe,
       inLanguage: 'pt-BR',
       creator: { '@id': idPerson },
     }
