@@ -1,6 +1,9 @@
 {
   "name": "Lucas Elias Dickmann",
   "short_name": "Lucas Dickmann",
+  "description": "Criação de sites, landing pages e sistemas sob medida em Blumenau, SC. Atendimento direto pelo WhatsApp no Vale do Itajaí e à distância para todo o Brasil.",
+  "lang": "pt-BR",
+  "start_url": "/",
   "icons": [
     {
       "src": "/web-app-manifest-192x192.png",
