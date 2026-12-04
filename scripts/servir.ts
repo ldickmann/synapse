@@ -18,6 +18,7 @@ const TIPOS: Record<string, string> = {
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
@@ -26,7 +27,7 @@ const TIPOS: Record<string, string> = {
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
 }
-const COMPRIMIVEIS = new Set(['.html', '.js', '.css', '.svg', '.json', '.txt'])
+const COMPRIMIVEIS = new Set(['.html', '.js', '.css', '.svg', '.json', '.xml', '.txt'])
 // O compression do next start não comprime abaixo de 1 KiB; o mesmo limite deixa o G10 comparável.
 const MINIMO_PARA_COMPRIMIR = 1024
 // Padrão do Cloudflare Pages para o que o _headers não muda.

@@ -14,7 +14,25 @@ function enderecoDoSite(): string {
   return process.env.CF_PAGES_URL || 'http://localhost:3000'
 }
 
+/** Base de URL pública do site para gerar `canonical`, `og:url`, `og:image`, `robots.txt` e `sitemap.xml` absolutos. */
 export const metadataBase = new URL(enderecoDoSite())
+
+/** Origem pública do site normalizada sem barra final. */
+export const SITE_URL: string = metadataBase.origin
+
+/**
+ * Data da última alteração significativa de conteúdo (W3C `YYYY-MM-DD`).
+ * Atualizada manualmente apenas quando o conteúdo visível mudar — nunca usar `new Date()` no build.
+ */
+export const ULTIMA_ATUALIZACAO_CONTEUDO = '2026-12-04'
+
+/**
+ * Indica se o build atual é de preview no Cloudflare Pages (`CF_PAGES_BRANCH` definido e diferente de `main`).
+ * Usado para suprimir `Sitemap:` em `robots.txt` e emitir `noindex` na meta tag `robots` em previews.
+ */
+export function ehAmbientePreview(): boolean {
+  return Boolean(process.env.CF_PAGES_BRANCH && process.env.CF_PAGES_BRANCH !== 'main')
+}
 
 // Título provisório: o texto final fica para a fase de conteúdo.
 const TITULO = NOME_COMPLETO
