@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.0.0](https://github.com/ldickmann/synapse/compare/v1.0.0...v1.0.0) (2026-12-04)
+
+
+### Novidades
+
+* adiciona mascote Dendê, rede neural vertical, de Quem faz e ajustes do code review ([#20](https://github.com/ldickmann/synapse/issues/20)) ([907a584](https://github.com/ldickmann/synapse/commit/907a5843b6cac4bfe5c45a7c50fc01fb3d8b7110))
+* **conteudo:** implementa SEO técnico, prévia Open Graph e dados estruturados locais ([#26](https://github.com/ldickmann/synapse/issues/26)) ([47170b7](https://github.com/ldickmann/synapse/commit/47170b7cbc2b66aeb963389940dd6f793385efb4))
+* **marca:** adota a logo DLK, a assinatura Story, o favicon novo e a cidade Blumenau ([#14](https://github.com/ldickmann/synapse/issues/14)) ([910dd75](https://github.com/ldickmann/synapse/commit/910dd75a190ac1a4649d0e396696406b0d823e96))
+* **rede:** refina o design da rede neural com curvas e módulos de saída ([#24](https://github.com/ldickmann/synapse/issues/24)) ([f7178a0](https://github.com/ldickmann/synapse/commit/f7178a0a681f838f11ee2a3fabb9775d624c5591))
+* **sinapse:** evolui interface 32-bit, portfólio, placa PCB e fluxo de contato ([#25](https://github.com/ldickmann/synapse/issues/25)) ([3f45158](https://github.com/ldickmann/synapse/commit/3f45158535744b04e73ddefde47d723e214fa0fb))
+
+
+### Correções
+
+* **testes:** endurece CLI, configurações e documentação do pipeline de evals ([#21](https://github.com/ldickmann/synapse/issues/21)) ([07aa3db](https://github.com/ldickmann/synapse/commit/07aa3db4bcb0c55cfb53232872a060be4a951ae7))
+
 ## [1.0.0](https://github.com/ldickmann/synapse/compare/v0.1.0...v1.0.0) (2026-11-15)
 
 
