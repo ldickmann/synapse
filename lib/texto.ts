@@ -1,12 +1,35 @@
 // Todas as strings do site. Os fatos vêm dos outros arquivos de lib/.
 import { NUMERO_WHATSAPP } from './contato'
 import { CIDADE, MUNICIPIO, NOME_COMPLETO } from './marca'
-import { ATENDIMENTO, REGIAO, type Servico } from './oferta'
+import { ATENDIMENTO, REGIAO, type CategoriaPergunta, type Servico } from './oferta'
+import type { CategoriaTrabalho } from './trabalhos'
+
+/** Atalho clicável do marquee do Hero (puro, sem visual — G21). */
+export type AtalhoPapel = {
+  readonly rotulo: string
+  readonly href: string
+  readonly servico?: Servico
+}
 
 /** O nome gigante do hero, uma palavra por linha. */
 export const NOME_GIGANTE: readonly string[] = NOME_COMPLETO.split(' ')
 
-export const PAPEIS: readonly string[] = ['Front-end', 'Sites', 'Sistemas', 'Manutenção', MUNICIPIO]
+/** Papéis do marquee com âncora de destino e serviço opcional para pré-seleção na rede. */
+export const PAPEIS_ATALHOS: readonly AtalhoPapel[] = [
+  { rotulo: 'Front-end', href: '#quem' },
+  { rotulo: 'Sites', href: '#servicos', servico: 'site' },
+  { rotulo: 'Sistemas', href: '#servicos', servico: 'sistema' },
+  { rotulo: 'Manutenção', href: '#servicos', servico: 'manutencao' },
+  { rotulo: MUNICIPIO, href: '#quem' },
+]
+
+export const PAPEIS: readonly string[] = PAPEIS_ATALHOS.map((p) => p.rotulo)
+
+/** Falas curtas do mini-balão decorativo do Dendê pousado no Hero (renderizadas via `content: attr(data-fala)`). */
+export const HERO_DENDE_FALAS: readonly string[] = ['oi', 'clique em LUCAS', 'chama no WhatsApp', 'sinapse ativa']
+
+export const HERO_DENDE_ROTULO = 'Dendê pousado no nome: toque para reagir'
+export const HERO_XRAY_TEXTO = 'Hero: decodificação binária sob demanda, brasas PixelFX e Dendê 32-bit'
 
 export const H1 = `Faço o site do seu negócio em ${MUNICIPIO}.`
 export const APOIO = `Site, sistema sob medida ou manutenção do que já existe. Atendo em ${REGIAO.presencial}, e à distância em ${REGIAO.distancia}.`
@@ -20,6 +43,29 @@ export const NAV: readonly { href: string; rotulo: string }[] = [
   { href: '#contato', rotulo: 'Contato' },
 ]
 
+/** Subtítulos curtos exibidos na gaveta de navegação do celular. */
+export const NAV_DESCRICOES: Readonly<Record<string, string>> = {
+  '#servicos': 'Rede neural interativa e frentes de trabalho',
+  '#trabalhos': 'Projetos publicados para abrir agora',
+  '#quem': 'Quem constrói e placa de contato em Blumenau',
+  '#perguntas': 'Dúvidas comuns antes de começar',
+  '#contato': 'Conversa direta pelo WhatsApp',
+}
+
+export const CABECALHO_MENU_ABRIR = 'Abrir menu de seções'
+export const CABECALHO_MENU_FECHAR = 'Fechar menu de seções'
+export const CABECALHO_DENDE_ROTULO = 'Dendê na barra: ver dica desta seção'
+
+/** Dicas contextuais curtas exibidas pelo Dendê da barra conforme a seção ativa. */
+export const DICAS_DENDE_SECAO: Readonly<Record<string, string>> = {
+  topo: 'explore as sinapses',
+  servicos: 'arraste no sensor 12×12',
+  trabalhos: 'espie os 3 projetos',
+  quem: 'toque nos 8 chips da RAM',
+  perguntas: 'filtre e abra suas dúvidas',
+  contato: 'monte sua mensagem no WhatsApp',
+}
+
 export const BOOT_TEXTO = 'iniciando sinapses'
 
 export const SOBRE_TITULO = 'Quem faz'
@@ -29,6 +75,15 @@ export const SOBRE_ROTAS = {
   perto: `Em ${REGIAO.presencial} eu vou até você.`,
   longe: `Para ${REGIAO.distancia}, atendo à distância.`,
 } as const
+export const SOBRE_DENDE_ROTULO = 'Acionar Dendê leitor nos chips da RAM'
+export const SOBRE_DENDE_FALA_LEITURA = 'lendo DLK'
+export const SOBRE_DENDE_FALA_ESCRITA = 'gravando DLK'
+export const SOBRE_BOTAO_COPIAR = 'Copiar número'
+export const SOBRE_COPIADO_STATUS = 'Número copiado para a área de transferência.'
+export const SOBRE_COPIAR_INDISPONIVEL = 'Selecione o número acima para copiar.'
+export const SOBRE_DIP_RAIO_X = 'Modo Raio-X'
+export const SOBRE_XRAY_TEXTO =
+  'Quem faz: placa PCB em CSS, RAM DIMM 128b com holograma 32-bit, Dendê leitor com laser e chave DIP'
 
 /** Blumenau, SC: as coordenadas mostradas na placa de Quem faz. */
 export const COORDENADAS = { lat: '-26.9189', lon: '-49.0658' } as const
@@ -73,6 +128,11 @@ export function numeroFormatado(numero: string = NUMERO_WHATSAPP): string {
 
 export const SERVICOS_TITULO = 'Serviços'
 export const SERVICOS_APOIO = 'Você me conta do negócio; o Dendê liga a rede e ela decide o que entregar.'
+export const SERVICOS_PRATICA_TITULO = 'Como funciona na prática'
+export const REDE_BOTAO_RESTAURAR = 'Restaurar'
+export const REDE_TELEMETRIA_PADRAO = 'Toque ou arraste nos pixels do sensor 12×12 para testar a rede.'
+export const SERVICOS_XRAY_TEXTO =
+  'Rede 16-28-28-3: pintura contínua 12×12, Operador 32-bit com acting e Escada de Jacó dual-buffer'
 
 /** Rótulos curtos compartilhados pelas chaves táteis e pelas saídas da rede neural. */
 export const ROTULOS_SERVICOS_CURTOS: Readonly<Record<Servico, string>> = {
@@ -90,14 +150,61 @@ export const SERVICOS_LINHAS: Readonly<Record<Servico, string>> = {
 export const FRASE_GIGANTE = `${ATENDIMENTO}.`
 
 export const TRABALHOS_TITULO = 'Trabalhos'
-export const TRABALHOS_APOIO = 'Sites que já estão no ar. Toque para abrir numa aba nova.'
-export const TRABALHOS_LINK = 'Abrir o site'
+export const TRABALHOS_APOIO = 'Sites e sistemas que já estão no ar. Toque para abrir numa aba nova.'
+export const TRABALHOS_FILTRO_ROTULO = 'Filtrar trabalhos por categoria'
+export const TRABALHOS_LINK_CODIGO = 'Ver código'
+export const TRABALHOS_BOTAO_DETALHES = 'Detalhes'
+export const TRABALHOS_XRAY_TEXTO =
+  'Trabalhos: grade 4:3 responsiva, filtros progressivos, Fenda de Prisma 32-bit e detalhes sob demanda'
+
+/** Texto do link principal de cada trabalho conforme a categoria da entrega. */
+export const TRABALHOS_LINK_POR_CATEGORIA: Readonly<Record<CategoriaTrabalho, string>> = {
+  site: 'Abrir o site',
+  sistema: 'Abrir o sistema',
+  loja: 'Abrir a loja',
+}
+
+/** Rótulos curtos das categorias usados nos cartões de trabalhos. */
+export const TRABALHOS_CATEGORIAS_ROTULO: Readonly<Record<CategoriaTrabalho, string>> = {
+  site: 'Site',
+  sistema: 'Sistema',
+  loja: 'Loja',
+}
+
+/** Opções do filtro progressivo da seção de Trabalhos (sempre começa em `todos` para paridade X3). */
+export const TRABALHOS_FILTROS: readonly { readonly id: 'todos' | CategoriaTrabalho; readonly rotulo: string }[] = [
+  { id: 'todos', rotulo: 'Todos' },
+  { id: 'site', rotulo: 'Site' },
+  { id: 'sistema', rotulo: 'Sistema' },
+  { id: 'loja', rotulo: 'Loja' },
+]
 
 export const PERGUNTAS_TITULO = 'Perguntas que sempre aparecem'
+export const PERGUNTAS_FILTRO_ROTULO = 'Filtrar perguntas por assunto'
+export const PERGUNTAS_PONTE_CONTATO = 'Montar mensagem no WhatsApp'
+export const PERGUNTAS_XRAY_TEXTO =
+  'Perguntas: filtros progressivos, acordeões nativos com PixelFX feixe e ponte direta ao montador'
+
+/** Opções do filtro progressivo de perguntas (inicia em `todas` para paridade X3 sem JS). */
+export const PERGUNTAS_FILTROS: readonly { readonly id: 'todas' | CategoriaPergunta; readonly rotulo: string }[] = [
+  { id: 'todas', rotulo: 'Todas' },
+  { id: 'comecar', rotulo: 'Começar' },
+  { id: 'atendimento', rotulo: 'Atendimento' },
+  { id: 'tecnico', rotulo: 'Técnico' },
+]
 
 export const CONTATO_TITULO = 'Contato'
 export const CONTATO_TEXTO = 'Me conta o que o seu negócio precisa. Eu respondo pelo WhatsApp.'
+export const CONTATO_MONTADOR_ASSUNTO = 'Sobre o que vamos conversar (opcional):'
+export const CONTATO_MONTADOR_FORMATO = 'Formato da conversa:'
+export const CONTATO_MONTADOR_PREVIA_ROTULO = 'Mensagem pronta para o WhatsApp:'
+export const CONTATO_CARGA_DICA = 'Toque direto ou segure o botão antes de abrir.'
+export const CONTATO_DENDE_ROTULO = 'Dendê acenando no contato: toque para reagir'
+export const CONTATO_DENDE_FALAS: readonly string[] = ['chama aí', 'mensagem pronta', 'vamos conversar']
+export const CONTATO_XRAY_TEXTO =
+  'Contato: montador em 2 toques com link dinâmico wa.me, Farol WhatsApp e Dendê acenando 32-bit'
 export const RODAPE_TOPO = 'Voltar ao topo'
+export const RODAPE_REVER_ABERTURA = 'Rever abertura'
 
 /** Trechos de script que flutuam atrás do texto (decorativos, aria-hidden). "01000100 01001100 01001011" é DLK em ASCII. */
 export const TRECHOS: readonly (readonly string[])[] = [

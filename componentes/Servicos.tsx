@@ -1,15 +1,47 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { SERVICOS, type Servico } from '@/lib/oferta'
-import { FRASE_GIGANTE, ROTULOS_SERVICOS_CURTOS, SERVICOS_APOIO, SERVICOS_LINHAS, SERVICOS_TITULO } from '@/lib/texto'
+import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react'
+import { SERVICOS, SERVICOS_PRATICA, type Servico } from '@/lib/oferta'
+import {
+  FRASE_GIGANTE,
+  REDE_BOTAO_RESTAURAR,
+  REDE_TELEMETRIA_PADRAO,
+  ROTULOS_SERVICOS_CURTOS,
+  SERVICOS_APOIO,
+  SERVICOS_LINHAS,
+  SERVICOS_PRATICA_TITULO,
+  SERVICOS_TITULO,
+  SERVICOS_XRAY_TEXTO,
+} from '@/lib/texto'
 import { useAtivo } from './ativo'
 import { Operador, type PedidoOperador } from './Operador'
-import { Rede, type AcaoRede } from './Rede'
+import { emitirFx, type CorTokenFx } from './pixel/fx'
+import { Rede, type AcaoRede, type TelemetriaRede } from './Rede'
+import { TrilhosEscadaJaco } from './rede/TrilhosEscadaJaco'
 import { useProgresso, useRevelar } from './revelar'
 
 const LETRAS_TITULO: readonly string[] = [...SERVICOS_TITULO]
 const PALAVRAS_FRASE: readonly string[] = FRASE_GIGANTE.split(' ')
+
+const COR_FX_SERVICO: Readonly<Record<Servico, CorTokenFx>> = {
+  site: 'azul',
+  sistema: 'dourado',
+  manutencao: 'pessego',
+}
+
+function formatarTelemetria(t: TelemetriaRede | null): string {
+  if (t === null) return REDE_TELEMETRIA_PADRAO
+  const base = ROTULOS_SERVICOS_CURTOS[t.servico]
+  const vencedora = ROTULOS_SERVICOS_CURTOS[t.vencedora]
+  if (t.trocados > 0) {
+    const unidade = t.trocados === 1 ? 'pixel alterado' : 'pixels alterados'
+    return `${t.trocados} ${unidade} em ${base}: rede aponta ${vencedora} (${t.confianca}%).`
+  }
+  if (t.origem === 'restaurar') {
+    return `Sensor restaurado em ${base}: rede aponta ${vencedora} (${t.confianca}%).`
+  }
+  return REDE_TELEMETRIA_PADRAO
+}
 
 function ChaveServico({ id, ativa, aoClicar }: { id: Servico; ativa: boolean; aoClicar: (id: Servico) => void }) {
   const { ativo, props } = useAtivo()
@@ -47,19 +79,40 @@ function BotaoRuido({ aoClicar }: { aoClicar: () => void }) {
   )
 }
 
+function BotaoRestaurar({ aoClicar }: { aoClicar: () => void }) {
+  const { ativo, props } = useAtivo()
+  return (
+    <button
+      type="button"
+      className="sinapse-rede-restaurar"
+      data-efeito=""
+      data-ativo={ativo ? 'true' : 'false'}
+      onClick={aoClicar}
+      {...props}
+    >
+      <span className="sinapse-rede-restaurar-led" aria-hidden="true" />
+      {REDE_BOTAO_RESTAURAR}
+    </button>
+  )
+}
+
 function CartaoServico({
   id,
   nome,
   vencedora,
+  movimento,
   aoAtivar,
 }: {
-  id: Servico
-  nome: string
-  vencedora: boolean
-  aoAtivar: (s: Servico) => void
+  readonly id: Servico
+  readonly nome: string
+  readonly vencedora: boolean
+  readonly movimento: boolean
+  readonly aoAtivar: (s: Servico) => void
 }) {
   const { ativo, props } = useAtivo()
+  const { ativo: praticaAtiva, props: praticaProps } = useAtivo()
   const anterior = useRef(false)
+  const etapas = SERVICOS_PRATICA[id]
 
   // Só destaca a rede quando `useAtivo()` entra em `ativo` (mouse ou :focus-visible; toque fica no link).
   useEffect(() => {
@@ -67,40 +120,88 @@ function CartaoServico({
     anterior.current = ativo
   }, [ativo, id, aoAtivar])
 
+  const aoAlternarPratica = (e: SyntheticEvent<HTMLDetailsElement>) => {
+    if (!movimento || !e.currentTarget.open) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    if (rect.width > 0 && rect.height > 0) {
+      emitirFx({
+        tipo: 'feixe',
+        rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+        cor: COR_FX_SERVICO[id],
+      })
+    }
+  }
+
   return (
-    <a
-      href="#contato"
-      className="sinapse-servico"
-      data-servico={id}
-      data-vencedora={vencedora ? 'true' : 'false'}
-      data-efeito=""
-      data-ativo={ativo ? 'true' : 'false'}
-      {...props}
-    >
-      <span className="sinapse-servico-no" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </span>
-      <span className="sinapse-servico-nome">{nome}</span>
-      <span className="sinapse-servico-linha">{SERVICOS_LINHAS[id]}</span>
-    </a>
+    <article className="sinapse-servico-item" data-servico={id} data-vencedora={vencedora ? 'true' : 'false'}>
+      <a
+        href="#contato"
+        className="sinapse-servico"
+        data-servico={id}
+        data-vencedora={vencedora ? 'true' : 'false'}
+        data-efeito=""
+        data-ativo={ativo ? 'true' : 'false'}
+        {...props}
+      >
+        <span className="sinapse-servico-no" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className="sinapse-servico-nome">{nome}</span>
+        <span className="sinapse-servico-linha">{SERVICOS_LINHAS[id]}</span>
+      </a>
+      <details className="sinapse-servico-pratica" onToggle={aoAlternarPratica}>
+        <summary
+          className="sinapse-servico-pratica-resumo"
+          data-efeito=""
+          data-ativo={praticaAtiva ? 'true' : 'false'}
+          {...praticaProps}
+        >
+          <span className="sinapse-servico-pratica-mais" aria-hidden="true" />
+          {SERVICOS_PRATICA_TITULO}
+        </summary>
+        <ol className="sinapse-servico-pratica-lista">
+          {etapas.map((etapa) => (
+            <li key={etapa.titulo} className="sinapse-servico-pratica-etapa">
+              <strong className="sinapse-servico-pratica-etapa-titulo">{etapa.titulo}</strong>
+              <span className="sinapse-servico-pratica-etapa-texto">{etapa.texto}</span>
+            </li>
+          ))}
+        </ol>
+      </details>
+    </article>
   )
 }
 
 /**
  * Seção de Serviços (`#servicos`): título com letras espalhadas ao rolar, painel interativo da rede
- * neural vertical (chaves táteis, ruído, canvas e Dendê operador), os 3 cartões alinhados às saídas
- * no desktop (X5) e a frase gigante do atendimento. `mascote` segue a exceção do X4/G7.
+ * neural vertical (chaves táteis, `Ruído`, `Restaurar` condicional, sensor 12×12 com pintura contínua,
+ * telemetria viva, Dendê Operador 32-bit com acting e trilhos de Escada de Jacó), os 3 cartões com
+ * bandeja expansível "Como funciona na prática" alinhados às saídas no desktop (X2, X3, X5) e a frase
+ * gigante do atendimento. `mascote` segue a exceção do X4/G7.
  */
-export function Servicos({ movimento, mascote }: { movimento: boolean; mascote: boolean }) {
+export function Servicos({
+  movimento,
+  mascote,
+  raioX = false,
+  servicoExterno = null,
+}: {
+  readonly movimento: boolean
+  readonly mascote: boolean
+  readonly raioX?: boolean
+  readonly servicoExterno?: { readonly id: number; readonly servico: Servico } | null
+}) {
   const [lendo, setLendo] = useState<Servico | null>(null)
   const [vencedora, setVencedora] = useState<Servico>('site')
   const [acao, setAcao] = useState<AcaoRede | null>(null)
   const [pedidoOperador, setPedidoOperador] = useState<PedidoOperador | null>(null)
   const [ligada, setLigada] = useState(false)
+  const [telemetria, setTelemetria] = useState<TelemetriaRede | null>(null)
+  const [pulsoTrilhos, setPulsoTrilhos] = useState(0)
   const seqAcao = useRef(0)
   const seqOperador = useRef(0)
+  const ultimoExternoRef = useRef(0)
   const palcoRef = useRef<HTMLDivElement>(null)
   const gradeRef = useRef<HTMLDivElement>(null)
   const titulo = useProgresso<HTMLHeadingElement>(movimento, 0.4)
@@ -112,15 +213,40 @@ export function Servicos({ movimento, mascote }: { movimento: boolean; mascote: 
     setAcao({ id: ++seqAcao.current, tipo: 'servico', servico })
   }, [])
 
+  useEffect(() => {
+    if (!servicoExterno || servicoExterno.id === ultimoExternoRef.current) return
+    ultimoExternoRef.current = servicoExterno.id
+    const rafId = requestAnimationFrame(() => {
+      dispararServico(servicoExterno.servico)
+    })
+    return () => cancelAnimationFrame(rafId)
+  }, [servicoExterno, dispararServico])
+
   const dispararRuido = useCallback(() => {
     setAcao({ id: ++seqAcao.current, tipo: 'ruido' })
   }, [])
 
-  const pedirOperador = useCallback((rapido: boolean, aoEncostar: () => void) => {
-    setPedidoOperador({ id: ++seqOperador.current, rapido, aoEncostar })
+  const dispararRestaurar = useCallback(() => {
+    setAcao({ id: ++seqAcao.current, tipo: 'restaurar' })
+  }, [])
+
+  const pedirOperador = useCallback((rapido: boolean, servico: Servico, aoEncostar: () => void) => {
+    setPedidoOperador({ id: ++seqOperador.current, rapido, servico, aoEncostar })
+  }, [])
+
+  const aoTelemetriaMudar = useCallback((dados: TelemetriaRede) => {
+    // O ciclo automático inicial preserva o texto padrão para manter paridade estrita em X3/X4.
+    if (dados.origem === 'ciclo') return
+    setTelemetria(dados)
+  }, [])
+
+  const aoPulsoSaida = useCallback(() => {
+    setPulsoTrilhos((n) => n + 1)
   }, [])
 
   const selecionado = lendo ?? vencedora
+  const trocados = telemetria?.trocados ?? 0
+  const textoTelemetria = formatarTelemetria(telemetria)
 
   return (
     <section
@@ -139,6 +265,7 @@ export function Servicos({ movimento, mascote }: { movimento: boolean; mascote: 
           ))}
         </h2>
         <p className="sinapse-servicos-apoio">{SERVICOS_APOIO}</p>
+        {raioX && <p className="sinapse-xray-chip">{SERVICOS_XRAY_TEXTO}</p>}
         <div
           ref={gradeRef}
           className="sinapse-servicos-grade"
@@ -152,7 +279,10 @@ export function Servicos({ movimento, mascote }: { movimento: boolean; mascote: 
                   <ChaveServico key={s.id} id={s.id} ativa={selecionado === s.id} aoClicar={dispararServico} />
                 ))}
               </div>
-              <BotaoRuido aoClicar={dispararRuido} />
+              <div className="sinapse-rede-acoes">
+                {trocados > 0 && <BotaoRestaurar aoClicar={dispararRestaurar} />}
+                <BotaoRuido aoClicar={dispararRuido} />
+              </div>
             </div>
             <div ref={palcoRef} className="sinapse-rede-palco">
               <Rede
@@ -164,10 +294,21 @@ export function Servicos({ movimento, mascote }: { movimento: boolean; mascote: 
                 aoLendo={setLendo}
                 aoVencer={setVencedora}
                 aoLigadaMudar={setLigada}
+                aoTelemetriaMudar={aoTelemetriaMudar}
+                aoPulsoSaida={aoPulsoSaida}
               />
-              <Operador ativo={mascote} pedido={pedidoOperador} />
+              <Operador ativo={mascote} movimento={movimento} pedido={pedidoOperador} />
             </div>
+            <p
+              className="sinapse-rede-telemetria"
+              role="status"
+              aria-live="polite"
+              data-editado={trocados > 0 ? 'true' : 'false'}
+            >
+              {textoTelemetria}
+            </p>
           </div>
+          <TrilhosEscadaJaco ativo={movimento} vencedora={vencedora} disparoId={pulsoTrilhos} gradeRef={gradeRef} />
           <div className="sinapse-servicos-lista">
             {SERVICOS.map((s) => (
               <CartaoServico
@@ -175,6 +316,7 @@ export function Servicos({ movimento, mascote }: { movimento: boolean; mascote: 
                 id={s.id}
                 nome={s.nome}
                 vencedora={vencedora === s.id}
+                movimento={movimento}
                 aoAtivar={dispararServico}
               />
             ))}

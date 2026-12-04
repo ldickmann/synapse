@@ -1,7 +1,10 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useAtivo } from './ativo'
+import { emitirFx } from './pixel/fx'
+import type { LetraHolograma } from './pixel/holograma'
+import { HologramaRam } from './pixel/HologramaRam'
 
 // Memória RAM em slot DIMM: 8 chips clicáveis de 16 células que guardam "DLK" em ASCII repetido
 // (16 bytes, 2 por chip: 0x44, 0x4C, 0x4B). Sem laço infinito nem animação CSS nas células:
@@ -22,7 +25,12 @@ const CHIPS = 8
 const CELULAS = 16
 const BASE_ENDERECO = 0x4000
 const BYTES_DLK = [0x44, 0x4c, 0x4b] as const
-const LETRAS_DLK = ['D', 'L', 'K'] as const
+const LETRAS_DLK: readonly LetraHolograma[] = ['D', 'L', 'K']
+
+function letraDaPosicao(chip: number, celula: number): LetraHolograma {
+  const indiceByte = chip * 2 + (celula < 8 ? 0 : 1)
+  return LETRAS_DLK[indiceByte % LETRAS_DLK.length] ?? 'D'
+}
 
 const BITS_POR_CHIP: readonly (readonly (0 | 1)[])[] = Array.from({ length: CHIPS }, (_, chip) => {
   const b0 = BYTES_DLK[(chip * 2) % BYTES_DLK.length] ?? 0x44
@@ -52,7 +60,7 @@ function ChipRam({
 }: {
   chip: number
   selecionado: boolean
-  aoClicar: (chip: number) => void
+  aoClicar: (chip: number, evento: MouseEvent<HTMLButtonElement>) => void
 }) {
   const { ativo, props } = useAtivo()
   const baseChip = formatarEndereco(chip, 0)
@@ -67,7 +75,7 @@ function ChipRam({
       data-ativo={ativo ? 'true' : 'false'}
       aria-pressed={selecionado}
       aria-label={`Chip ${chip + 1} da memória RAM, endereço ${baseChip}`}
-      onClick={() => aoClicar(chip)}
+      onClick={(evento) => aoClicar(chip, evento)}
       {...props}
     >
       {bits.map((bit, celula) => (
@@ -78,25 +86,30 @@ function ChipRam({
 }
 
 /**
- * Pente de memória RAM em slot DIMM com 8 chips clicáveis que armazenam `"DLK"` em 128 bits ASCII.
- * Executa rajadas finitas de leitura/escrita por `IntersectionObserver` ou interação direta, sem
- * animação CSS nas células (evitando travar `esperarEntrada()`). Com `ativo === false` (movimento
- * reduzido, X4/G7), permanece estático e responde instantaneamente aos cliques sem temporizadores.
+ * Pente de memória RAM em slot DIMM com holograma 32-bit `"DLK"` e 8 chips clicáveis que armazenam
+ * `"DLK"` em 128 bits ASCII. Executa rajadas finitas de leitura/escrita por `IntersectionObserver`,
+ * interação direta ou ciclo disparado pelo Dendê leitor (`gatilhoCiclo`), sem animação CSS nas células
+ * (evitando travar `esperarEntrada()`). Com `ativo === false` (movimento reduzido, X4/G7), permanece
+ * estático e responde instantaneamente aos cliques sem temporizadores nem células `[data-aceso]`.
  */
 export function Memoria({
   ativo,
   modo,
   escrevendo,
   pulsoExterno,
+  gatilhoCiclo = 0,
   aoMudarModo,
   aoInteragir,
+  aoTrocarLetra,
 }: {
   ativo: boolean
   modo: ModoRam
   escrevendo: boolean
   pulsoExterno: PulsoRam | null
+  gatilhoCiclo?: number
   aoMudarModo: (modo: ModoRam) => void
   aoInteragir: (modo: ModoRam) => void
+  aoTrocarLetra?: (letra: LetraHolograma) => void
 }) {
   const raizRef = useRef<HTMLDivElement>(null)
   const enderecoRef = useRef<HTMLSpanElement>(null)
@@ -104,20 +117,25 @@ export function Memoria({
   const celulasRef = useRef<HTMLElement[]>([])
 
   const [chipSelecionado, setChipSelecionado] = useState<number | null>(null)
+  const [letraAtiva, setLetraAtiva] = useState<LetraHolograma>('D')
+  const [emRajada, setEmRajada] = useState(false)
   const modoCliqueRef = useRef<ModoRam>('escrita')
+  const ultimoChipRef = useRef(-1)
   const estadoRef = useRef({
     geracao: 0,
     timer: 0,
+    timerCiclo: 0,
     visivel: false,
     rajadaInicialFeita: false,
     escrevendoAnt: false,
     ultimoPulsoId: 0,
+    ultimoGatilhoCiclo: 0,
   })
 
-  const callbacksRef = useRef({ aoMudarModo, aoInteragir })
+  const callbacksRef = useRef({ aoMudarModo, aoInteragir, aoTrocarLetra })
   useEffect(() => {
-    callbacksRef.current = { aoMudarModo, aoInteragir }
-  }, [aoMudarModo, aoInteragir])
+    callbacksRef.current = { aoMudarModo, aoInteragir, aoTrocarLetra }
+  }, [aoMudarModo, aoInteragir, aoTrocarLetra])
 
   const limparAcesas = useCallback(() => {
     for (const celula of celulasRef.current) {
@@ -125,12 +143,16 @@ export function Memoria({
     }
   }, [])
 
-  const cancelarRajada = useCallback(() => {
-    const st = estadoRef.current
-    st.geracao++
-    window.clearTimeout(st.timer)
-    limparAcesas()
-  }, [limparAcesas])
+  const cancelarRajada = useCallback(
+    (encerrarEstado = true) => {
+      const st = estadoRef.current
+      st.geracao++
+      window.clearTimeout(st.timer)
+      limparAcesas()
+      if (encerrarEstado) setEmRajada(false)
+    },
+    [limparAcesas],
+  )
 
   const aplicarMostrador = useCallback((chip: number, celula: number, novoModo: ModoRam, tag: string) => {
     const end = enderecoRef.current
@@ -140,6 +162,9 @@ export function Memoria({
     }
     const leg = legendaRef.current
     if (leg !== null) leg.setAttribute('data-ascii', tag)
+    const letra = letraDaPosicao(chip, celula)
+    setLetraAtiva(letra)
+    callbacksRef.current.aoTrocarLetra?.(letra)
     callbacksRef.current.aoMudarModo(novoModo)
   }, [])
 
@@ -151,7 +176,7 @@ export function Memoria({
       tagFinal: string,
       aoIniciarPasso0?: () => void,
     ) => {
-      cancelarRajada()
+      cancelarRajada(false)
       const st = estadoRef.current
       const token = st.geracao
 
@@ -159,6 +184,7 @@ export function Memoria({
         const primeiro = passos[0] ?? { chip: 0, inicio: 0 }
         st.timer = window.setTimeout(() => {
           if (token !== st.geracao) return
+          setEmRajada(false)
           aplicarMostrador(primeiro.chip, primeiro.inicio, novoModo, tagFinal)
         }, 0)
         return
@@ -168,15 +194,20 @@ export function Memoria({
       const avancar = () => {
         if (token !== st.geracao || document.hidden || !st.visivel) {
           limparAcesas()
+          setEmRajada(false)
           return
         }
         limparAcesas()
         if (idx >= passos.length) {
           const ultimo = passos[passos.length - 1] ?? { chip: 0, inicio: 0 }
+          setEmRajada(false)
           aplicarMostrador(ultimo.chip, ultimo.inicio, novoModo, tagFinal)
           return
         }
-        if (idx === 0) aoIniciarPasso0?.()
+        if (idx === 0) {
+          setEmRajada(true)
+          aoIniciarPasso0?.()
+        }
         const passo = passos[idx]
         if (passo === undefined) return
         const { chip, inicio } = passo
@@ -215,34 +246,56 @@ export function Memoria({
     [rodarRajada],
   )
 
-  const aoClicarChip = useCallback(
-    (chip: number) => {
+  const acionarChip = useCallback(
+    (chip: number, pontoFx?: { readonly x: number; readonly y: number }) => {
+      const chipSeguro = ((chip % CHIPS) + CHIPS) % CHIPS
       const proximoModo: ModoRam = modoCliqueRef.current
       modoCliqueRef.current = proximoModo === 'leitura' ? 'escrita' : 'leitura'
+      ultimoChipRef.current = chipSeguro
       // Interação direta garante execução mesmo antes do threshold do IntersectionObserver.
       estadoRef.current.visivel = true
-      setChipSelecionado(chip)
+      setChipSelecionado(chipSeguro)
       callbacksRef.current.aoInteragir(proximoModo)
 
-      const par = PAR_LETRAS_CHIP[chip] ?? 'DL'
+      if (ativo && pontoFx && pontoFx.x > 0 && pontoFx.y > 0) {
+        emitirFx({
+          tipo: 'pcb',
+          x: pontoFx.x,
+          y: pontoFx.y,
+          cor: proximoModo === 'escrita' ? 'rosa' : 'azul',
+        })
+      }
+
+      const par = PAR_LETRAS_CHIP[chipSeguro] ?? 'DL'
+      // Sincroniza endereço, modo e glifo imediatamente no clique (mesmo com cliques rápidos ou RAM parcial na tela).
+      aplicarMostrador(chipSeguro, 0, proximoModo, `chip ${chipSeguro + 1} [${par}]`)
       if (!ativo) {
         cancelarRajada()
-        aplicarMostrador(chip, 0, proximoModo, `chip ${chip + 1} [${par}]`)
         return
       }
 
       // Varre os 4 blocos do chip clicado, 1 passo no chip seguinte e retorna ao início do chip clicado.
       const passos = [
-        { chip, inicio: 0 },
-        { chip, inicio: 4 },
-        { chip, inicio: 8 },
-        { chip, inicio: 12 },
-        { chip: (chip + 1) % CHIPS, inicio: 0 },
-        { chip, inicio: 0 },
+        { chip: chipSeguro, inicio: 0 },
+        { chip: chipSeguro, inicio: 4 },
+        { chip: chipSeguro, inicio: 8 },
+        { chip: chipSeguro, inicio: 12 },
+        { chip: (chipSeguro + 1) % CHIPS, inicio: 0 },
+        { chip: chipSeguro, inicio: 0 },
       ]
-      rodarRajada(passos, proximoModo, 185, `chip ${chip + 1} [${par}]`)
+      rodarRajada(passos, proximoModo, 185, `chip ${chipSeguro + 1} [${par}]`)
     },
     [ativo, aplicarMostrador, cancelarRajada, rodarRajada],
+  )
+
+  const aoClicarChip = useCallback(
+    (chip: number, evento: MouseEvent<HTMLButtonElement>) => {
+      const rect = evento.currentTarget.getBoundingClientRect()
+      const x = evento.clientX > 0 ? evento.clientX : rect.left + rect.width / 2
+      const y = evento.clientY > 0 ? evento.clientY : rect.top + rect.height / 2
+      acionarChip(chip, { x, y })
+    },
+    [acionarChip],
   )
 
   // Captura as 128 células uma vez, dispara a rajada inicial ao entrar na tela e pausa fora de foco/viewport.
@@ -276,7 +329,8 @@ export function Memoria({
     observer.observe(raiz)
 
     return () => {
-      cancelarRajada()
+      cancelarRajada(false)
+      window.clearTimeout(st.timerCiclo)
       document.removeEventListener('visibilitychange', aoMudarVisibilidade)
       observer.disconnect()
       celulasRef.current = []
@@ -303,11 +357,34 @@ export function Memoria({
     dispararRajadaGeral(pulsoExterno.modo)
   }, [pulsoExterno, dispararRajadaGeral])
 
+  // Avança e aciona o próximo chip (0..7) quando o Dendê Leitor Rosa dispara um ciclo.
+  useEffect(() => {
+    const st = estadoRef.current
+    if (gatilhoCiclo <= st.ultimoGatilhoCiclo) return
+    st.ultimoGatilhoCiclo = gatilhoCiclo
+    window.clearTimeout(st.timerCiclo)
+    st.timerCiclo = window.setTimeout(() => {
+      const proximoChip = (ultimoChipRef.current + 1) % CHIPS
+      const botaoChip = raizRef.current?.querySelector<HTMLButtonElement>(
+        `.sinapse-ram-chip[data-chip="${proximoChip}"]`,
+      )
+      const rect = botaoChip?.getBoundingClientRect()
+      const pontoFx =
+        rect && rect.width > 0 && rect.height > 0
+          ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+          : undefined
+      acionarChip(proximoChip, pontoFx)
+    }, 0)
+  }, [gatilhoCiclo, acionarChip])
+
   return (
     <div ref={raizRef} className="sinapse-ram" data-modo={modo}>
       <div className="sinapse-ram-slot">
         <span className="sinapse-ram-trava" aria-hidden="true" />
         <div className="sinapse-ram-pente">
+          <div className="sinapse-ram-visor" aria-hidden="true">
+            <HologramaRam letra={letraAtiva} modo={modo} animando={emRajada} movimento={ativo} />
+          </div>
           <div className="sinapse-ram-chips" role="group" aria-label="Chips da memória RAM">
             {Array.from({ length: CHIPS }, (_, chip) => (
               <ChipRam key={chip} chip={chip} selecionado={chipSelecionado === chip} aoClicar={aoClicarChip} />

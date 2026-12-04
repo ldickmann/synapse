@@ -1,0 +1,42 @@
+/* Camada global de PixelFX (Canvas 2D dual-buffer) e chips técnicos do Modo Raio-X.
+   Cores vêm exclusivamente de app/tokens.css (G26). */
+
+.sinapse-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+.sinapse-mascote-canvas {
+  image-rendering: pixelated;
+}
+
+/* Chips técnicos do Modo Raio-X: só aparecem quando [data-xray="true"] está ativo na página. */
+.sinapse-xray-chip {
+  display: none;
+}
+
+.sinapse-invol[data-xray="true"] .sinapse-xray-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-sinapse-azul);
+  background: var(--color-sinapse-fundo-baixo);
+  border: 1px solid var(--color-sinapse-azul);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--color-sinapse-azul) 35%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sinapse-fx {
+    display: none;
+  }
+}

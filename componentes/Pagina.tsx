@@ -1,16 +1,24 @@
 'use client'
 
-import { useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { prefereMovimentoReduzido } from '@/lib/capacidades'
+import type { Servico } from '@/lib/oferta'
 import { Cabecalho } from './Cabecalho'
 import { Carregamento } from './Carregamento'
 import { Contato, Rodape } from './Contato'
 import { Fundo } from './Fundo'
 import { Hero } from './Hero'
 import { Perguntas } from './Perguntas'
+import { CamadaFx } from './pixel/CamadaFx'
 import { Servicos } from './Servicos'
 import { Sobre } from './Sobre'
 import { Trabalhos } from './Trabalhos'
+
+/** Pedido externo para pré-selecionar e disparar um serviço específico na rede neural. */
+export type PedidoServicoExterno = {
+  readonly id: number
+  readonly servico: Servico
+}
 
 const semAssinatura = () => () => undefined
 
@@ -21,12 +29,13 @@ function assinarMovimento(aoMudar: () => void): () => void {
 }
 
 /**
- * Invólucro da página, dono de `data-motion` ("normal" ou "reduzido") e `data-pronto`
- * (true depois da hidratação, quando o canvas das sinapses e os efeitos por JavaScript entram).
+ * Invólucro da página, dono de `data-motion` ("normal" ou "reduzido"), `data-pronto`
+ * (true depois da hidratação, quando o canvas das sinapses e os efeitos por JavaScript entram)
+ * e dos estados compartilhados (`raioX`, `aberturaSeq`, `servicoExterno`).
  * O HTML do servidor já tem o texto inteiro e o quadriculado em CSS (X3, X4).
  * A `assinatura` chega renderizada de app/page.tsx, de servidor, para não entrar no JS do cliente.
  */
-export function Pagina({ assinatura }: { assinatura: ReactNode }) {
+export function Pagina({ assinatura }: { readonly assinatura: ReactNode }) {
   const pronto = useSyncExternalStore(
     semAssinatura,
     () => true,
@@ -34,25 +43,42 @@ export function Pagina({ assinatura }: { assinatura: ReactNode }) {
   )
   const reduzido = useSyncExternalStore(assinarMovimento, prefereMovimentoReduzido, () => false)
   const movimento = pronto && !reduzido
+  const [raioX, setRaioX] = useState(false)
+  const [aberturaSeq, setAberturaSeq] = useState(0)
+  const [secaoAtiva, setSecaoAtiva] = useState('topo')
+  const [servicoExterno, setServicoExterno] = useState<PedidoServicoExterno | null>(null)
+  const seqServicoRef = useRef(0)
+
+  const alternarRaioX = useCallback(() => {
+    setRaioX((atual) => !atual)
+  }, [])
+
+  const selecionarServicoExterno = useCallback((servico: Servico) => {
+    setServicoExterno({ id: ++seqServicoRef.current, servico })
+  }, [])
 
   return (
     <div
       className="sinapse-invol"
       data-motion={reduzido ? 'reduzido' : 'normal'}
       data-pronto={pronto ? 'true' : 'false'}
+      data-xray={raioX ? 'true' : 'false'}
+      data-abertura-seq={aberturaSeq}
+      data-servico-externo={servicoExterno?.servico}
     >
-      <Carregamento />
+      <Carregamento ativo={movimento} sequenciaReplay={aberturaSeq} />
       <Fundo ativo={movimento} />
-      <Cabecalho />
+      <CamadaFx ativo={movimento} />
+      <Cabecalho movimento={movimento} secaoAtiva={secaoAtiva} aoMudarSecao={setSecaoAtiva} />
       <main>
-        <Hero movimento={movimento} />
-        <Servicos movimento={movimento} mascote={pronto} />
-        <Trabalhos movimento={movimento} />
-        <Sobre movimento={movimento} />
-        <Perguntas movimento={movimento} />
-        <Contato movimento={movimento} />
+        <Hero movimento={movimento} raioX={raioX} aoSelecionarServico={selecionarServicoExterno} />
+        <Servicos movimento={movimento} mascote={pronto} raioX={raioX} servicoExterno={servicoExterno} />
+        <Trabalhos movimento={movimento} raioX={raioX} />
+        <Sobre movimento={movimento} raioX={raioX} aoAlternarRaioX={alternarRaioX} />
+        <Perguntas movimento={movimento} raioX={raioX} />
+        <Contato movimento={movimento} raioX={raioX} />
       </main>
-      <Rodape />
+      <Rodape aoReverAbertura={() => setAberturaSeq((n) => n + 1)} />
       <div className="sinapse-assinatura">{assinatura}</div>
     </div>
   )

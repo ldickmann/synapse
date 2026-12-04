@@ -1,17 +1,17 @@
 // Capturas de `/` contra `pnpm start`, em verificacao/screenshots/:
-//   <hero|pico|quem|final>-<375|1440>.png (pico: serviços; quem: seção Quem faz) e foco-1440.png.
+//   <hero|pico|trabalhos|quem|final>-<375|1440>.png (pico: serviços; quem: seção Quem faz) e foco-1440.png.
 // Uso: node scripts/screenshots.ts   (env opcional: PORTA=3000)
 import { existsSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { chromium, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
 import { CELULAR_375, DESKTOP, esperarEntrada } from '../tests/comum.ts'
 
-type Estado = 'hero' | 'pico' | 'quem' | 'final'
+type Estado = 'hero' | 'pico' | 'trabalhos' | 'quem' | 'final'
 
 const RAIZ = path.resolve(import.meta.dirname, '..')
 const PASTA = path.join(RAIZ, 'verificacao', 'screenshots')
 const BASE = `http://localhost:${process.env.PORTA ?? 3000}`
-const ESTADOS: Estado[] = ['hero', 'pico', 'quem', 'final']
+const ESTADOS: Estado[] = ['hero', 'pico', 'trabalhos', 'quem', 'final']
 type Largura = { largura: number; opcoes: BrowserContextOptions }
 const LARGURAS: Largura[] = [
   { largura: 375, opcoes: CELULAR_375 },
@@ -67,6 +67,39 @@ async function pico(page: Page, contexto: string): Promise<void> {
   await page.waitForTimeout(800)
 }
 
+/** Seção Trabalhos no alto da tela, com revelação concluída e todas as imagens 4:3 carregadas. */
+async function trabalhos(page: Page, contexto: string): Promise<void> {
+  const secao = page.locator('#trabalhos')
+  if ((await secao.count()) === 0) {
+    falhas.push(`${contexto}: seção #trabalhos não encontrada`)
+    return
+  }
+  await secao.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
+  await page.locator('#trabalhos[data-visto="true"]').waitFor({ state: 'attached', timeout: 5000 })
+  await page.waitForFunction(
+    () => {
+      const raiz = document.querySelector('#trabalhos')
+      if (!raiz) return true
+      const imgs = Array.from(raiz.querySelectorAll('img'))
+      const imgsProntas =
+        imgs.length > 0 && imgs.every((img) => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0)
+      if (!imgsProntas) return false
+      const emAnimacao = document.getAnimations().some((anim) => {
+        const alvo = anim.effect instanceof KeyframeEffect ? anim.effect.target : null
+        return (
+          alvo instanceof Element &&
+          raiz.contains(alvo) &&
+          anim.playState === 'running' &&
+          anim.effect?.getComputedTiming().iterations !== Infinity
+        )
+      })
+      return !emAnimacao
+    },
+    undefined,
+    { timeout: 8000 },
+  )
+}
+
 /** Seção Quem faz no alto da tela, aguardando revelação e fim da rajada inicial da RAM. */
 async function quem(page: Page, contexto: string): Promise<void> {
   const secao = page.locator('#quem')
@@ -116,6 +149,7 @@ async function capturarLargura(navegador: Browser, largura: number, opcoes: Brow
     await capturar(page, `hero-${largura}.png`)
     for (const [estado, executar] of [
       ['pico', pico],
+      ['trabalhos', trabalhos],
       ['quem', quem],
       ['final', final],
     ] as const) {

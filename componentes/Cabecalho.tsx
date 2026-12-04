@@ -1,36 +1,329 @@
 'use client'
 
+import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type RefObject } from 'react'
 import { NOME_COMPLETO } from '@/lib/marca'
-import { NAV } from '@/lib/texto'
+import { CABECALHO_MENU_ABRIR, CABECALHO_MENU_FECHAR, NAV, NAV_DESCRICOES } from '@/lib/texto'
 import { useAtivo } from './ativo'
+import { PasseioDende } from './mascote/PasseioDende'
 import { Monograma } from './Monograma'
-import { Mascote } from './Mascote'
+import { emitirFx } from './pixel/fx'
 
-function LinkNav({ href, rotulo }: { href: string; rotulo: string }) {
+const SECOES_OBSERVADAS = ['topo', 'servicos', 'trabalhos', 'quem', 'perguntas', 'contato'] as const
+const CONSULTA_MOBILE = '(max-width: 767.98px)'
+const CONSULTA_DESKTOP_LARGO = '(min-width: 1024px)'
+
+const PIXEIS_GRADE_3X3: readonly (readonly [number, number])[] = [
+  [1, 1],
+  [4, 1],
+  [7, 1],
+  [1, 4],
+  [4, 4],
+  [7, 4],
+  [1, 7],
+  [4, 7],
+  [7, 7],
+]
+
+const PIXEIS_FECHAR_X: readonly (readonly [number, number])[] = [
+  [1, 1],
+  [2, 2],
+  [3, 3],
+  [4, 4],
+  [5, 5],
+  [6, 6],
+  [7, 7],
+  [7, 1],
+  [6, 2],
+  [5, 3],
+  [3, 5],
+  [2, 6],
+  [1, 7],
+]
+
+/** Propriedades do cabeçalho fixo com fio sináptico, scroll-spy, gaveta mobile e Dendê 1:1. */
+export type PropsCabecalho = {
+  readonly movimento: boolean
+  readonly secaoAtiva: string
+  readonly aoMudarSecao: (id: string) => void
+}
+
+function assinarMedia(consulta: string) {
+  return (aoMudar: () => void): (() => void) => {
+    const mql = window.matchMedia(consulta)
+    mql.addEventListener('change', aoMudar)
+    return () => mql.removeEventListener('change', aoMudar)
+  }
+}
+
+const assinarMobile = assinarMedia(CONSULTA_MOBILE)
+const assinarDesktopLargo = assinarMedia(CONSULTA_DESKTOP_LARGO)
+const lerMobile = () => window.matchMedia(CONSULTA_MOBILE).matches
+const lerDesktopLargo = () => window.matchMedia(CONSULTA_DESKTOP_LARGO).matches
+const snapshotFalso = () => false
+
+function detectarSecaoAtiva(alturaHeader: number): string {
+  const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+  if (maxScroll > 0 && window.scrollY >= maxScroll - 24) return 'contato'
+
+  const linhaRef = Math.max(alturaHeader + 80, Math.round(window.innerHeight * 0.38))
+  let ativa = 'topo'
+  for (const id of SECOES_OBSERVADAS) {
+    const el = document.getElementById(id)
+    if (!el) continue
+    if (el.getBoundingClientRect().top <= linhaRef) ativa = id
+  }
+  return ativa
+}
+
+function LinkNav({ href, rotulo, atual }: { readonly href: string; readonly rotulo: string; readonly atual: boolean }) {
   const { ativo, props } = useAtivo()
   return (
-    <a href={href} className="sinapse-nav-link" data-efeito="" data-ativo={ativo ? 'true' : 'false'} {...props}>
+    <a
+      href={href}
+      className="sinapse-nav-link"
+      aria-current={atual ? 'location' : undefined}
+      data-efeito=""
+      data-ativo={ativo ? 'true' : 'false'}
+      {...props}
+    >
       <span className="sinapse-nav-pixel" aria-hidden="true" />
       {rotulo}
     </a>
   )
 }
 
-/** Cabeçalho fixo: monograma, nome, navegação e o Dendê passeando pela barra como o pássaro do modelo. */
-export function Cabecalho() {
+function LinkGaveta({
+  href,
+  rotulo,
+  descricao,
+  atual,
+  aoClicar,
+}: {
+  readonly href: string
+  readonly rotulo: string
+  readonly descricao: string
+  readonly atual: boolean
+  readonly aoClicar: (e: MouseEvent<HTMLAnchorElement>) => void
+}) {
+  const { ativo, props } = useAtivo()
   return (
-    <header className="sinapse-cabecalho">
+    <a
+      href={href}
+      className="sinapse-gaveta-link"
+      aria-current={atual ? 'location' : undefined}
+      data-efeito=""
+      data-ativo={ativo ? 'true' : 'false'}
+      onClick={aoClicar}
+      {...props}
+    >
+      <span className="sinapse-gaveta-rotulo">
+        <span className="sinapse-nav-pixel" aria-hidden="true" />
+        {rotulo}
+      </span>
+      {descricao && <span className="sinapse-gaveta-desc">{descricao}</span>}
+    </a>
+  )
+}
+
+function BotaoMenuMobile({
+  aberto,
+  aoAlternar,
+  botaoRef,
+}: {
+  readonly aberto: boolean
+  readonly aoAlternar: () => void
+  readonly botaoRef: RefObject<HTMLButtonElement | null>
+}) {
+  const { ativo, props } = useAtivo()
+  const pixeis = aberto ? PIXEIS_FECHAR_X : PIXEIS_GRADE_3X3
+
+  return (
+    <button
+      ref={botaoRef}
+      type="button"
+      className="sinapse-burger"
+      aria-expanded={aberto}
+      aria-controls="sinapse-gaveta-mobile"
+      aria-label={aberto ? CABECALHO_MENU_FECHAR : CABECALHO_MENU_ABRIR}
+      data-efeito=""
+      data-ativo={ativo ? 'true' : 'false'}
+      onClick={aoAlternar}
+      {...props}
+    >
+      <svg viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+        {pixeis.map(([x, y]) => (
+          <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="currentColor" />
+        ))}
+      </svg>
+    </button>
+  )
+}
+
+/**
+ * Cabeçalho fixo: monograma, nome, fio sináptico de progresso, scroll-spy com `aria-current="location"`,
+ * Dendê quadrado 1:1 no desktop (>= 1024 px) e gaveta mobile sob demanda (< 768 px, sem montar `[data-efeito]`
+ * oculto em 1440 px para preservar X2).
+ */
+export function Cabecalho({ movimento, secaoAtiva, aoMudarSecao }: PropsCabecalho) {
+  const ehMobile = useSyncExternalStore(assinarMobile, lerMobile, snapshotFalso)
+  const ehDesktopLargo = useSyncExternalStore(assinarDesktopLargo, lerDesktopLargo, snapshotFalso)
+  const [gavetaAberta, setGavetaAberta] = useState(false)
+  const mostrarGaveta = ehMobile && gavetaAberta
+
+  const headerRef = useRef<HTMLElement>(null)
+  const burgerRef = useRef<HTMLButtonElement>(null)
+  const gavetaRef = useRef<HTMLElement>(null)
+  const fioProgressoRef = useRef<HTMLDivElement>(null)
+  const fioCometaRef = useRef<HTMLSpanElement>(null)
+  const movimentoRef = useRef(movimento)
+  const aoMudarSecaoRef = useRef(aoMudarSecao)
+  const secaoAnteriorRef = useRef('')
+
+  useEffect(() => {
+    movimentoRef.current = movimento
+    aoMudarSecaoRef.current = aoMudarSecao
+  }, [movimento, aoMudarSecao])
+
+  // Fio sináptico passivo + scroll-spy sob demanda (zero rAF ocioso e sem preventDefault — G15).
+  useEffect(() => {
+    let rafId = 0
+
+    const medir = () => {
+      rafId = 0
+      const header = headerRef.current
+      const alturaHeader = header ? header.offsetHeight : 64
+      const larguraHeader = header ? header.clientWidth : window.innerWidth
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+      const progresso = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0
+
+      if (movimentoRef.current) {
+        const barra = fioProgressoRef.current
+        const cometa = fioCometaRef.current
+        if (barra) barra.style.transform = `scaleX(${progresso.toFixed(4)})`
+        if (cometa) {
+          if (progresso > 0.002) {
+            const xCometa = Math.max(0, Math.min(larguraHeader - 6, Math.round(progresso * larguraHeader) - 3))
+            cometa.style.opacity = '1'
+            cometa.style.transform = `translateX(${xCometa}px)`
+          } else {
+            cometa.style.opacity = '0'
+          }
+        }
+      }
+
+      const ativa = detectarSecaoAtiva(alturaHeader)
+      const anterior = secaoAnteriorRef.current
+      if (ativa !== anterior) {
+        secaoAnteriorRef.current = ativa
+        aoMudarSecaoRef.current(ativa)
+        if (anterior !== '' && movimentoRef.current) {
+          const alvo = document.getElementById(ativa)
+          const topo = alvo ? alvo.getBoundingClientRect().top : alturaHeader + 4
+          const y = Math.min(window.innerHeight - 8, Math.max(alturaHeader + 4, topo))
+          emitirFx({ tipo: 'ignicao', y, cor: 'dourado' })
+        }
+      }
+    }
+
+    const agendar = () => {
+      if (rafId !== 0) return
+      rafId = requestAnimationFrame(medir)
+    }
+
+    agendar()
+    window.addEventListener('scroll', agendar, { passive: true })
+    window.addEventListener('resize', agendar, { passive: true })
+
+    return () => {
+      window.removeEventListener('scroll', agendar)
+      window.removeEventListener('resize', agendar)
+      if (rafId !== 0) cancelAnimationFrame(rafId)
+    }
+  }, [])
+
+  // Gerencia feixe de abertura, Escape com retorno de foco e clique fora na gaveta mobile.
+  useEffect(() => {
+    if (!mostrarGaveta) return
+
+    let rafFeixe = 0
+    if (movimentoRef.current) {
+      rafFeixe = requestAnimationFrame(() => {
+        const rect = gavetaRef.current?.getBoundingClientRect()
+        if (!rect || rect.width <= 0 || rect.height <= 0) return
+        emitirFx({
+          tipo: 'feixe',
+          rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+          cor: 'dourado',
+        })
+      })
+    }
+
+    const aoTecla = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setGavetaAberta(false)
+      burgerRef.current?.focus()
+    }
+
+    const aoPonteiroFora = (e: PointerEvent) => {
+      const alvo = e.target
+      if (!(alvo instanceof Node)) return
+      if (headerRef.current?.contains(alvo)) return
+      setGavetaAberta(false)
+    }
+
+    document.addEventListener('keydown', aoTecla)
+    document.addEventListener('pointerdown', aoPonteiroFora, { passive: true })
+    return () => {
+      if (rafFeixe !== 0) cancelAnimationFrame(rafFeixe)
+      document.removeEventListener('keydown', aoTecla)
+      document.removeEventListener('pointerdown', aoPonteiroFora)
+    }
+  }, [mostrarGaveta])
+
+  const aoClicarLinkGaveta = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (movimento && (e.clientX > 0 || e.clientY > 0)) {
+      emitirFx({ tipo: 'ondas', x: e.clientX, y: e.clientY, cor: 'dourado' })
+    }
+    setGavetaAberta(false)
+  }
+
+  return (
+    <header ref={headerRef} className="sinapse-cabecalho">
       <a href="#topo" className="sinapse-marca" aria-label={`${NOME_COMPLETO}, início da página`}>
         <Monograma />
         <span className="sinapse-marca-nome">{NOME_COMPLETO}</span>
       </a>
+
+      {ehDesktopLargo && <PasseioDende movimento={movimento} secaoAtiva={secaoAtiva} />}
+
       <nav className="sinapse-nav" aria-label="Seções">
         {NAV.map((item) => (
-          <LinkNav key={item.href} {...item} />
+          <LinkNav key={item.href} {...item} atual={secaoAtiva === item.href.slice(1)} />
         ))}
       </nav>
-      <div className="sinapse-passeio" aria-hidden="true">
-        <Mascote variante="passeio" className="sinapse-mascote-dourado" />
+
+      {ehMobile && (
+        <BotaoMenuMobile aberto={mostrarGaveta} aoAlternar={() => setGavetaAberta((a) => !a)} botaoRef={burgerRef} />
+      )}
+
+      {mostrarGaveta && (
+        <nav ref={gavetaRef} id="sinapse-gaveta-mobile" className="sinapse-gaveta-mobile" aria-label="Seções do site">
+          {NAV.map((item) => (
+            <LinkGaveta
+              key={item.href}
+              href={item.href}
+              rotulo={item.rotulo}
+              descricao={NAV_DESCRICOES[item.href] ?? ''}
+              atual={secaoAtiva === item.href.slice(1)}
+              aoClicar={aoClicarLinkGaveta}
+            />
+          ))}
+        </nav>
+      )}
+
+      <div className="sinapse-fio" aria-hidden="true">
+        <div ref={fioProgressoRef} className="sinapse-fio-progresso" />
+        <span ref={fioCometaRef} className="sinapse-fio-cometa" />
       </div>
     </header>
   )

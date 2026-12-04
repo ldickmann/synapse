@@ -1,8 +1,9 @@
 // Critérios de aceite de `/` (docs/especificacao.md §5), contra `pnpm start`.
 // Uso: pnpm build && pnpm verificar:testes   (um só: pnpm verificar:testes tests/site.spec.ts -g "X2")
 import { expect, test, type BrowserContextOptions, type Page } from '@playwright/test'
-import { linkWhatsApp } from '../lib/contato.ts'
+import { linkWhatsApp, montarMensagemWhatsApp } from '../lib/contato.ts'
 import { NOME_COMPLETO } from '../lib/marca.ts'
+import { TRABALHOS_REAIS } from '../lib/trabalhos.ts'
 import { CELULAR, CELULAR_375, DESKTOP, esperarEntrada } from './comum.ts'
 
 async function conferirLinksWhatsApp(page: Page, minimo: number): Promise<void> {
@@ -470,11 +471,31 @@ test.describe('X4 movimento reduzido: página estática e completa (1440)', () =
     await page.goto('/')
     await expect(page.locator('[data-motion="reduzido"]').first()).toBeAttached()
     await esperarEntrada(page)
-    // Exceção do X4: o reset de movimento reduzido em app/globals.css não pode zerar a duração das poses.
-    const duracaoPose = await page
-      .locator('.sinapse-cabecalho .sinapse-mascote-copa')
-      .evaluate((el) => Number.parseFloat(getComputedStyle(el).animationDuration))
-    expect(duracaoPose, 'duração da pose do mascote no cabeçalho com movimento reduzido (s)').toBeGreaterThanOrEqual(1)
+    // Exceção do X4: o Dendê do cabeçalho roda em canvas quadrado 1:1 com ciclo discreto de poses >= 1 s.
+    const mascoteCabecalho = page.locator('.sinapse-cabecalho .sinapse-mascote')
+    await expect(mascoteCabecalho).toHaveAttribute('data-mascote', '')
+    const dadosMascote = await mascoteCabecalho.evaluate((el) => {
+      const caixa = el.getBoundingClientRect()
+      const cicloMs = Number(el.getAttribute('data-ciclo-ms'))
+      let pixelsVisiveis = 0
+      if (el instanceof HTMLCanvasElement) {
+        const ctx = el.getContext('2d')
+        if (ctx && el.width > 0 && el.height > 0) {
+          const dados = ctx.getImageData(0, 0, el.width, el.height).data
+          for (let i = 3; i < dados.length; i += 4) {
+            if ((dados[i] ?? 0) > 0) pixelsVisiveis += 1
+          }
+        }
+      }
+      return { largura: caixa.width, altura: caixa.height, cicloMs, pixelsVisiveis }
+    })
+    expect(dadosMascote.largura, 'largura do Dendê do cabeçalho (px)').toBeGreaterThanOrEqual(36)
+    expect(
+      Math.abs(dadosMascote.largura - dadosMascote.altura),
+      'razão quadrada 1:1 do Dendê do cabeçalho',
+    ).toBeLessThanOrEqual(0.5)
+    expect(dadosMascote.cicloMs, 'ciclo de poses do Dendê do cabeçalho (ms)').toBeGreaterThanOrEqual(1000)
+    expect(dadosMascote.pixelsVisiveis, 'pixels renderizados no canvas do Dendê do cabeçalho').toBeGreaterThan(20)
     // Visíveis antes de rolar: nada espera a rolagem para aparecer.
     const visiveis = await page.evaluate(() =>
       Array.from(document.querySelectorAll('section')).map((secao) => {
@@ -740,5 +761,440 @@ test.describe('X7 telefone em linha única e placa interativa de Quem faz', () =
     } finally {
       await contextoReduzido.close()
     }
+  })
+})
+
+test.describe('Fase 2: gaveta mobile em 375×667', () => {
+  test.use(CELULAR_375)
+  test('gaveta mobile: botão 3×3 ≥ 44×44 px abre, fecha com Escape devolvendo foco e fecha ao escolher seção', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await esperarEntrada(page)
+
+    const botao = page.locator('.sinapse-burger')
+    await expect(botao).toBeVisible()
+    await expect(botao).toHaveAttribute('aria-expanded', 'false')
+    const caixa = await botao.boundingBox()
+    expect(caixa, 'dimensões do botão 3×3').not.toBeNull()
+    if (caixa) {
+      expect(caixa.width, 'largura mínima de toque do botão 3×3').toBeGreaterThanOrEqual(44)
+      expect(caixa.height, 'altura mínima de toque do botão 3×3').toBeGreaterThanOrEqual(44)
+    }
+
+    const gaveta = page.locator('#sinapse-gaveta-mobile')
+    await expect(gaveta).toHaveCount(0)
+
+    await botao.click()
+    await expect(botao).toHaveAttribute('aria-expanded', 'true')
+    await expect(gaveta).toBeVisible()
+    await expect(gaveta.locator('a')).toHaveCount(5)
+
+    await page.keyboard.press('Escape')
+    await expect(gaveta).toHaveCount(0)
+    await expect(botao).toHaveAttribute('aria-expanded', 'false')
+    await expect(botao).toBeFocused()
+
+    await botao.click()
+    await expect(gaveta).toBeVisible()
+    await gaveta.locator('a[href="#quem"]').click()
+    await expect(gaveta).toHaveCount(0)
+    await expect(botao).toHaveAttribute('aria-expanded', 'false')
+  })
+})
+
+test.describe('Fase 2: scroll-spy, Dendê 1:1 e Rever abertura (1440)', () => {
+  test.use(DESKTOP)
+  test('cabeçalho e rodapé: scroll-spy marca aria-current="location", Dendê exibe dica e Rever abertura reexecuta cortina', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await esperarEntrada(page)
+
+    await expect(page.locator('.sinapse-burger')).toHaveCount(0)
+    await expect(page.locator('.sinapse-boot-canvas')).toHaveCount(0)
+
+    const dendeBtn = page.locator('.sinapse-passeio-btn')
+    await expect(dendeBtn).toBeVisible()
+    await dendeBtn.click()
+    const dica = page.locator('.sinapse-dende-dica')
+    await expect(dica).toHaveAttribute('data-visivel', 'true')
+    expect((await dica.textContent())?.trim().length ?? 0, 'texto da dica contextual do Dendê').toBeGreaterThan(3)
+
+    await page.locator('#quem').scrollIntoViewIfNeeded()
+    await expect(page.locator('.sinapse-nav-link[href="#quem"]')).toHaveAttribute('aria-current', 'location')
+
+    const botaoRever = page.getByRole('button', { name: 'Rever abertura' })
+    await botaoRever.scrollIntoViewIfNeeded()
+    await expect(botaoRever).toBeVisible()
+    await botaoRever.click()
+    await expect(page.locator('.sinapse-invol')).toHaveAttribute('data-abertura-seq', '1')
+    await expect(page.locator('.sinapse-boot-canvas')).toHaveCount(0, { timeout: 4000 })
+  })
+})
+
+test.describe('Fase 3: Hero re-decodificável, Dendê 32-bit pousado e Marquee clicável (1440)', () => {
+  test.use(DESKTOP)
+  test('Hero: clique em palavra preserva texto (X3) e clique em "Sistemas" no marquee seleciona sistema em #servicos', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await esperarEntrada(page)
+
+    const antes = await textoDoMain(page)
+    const primeiraPalavra = page.locator('.sinapse-palavra-btn').first()
+    await primeiraPalavra.click()
+    await expect(primeiraPalavra.locator('.sinapse-decod-real')).toHaveText('Lucas')
+    await expect(page.locator('[data-decodificando="true"]')).toHaveCount(0, { timeout: 3000 })
+    const depois = await textoDoMain(page)
+    expect(depois.visivel, 're-decodificação preserva texto visível de main (X3)').toBe(antes.visivel)
+
+    // Dendê 32-bit pousado no Hero responde ao clique sem adicionar texto órfão no DOM.
+    const pousoBtn = page.locator('.sinapse-pouso-btn')
+    await expect(pousoBtn).toBeVisible()
+    await pousoBtn.click()
+    await expect(page.locator('.sinapse-balao')).toHaveAttribute('data-forcado', 'true')
+
+    // Clique em "Sistemas" no marquee navega para #servicos e pré-seleciona `sistema` na rede.
+    const linkSistemas = page.locator('.sinapse-papel-link', { hasText: 'Sistemas' })
+    await linkSistemas.click()
+    await expect(page.locator('.sinapse-invol')).toHaveAttribute('data-servico-externo', 'sistema')
+    await expect(page.locator('.sinapse-servicos-grade')).toHaveAttribute('data-vencedora', 'sistema', {
+      timeout: 5000,
+    })
+  })
+})
+
+test.describe('Fase 4: pintura contínua 12×12, Restaurar, telemetria viva, Operador 32-bit e bandeja prática (1440)', () => {
+  test.use(DESKTOP)
+  test('Serviços: arrasto no sensor 12×12 altera telemetria e exibe Restaurar, Restaurar limpa ruído e bandeja prática abre 3 etapas', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await esperarEntrada(page)
+
+    const grade = page.locator('.sinapse-servicos-grade')
+    await grade.scrollIntoViewIfNeeded()
+
+    // Dendê Operador 32-bit (canvas 76x46 com data-mascote) e trilhos de Escada de Jacó montados.
+    const operadorCanvas = page.locator('.sinapse-operador-canvas')
+    await expect(operadorCanvas).toHaveAttribute('data-mascote', '')
+    await expect(page.locator('.sinapse-trilhos-jaco')).toBeVisible()
+
+    // Telemetria começa no texto padrão e botão Restaurar começa oculto.
+    const telemetria = page.locator('.sinapse-rede-telemetria')
+    const restaurar = page.locator('.sinapse-rede-restaurar')
+    await expect(telemetria).toContainText('sensor 12×12')
+    await expect(restaurar).toHaveCount(0)
+
+    // Arrasto contínuo sobre a sobreposição .sinapse-sensor-toque pinta múltiplas células 12×12.
+    const sensor = page.locator('.sinapse-sensor-toque')
+    await expect(sensor).toBeVisible()
+    const caixa = await sensor.boundingBox()
+    expect(caixa, 'dimensões da sobreposição .sinapse-sensor-toque').not.toBeNull()
+    if (caixa) {
+      await page.mouse.move(caixa.x + 6, caixa.y + 6)
+      await page.mouse.down()
+      await page.mouse.move(caixa.x + caixa.width * 0.45, caixa.y + 6, { steps: 6 })
+      await page.mouse.move(caixa.x + caixa.width * 0.45, caixa.y + caixa.height * 0.45, { steps: 6 })
+      await page.mouse.up()
+    }
+
+    await expect(telemetria).toHaveAttribute('data-editado', 'true')
+    await expect(telemetria).toContainText(/pixel(s)? alterado(s)?/i)
+    await expect(restaurar).toBeVisible()
+
+    // Clique em Restaurar limpa o ruído, atualiza a telemetria e oculta o botão Restaurar.
+    await restaurar.click()
+    await expect(restaurar).toHaveCount(0)
+    await expect(telemetria).toHaveAttribute('data-editado', 'false')
+    await expect(telemetria).toContainText('Sensor restaurado')
+
+    // Bandeja <details> "Como funciona na prática" dentro do cartão abre 3 etapas factuais.
+    const primeiroDetalhes = page.locator('.sinapse-servico-item[data-servico="site"] .sinapse-servico-pratica')
+    await expect(primeiroDetalhes).not.toHaveAttribute('open', '')
+    await primeiroDetalhes.locator('summary').click()
+    await expect(primeiroDetalhes).toHaveAttribute('open', '')
+    await expect(primeiroDetalhes.locator('.sinapse-servico-pratica-etapa')).toHaveCount(3)
+    await expect(primeiroDetalhes).toContainText('Conversa direta')
+  })
+})
+
+test.describe('Fase 5: Trabalhos com 3 projetos WebP, filtros, Fenda de Prisma 32-bit e Detalhes (1440)', () => {
+  test.use(DESKTOP)
+  test('Trabalhos: exibe 3 projetos https válidos (1200×900), filtra por categoria, abre Detalhes e não aninha <a>', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await esperarEntrada(page)
+
+    const secao = page.locator('#trabalhos')
+    await secao.scrollIntoViewIfNeeded()
+    await expect(secao).toHaveAttribute('data-visto', 'true')
+
+    // Dendê dourado 32-bit no título da seção.
+    await expect(secao.locator('.sinapse-trabalhos-mascote .sinapse-mascote')).toHaveAttribute('data-mascote', '')
+
+    // 3 cartões de TRABALHOS_REAIS com links https:, target="_blank", rel="noopener noreferrer" e zero <a> aninhado.
+    const cartoes = secao.locator('article.sinapse-trabalho')
+    await expect(cartoes).toHaveCount(TRABALHOS_REAIS.length)
+    await expect(secao.locator('article.sinapse-trabalho a a')).toHaveCount(0)
+
+    // Todas as 3 imagens WebP 1200x900 carregam com dimensões exatas e canvas FendaPrisma 120x90 presente.
+    await expect
+      .poll(async () =>
+        secao.locator('img').evaluateAll((imgs) =>
+          imgs.map((img) => ({
+            completo: img instanceof HTMLImageElement && img.complete,
+            w: img instanceof HTMLImageElement ? img.naturalWidth : 0,
+            h: img instanceof HTMLImageElement ? img.naturalHeight : 0,
+          })),
+        ),
+      )
+      .toEqual(TRABALHOS_REAIS.map(() => ({ completo: true, w: 1200, h: 900 })))
+
+    await expect(secao.locator('canvas.sinapse-trabalho-fenda')).toHaveCount(TRABALHOS_REAIS.length)
+
+    for (const trabalho of TRABALHOS_REAIS) {
+      const cartao = secao.locator(`article.sinapse-trabalho[data-categoria="${trabalho.categoria}"]`, {
+        hasText: trabalho.nome,
+      })
+      const linkPrincipal = cartao.locator('a.sinapse-trabalho-principal')
+      await expect(linkPrincipal).toHaveAttribute('href', /^https:\/\//)
+      await expect(linkPrincipal).toHaveAttribute('target', '_blank')
+      await expect(linkPrincipal).toHaveAttribute('rel', 'noopener noreferrer')
+    }
+
+    // Painel Detalhes começa desmontado (X3) e alterna ao clicar.
+    await expect(secao.locator('.sinapse-trabalho-extra')).toHaveCount(0)
+    const cartaoSmash = secao.locator('article.sinapse-trabalho', { hasText: 'Smash Burger' })
+    const botaoDetalhes = cartaoSmash.locator('.sinapse-trabalho-detalhes')
+    await expect(botaoDetalhes).toHaveAttribute('aria-expanded', 'false')
+    await botaoDetalhes.click()
+    await expect(botaoDetalhes).toHaveAttribute('aria-expanded', 'true')
+    await expect(cartaoSmash.locator('.sinapse-trabalho-extra')).toContainText('Vue 3')
+    await botaoDetalhes.click()
+    await expect(botaoDetalhes).toHaveAttribute('aria-expanded', 'false')
+    await expect(cartaoSmash.locator('.sinapse-trabalho-extra')).toHaveCount(0)
+
+    // Filtros progressivos (Todos, Site, Sistema, Loja) e link secundário Ver código só onde há repositório.
+    const filtroSistema = secao.locator('.sinapse-trabalhos-filtro[data-categoria="sistema"]')
+    await filtroSistema.click()
+    await expect(filtroSistema).toHaveAttribute('aria-pressed', 'true')
+    await expect(cartoes).toHaveCount(1)
+    await expect(cartoes.first()).toContainText('Smash Burger')
+    const linkCodigo = cartoes.first().locator('a.sinapse-trabalho-codigo')
+    await expect(linkCodigo).toHaveAttribute('href', 'https://github.com/ldickmann/smash-burguer')
+    await expect(linkCodigo).toHaveAttribute('target', '_blank')
+    await expect(linkCodigo).toHaveAttribute('rel', 'noopener noreferrer')
+
+    const filtroLoja = secao.locator('.sinapse-trabalhos-filtro[data-categoria="loja"]')
+    await filtroLoja.click()
+    await expect(cartoes).toHaveCount(1)
+    await expect(cartoes.first()).toContainText('Belezuura')
+    await expect(cartoes.first().locator('a.sinapse-trabalho-codigo')).toHaveCount(0)
+
+    const filtroTodos = secao.locator('.sinapse-trabalhos-filtro[data-categoria="todos"]')
+    await filtroTodos.click()
+    await expect(cartoes).toHaveCount(TRABALHOS_REAIS.length)
+  })
+})
+
+test.describe('Fase 6: Quem faz PCB, Holograma RAM 32-bit, Dendê Leitor, Copiar número e DIP Raio-X (1440)', () => {
+  test.use(DESKTOP)
+  test('Quem faz: holograma RAM 120×27, Dendê Leitor aciona chips/modo, Copiar atualiza aria-live e DIP alterna Raio-X', async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    await page.goto('/')
+    await esperarEntrada(page)
+
+    const secao = page.locator('#quem')
+    await secao.scrollIntoViewIfNeeded()
+    await expect(secao).toHaveAttribute('data-visto', 'true')
+
+    // Holograma RAM 32-bit presente acima dos 8 chips DIMM.
+    const holograma = secao.locator('canvas.sinapse-ram-holograma')
+    await expect(holograma).toBeVisible()
+    await expect(holograma).toHaveAttribute('width', '120')
+    await expect(holograma).toHaveAttribute('height', '27')
+    await expect(holograma).toHaveAttribute('aria-hidden', 'true')
+
+    // Dendê Leitor Rosa 32-bit ampliado (72x72 no desktop) com canvas data-mascote e mini-balão via attr().
+    const leitorBtn = secao.locator('.sinapse-ram-mascote-btn')
+    await expect(leitorBtn).toBeVisible()
+    await expect(leitorBtn.locator('canvas.sinapse-mascote')).toHaveAttribute('data-mascote', '')
+    const caixaLeitor = await leitorBtn.boundingBox()
+    expect(caixaLeitor, 'dimensões do botão do Dendê Leitor').not.toBeNull()
+    if (caixaLeitor) {
+      expect(caixaLeitor.width).toBeGreaterThanOrEqual(72)
+      expect(caixaLeitor.height).toBeGreaterThanOrEqual(72)
+    }
+
+    const balao = secao.locator('.sinapse-ram-balao')
+    await expect(balao).toHaveText('')
+    await leitorBtn.click()
+    await expect(secao.locator('.sinapse-ram-chip[data-chip="0"]')).toHaveAttribute('data-selecionado', 'true')
+    await expect(secao.locator('.sinapse-ram-endereco')).toHaveAttribute('data-modo', 'escrita')
+    await expect(balao).toHaveAttribute('data-visivel', 'true')
+    await expect(balao).toHaveAttribute('data-fala', 'gravando DLK')
+
+    await leitorBtn.click()
+    await expect(secao.locator('.sinapse-ram-chip[data-chip="1"]')).toHaveAttribute('data-selecionado', 'true')
+    await expect(secao.locator('.sinapse-ram-endereco')).toHaveAttribute('data-modo', 'leitura')
+    await expect(balao).toHaveAttribute('data-fala', 'lendo DLK')
+
+    // Botão Copiar número (>= 44px) e região role="status" aria-live="polite" vazia no carregamento inicial (X3).
+    const statusCopia = secao.locator('.sinapse-copiado-status')
+    await expect(statusCopia).toHaveAttribute('role', 'status')
+    await expect(statusCopia).toHaveAttribute('aria-live', 'polite')
+    await expect(statusCopia).toHaveText('')
+
+    const copiarBtn = secao.locator('.sinapse-copiar-btn')
+    const caixaCopiar = await copiarBtn.boundingBox()
+    expect(caixaCopiar, 'dimensões do botão Copiar número').not.toBeNull()
+    if (caixaCopiar) expect(caixaCopiar.height).toBeGreaterThanOrEqual(44)
+    await copiarBtn.click()
+    await expect(statusCopia).not.toHaveText('')
+
+    // Chave DIP "Modo Raio-X" (>= 44px) alterna data-xray="true" e exibe chips técnicos em português.
+    const invol = page.locator('.sinapse-invol')
+    const dipBtn = secao.locator('.sinapse-dip-btn')
+    await expect(invol).toHaveAttribute('data-xray', 'false')
+    await expect(dipBtn).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.locator('.sinapse-xray-chip')).toHaveCount(0)
+
+    const caixaDip = await dipBtn.boundingBox()
+    expect(caixaDip, 'dimensões da chave DIP Modo Raio-X').not.toBeNull()
+    if (caixaDip) expect(caixaDip.height).toBeGreaterThanOrEqual(44)
+
+    await dipBtn.click()
+    await expect(invol).toHaveAttribute('data-xray', 'true')
+    await expect(dipBtn).toHaveAttribute('aria-pressed', 'true')
+    expect(await page.locator('.sinapse-xray-chip').count()).toBeGreaterThanOrEqual(4)
+    await expect(secao.locator('.sinapse-xray-chip')).toBeVisible()
+
+    await dipBtn.click()
+    await expect(invol).toHaveAttribute('data-xray', 'false')
+    await expect(dipBtn).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.locator('.sinapse-xray-chip')).toHaveCount(0)
+
+    // Movimento reduzido: Dendê Leitor alterna chip/modo sem acender células [data-aceso] (G7/X4/X7).
+    const contextoReduzido = await browser.newContext({ ...DESKTOP, baseURL, reducedMotion: 'reduce' })
+    try {
+      const pageRed = await contextoReduzido.newPage()
+      await pageRed.goto('/')
+      await esperarEntrada(pageRed)
+      await pageRed.locator('#quem').scrollIntoViewIfNeeded()
+
+      await pageRed.locator('.sinapse-ram-mascote-btn').click()
+      await expect(pageRed.locator('.sinapse-ram-chip[data-chip="0"]')).toHaveAttribute('data-selecionado', 'true')
+      await expect(pageRed.locator('.sinapse-ram-endereco')).toHaveAttribute('data-modo', 'escrita')
+      await expect(pageRed.locator('.sinapse-ram-chip i[data-aceso]')).toHaveCount(0)
+    } finally {
+      await contextoReduzido.close()
+    }
+  })
+})
+
+test.describe('Fase 7: Perguntas (filtros + ponte), Montador em 2 toques, Farol WhatsApp e AssinaturaStory (1440)', () => {
+  test.use(DESKTOP)
+  test('Perguntas filtra e expõe ponte #contato; Contato atualiza prévia/href, acende Farol WhatsApp e preserva AssinaturaStory', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await esperarEntrada(page)
+
+    // G4 no carregamento inicial: CTA final igual a linkWhatsApp().
+    const ctaFinal = page.locator('[data-testid="whatsapp-final"]')
+    await expect(ctaFinal).toHaveAttribute('href', linkWhatsApp())
+
+    // 1. Perguntas: filtros progressivos + ponte #contato ao abrir pergunta de "Começar".
+    const perguntas = page.locator('#perguntas')
+    await perguntas.scrollIntoViewIfNeeded()
+    await expect(perguntas.locator('.sinapse-pergunta')).toHaveCount(6)
+
+    const filtroComecar = perguntas.locator('.sinapse-perguntas-filtro[data-categoria="comecar"]')
+    await filtroComecar.click()
+    await expect(filtroComecar).toHaveAttribute('aria-pressed', 'true')
+    await expect(perguntas.locator('.sinapse-pergunta')).toHaveCount(2)
+
+    const primeiraPergunta = perguntas.locator('.sinapse-pergunta').first()
+    const ponte = primeiraPergunta.locator('a.sinapse-pergunta-ponte')
+    await expect(ponte).not.toHaveAttribute('data-efeito', '')
+    await primeiraPergunta.locator('summary').click()
+    await expect(primeiraPergunta).toHaveAttribute('open', '')
+    await expect(ponte).toHaveAttribute('href', '#contato')
+    await expect(ponte).toHaveAttribute('data-efeito', '')
+
+    await perguntas.locator('.sinapse-perguntas-filtro[data-categoria="tecnico"]').click()
+    await expect(perguntas.locator('.sinapse-pergunta')).toHaveCount(3)
+
+    await perguntas.locator('.sinapse-perguntas-filtro[data-categoria="todas"]').click()
+    await expect(perguntas.locator('.sinapse-pergunta')).toHaveCount(6)
+
+    // 2. Contato: Montador em 2 toques atualiza prévia ao vivo, href do CTA e aciona o Dendê Acenando 32-bit.
+    const contato = page.locator('#contato')
+    await contato.scrollIntoViewIfNeeded()
+    await expect(contato.locator('.sinapse-aceno canvas.sinapse-mascote')).toHaveAttribute('data-mascote', '')
+    const balaoAceno = contato.locator('.sinapse-aceno-balao')
+    await expect(balaoAceno).toHaveText('')
+
+    const previa = contato.locator('.sinapse-montador-mensagem')
+    await expect(previa).toHaveAttribute('role', 'status')
+    await expect(previa).toHaveAttribute('aria-live', 'polite')
+    await expect(previa).toHaveText(montarMensagemWhatsApp('site', 'qualquer'))
+
+    await contato.locator('.sinapse-montador-chip[data-grupo="assunto"][data-valor="sistema"]').click()
+    await contato.locator('.sinapse-montador-chip[data-grupo="formato"][data-valor="presencial"]').click()
+
+    const esperada = montarMensagemWhatsApp('sistema', 'presencial')
+    await expect(previa).toHaveText(esperada)
+    await expect(ctaFinal).toHaveAttribute('href', linkWhatsApp(esperada))
+    await expect(balaoAceno).toHaveAttribute('data-visivel', 'true')
+
+    // 3. Farol WhatsApp: hover e foco por Tab aplicam exatamente --color-sinapse-whatsapp no background.
+    const corEsperadaWa = await page.evaluate(() => {
+      const probe = document.createElement('span')
+      probe.style.backgroundColor = 'var(--color-sinapse-whatsapp)'
+      document.body.appendChild(probe)
+      const cor = getComputedStyle(probe).backgroundColor
+      probe.remove()
+      return cor
+    })
+
+    await ctaFinal.hover()
+    await expect(ctaFinal).toHaveAttribute('data-ativo', 'true')
+    await expect.poll(() => ctaFinal.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(corEsperadaWa)
+
+    await page.mouse.move(0, 0)
+    await expect(ctaFinal).toHaveAttribute('data-ativo', 'false')
+
+    const ultimoChipFormato = contato.locator('.sinapse-montador-chip[data-grupo="formato"]').last()
+    await ultimoChipFormato.focus()
+    let focadoPorTab = false
+    for (let i = 0; i < 6 && !focadoPorTab; i++) {
+      await page.keyboard.press('Tab')
+      focadoPorTab = await ctaFinal.evaluate((el) => el === document.activeElement)
+    }
+    expect(focadoPorTab, 'Tab chega em whatsapp-final').toBe(true)
+    await expect(ctaFinal).toHaveAttribute('data-ativo', 'true')
+    await expect.poll(() => ctaFinal.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(corEsperadaWa)
+
+    // 4. Modo Raio-X exibe chips em todas as 6 seções (incluindo Perguntas e Contato).
+    const dip = page.locator('.sinapse-dip-btn')
+    await dip.scrollIntoViewIfNeeded()
+    await dip.click()
+    await expect(page.locator('.sinapse-xray-chip')).toHaveCount(6)
+    await expect(perguntas.locator('.sinapse-xray-chip')).toBeVisible()
+    await expect(contato.locator('.sinapse-xray-chip')).toBeVisible()
+    await dip.click()
+    await expect(page.locator('.sinapse-xray-chip')).toHaveCount(0)
+
+    // 5. Assinatura Story intacta ao final da página.
+    const assinatura = page.locator('.sinapse-assinatura .ldk-story')
+    await assinatura.scrollIntoViewIfNeeded()
+    await expect(assinatura).toBeVisible()
   })
 })
