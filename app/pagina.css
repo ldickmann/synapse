@@ -1287,6 +1287,11 @@ body {
   --trabalho-sombra: var(--color-sinapse-ferrugem);
 }
 
+.sinapse-trabalho[data-natureza="real"] {
+  border-color: var(--color-sinapse-pessego);
+  box-shadow: 4px 4px 0 var(--color-sinapse-ferrugem);
+}
+
 .sinapse-trabalho-topo {
   position: relative;
   display: flex;
@@ -1357,6 +1362,14 @@ body {
   padding: 0 6px 4px;
 }
 
+.sinapse-trabalho-selos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
 .sinapse-trabalho-categoria {
   display: inline-flex;
   align-items: center;
@@ -1365,6 +1378,25 @@ body {
   font-size: 13px;
   font-weight: 700;
   color: var(--trabalho-cor);
+}
+
+.sinapse-trabalho-selo {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  color: var(--color-sinapse-texto-suave);
+  background: var(--color-sinapse-fundo);
+  border: 1px solid var(--color-sinapse-ceu);
+  border-radius: var(--radius-sinapse-botao);
+}
+
+.sinapse-trabalho-selo[data-natureza="real"] {
+  color: var(--color-sinapse-fundo-baixo);
+  background: var(--color-sinapse-dourado);
+  border-color: var(--color-sinapse-dourado);
 }
 
 .sinapse-trabalho-categoria-ponto {
@@ -1383,6 +1415,15 @@ body {
   color: var(--color-sinapse-texto-suave);
   font-size: 15px;
   line-height: 1.48;
+}
+
+.sinapse-trabalho-destaque {
+  padding: 8px 10px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-sinapse-texto);
+  background: var(--color-sinapse-fundo);
+  border-left: 3px solid var(--color-sinapse-dourado);
 }
 
 .sinapse-trabalho-link {

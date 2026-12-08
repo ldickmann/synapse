@@ -9,7 +9,7 @@ import {
   type CategoriaPergunta,
   type Servico,
 } from './oferta'
-import type { CategoriaTrabalho } from './trabalhos'
+import type { CategoriaTrabalho, NaturezaTrabalho } from './trabalhos'
 
 /** Atalho clicável do marquee do Hero (puro, sem visual — G21). */
 export type AtalhoPapel = {
@@ -168,7 +168,13 @@ export const TRABALHOS_LINK_CODIGO = 'Ver código'
 export const TRABALHOS_BOTAO_DETALHES = 'Detalhes'
 export const TRABALHOS_CTA_TEXTO = 'Quer um site ou sistema parecido para o seu negócio?'
 export const TRABALHOS_XRAY_TEXTO =
-  'Trabalhos: grade 4:3 responsiva, filtros progressivos, Fenda de Prisma 32-bit e detalhes em acordeão nativo'
+  'Trabalhos: grade 4:3 responsiva, filtros progressivos, Fenda de Prisma 32-bit, Belezuura em Shopify Headless com CI/CD GitHub Actions e Docker em VPS, e Smash Burger em Vue 3'
+
+/** Selos transparentes diferenciando caso real em produção de projetos demonstrativos (CDC art. 37). */
+export const TRABALHOS_NATUREZA_ROTULO: Readonly<Record<NaturezaTrabalho, string>> = {
+  real: 'Loja real em Blumenau',
+  demonstrativo: 'Projeto demonstrativo',
+}
 
 /** Texto do link principal de cada trabalho conforme a categoria da entrega. */
 export const TRABALHOS_LINK_POR_CATEGORIA: Readonly<Record<CategoriaTrabalho, string>> = {

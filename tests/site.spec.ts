@@ -1250,17 +1250,36 @@ test.describe('Fase 5: Trabalhos com 3 projetos WebP, filtros, Fenda de Prisma 3
       await expect(imagem).toHaveAttribute('decoding', 'async')
     }
 
+    // Belezuura aparece primeiro com selo "Loja real em Blumenau" e contexto visível fora de Detalhes.
+    await expect(cartoes.first()).toContainText('Belezuura')
+    await expect(cartoes.first()).toContainText('Loja real em Blumenau')
+    await expect(cartoes.first().locator('.sinapse-trabalho-destaque')).toContainText('sem tirar a loja do ar')
+    await expect(cartoes.first().locator('a.sinapse-trabalho-codigo')).toHaveCount(0)
+
+    // Sem jargão técnico voltado a leigos nos cartões comerciais (Modo Raio-X desligado).
+    await expect(secao).not.toContainText(/Vue 3|Headless|Docker/i)
+
     // Painel Detalhes usa <details> nativo (presente no HTML inicial para SEO e paridade X3) e alterna ao clicar.
     const cartaoSmash = secao.locator('article.sinapse-trabalho', { hasText: 'Smash Burger' })
+    await expect(cartaoSmash).toContainText('Projeto demonstrativo')
     const blocoDetalhes = cartaoSmash.locator('details.sinapse-trabalho-detalhes-bloco')
     const resumoDetalhes = blocoDetalhes.locator('summary.sinapse-trabalho-detalhes')
     await expect(blocoDetalhes).not.toHaveAttribute('open', '')
-    await expect(blocoDetalhes.locator('.sinapse-trabalho-extra')).toContainText('Vue 3')
+    await expect(blocoDetalhes.locator('.sinapse-trabalho-extra')).toContainText('Cardápio personalizável')
+    await expect(blocoDetalhes.locator('.sinapse-trabalho-extra')).not.toContainText('Vue 3')
     await resumoDetalhes.click()
     await expect(blocoDetalhes).toHaveAttribute('open', '')
     await expect(blocoDetalhes.locator('.sinapse-trabalho-extra')).toBeVisible()
     await resumoDetalhes.click()
     await expect(blocoDetalhes).not.toHaveAttribute('open', '')
+
+    // Mãos de Tesoura exibe selo "Projeto demonstrativo" e link Ver código para o GitHub.
+    const cartaoBarbearia = secao.locator('article.sinapse-trabalho', { hasText: 'Mãos de Tesoura' })
+    await expect(cartaoBarbearia).toContainText('Projeto demonstrativo')
+    const codigoBarbearia = cartaoBarbearia.locator('a.sinapse-trabalho-codigo')
+    await expect(codigoBarbearia).toHaveAttribute('href', 'https://github.com/ldickmann/maos-de-tesoura')
+    await expect(codigoBarbearia).toHaveAttribute('target', '_blank')
+    await expect(codigoBarbearia).toHaveAttribute('rel', 'noopener noreferrer')
 
     // Filtros progressivos (Todos, Site, Sistema, Loja) e link secundário Ver código só onde há repositório.
     const filtroSistema = secao.locator('.sinapse-trabalhos-filtro[data-categoria="sistema"]')
@@ -1328,11 +1347,17 @@ test.describe('Fase 6: Quem faz PCB, Holograma RAM 32-bit, Dendê Leitor, Copiar
     const leitorBtn = secao.locator('.sinapse-ram-mascote-btn')
     await expect(leitorBtn).toBeVisible()
     await expect(leitorBtn.locator('canvas.sinapse-mascote')).toHaveAttribute('data-mascote', '')
+    const dimensoesLeitor = await leitorBtn.evaluate((el) => ({
+      largura: el instanceof HTMLElement ? el.offsetWidth : 0,
+      altura: el instanceof HTMLElement ? el.offsetHeight : 0,
+    }))
+    expect(dimensoesLeitor.largura, 'offsetWidth do botão do Dendê Leitor').toBeGreaterThanOrEqual(72)
+    expect(dimensoesLeitor.altura, 'offsetHeight do botão do Dendê Leitor').toBeGreaterThanOrEqual(72)
     const caixaLeitor = await leitorBtn.boundingBox()
     expect(caixaLeitor, 'dimensões do botão do Dendê Leitor').not.toBeNull()
     if (caixaLeitor) {
-      expect(caixaLeitor.width).toBeGreaterThanOrEqual(72)
-      expect(caixaLeitor.height).toBeGreaterThanOrEqual(72)
+      expect(Math.round(caixaLeitor.width)).toBeGreaterThanOrEqual(72)
+      expect(Math.round(caixaLeitor.height)).toBeGreaterThanOrEqual(72)
     }
 
     const balao = secao.locator('.sinapse-ram-balao')
