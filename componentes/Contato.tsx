@@ -123,7 +123,7 @@ export function Rodape({ aoReverAbertura }: { readonly aoReverAbertura?: () => v
  * Montador em 2 toques iniciando em `site` + `qualquer` (garantindo `linkWhatsApp()` idêntico
  * no carregamento inicial para G4 e texto idêntico no SSR para X3), sincronizado com os cartões
  * de Serviços via `assunto`/`aoMudarAssunto`, prévia ao vivo em `aria-live`, botão Farol WhatsApp
- * e selo condicional dos Bastidores técnicos.
+ * seguido da expectativa de atendimento direto com horário confirmado e selo condicional dos Bastidores técnicos.
  */
 export function Contato({
   movimento,
@@ -236,7 +236,9 @@ export function Contato({
             href={hrefWhatsApp}
             aoMudarAtivo={setBotaoAtivo}
           />
-          <p className="sinapse-contato-dica">{CONTATO_CARGA_DICA}</p>
+          <p className="sinapse-contato-dica" data-testid="contato-horario">
+            {CONTATO_CARGA_DICA}
+          </p>
         </div>
       </div>
     </section>

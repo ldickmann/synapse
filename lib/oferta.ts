@@ -15,48 +15,69 @@ export type EtapaPratica = {
   readonly texto: string
 }
 
-/** Fluxo prático em 3 etapas por serviço (sem numeração artificial nem preços ou prazos inventados — §1/G22). */
+/** Fluxo geral de atendimento exibido em `#servicos` (sem preços, prazos numéricos ou promessas fixas — §1/G22). */
+export const PROCESSO_ATENDIMENTO: readonly [EtapaPratica, EtapaPratica, EtapaPratica, EtapaPratica] = [
+  {
+    titulo: 'Conversa inicial',
+    texto: 'Você me conta pelo WhatsApp o que o seu negócio precisa e tiramos as primeiras dúvidas, sem compromisso.',
+  },
+  {
+    titulo: 'Proposta sob medida',
+    texto: 'Avalio o caso e envio uma proposta individual com o escopo e as condições do projeto.',
+  },
+  {
+    titulo: 'Construção acompanhada',
+    texto: 'Eu desenvolvo falando direto com você, alinhando cada etapa em português claro.',
+  },
+  {
+    titulo: 'Publicação e entrega',
+    texto: 'Coloco no ar, testo no celular e entrego tudo configurado para você usar e compartilhar.',
+  },
+]
+
+/** Fluxo prático em 3 etapas por serviço (sem numeração artificial, preços ou prazos — §1/G22). */
 export const SERVICOS_PRATICA: Readonly<Record<Servico, readonly [EtapaPratica, EtapaPratica, EtapaPratica]>> = {
   site: [
     {
-      titulo: 'Conversa direta',
-      texto: 'Entendo o seu negócio e o objetivo principal da página.',
+      titulo: 'Conversa e proposta',
+      texto: 'Entendo o seu negócio pelo WhatsApp e monto uma proposta individual para o objetivo da página.',
     },
     {
-      titulo: 'Celular primeiro',
-      texto: 'Desenho leve que abre rápido no celular e leva direto ao WhatsApp.',
+      titulo: 'Construção para o celular',
+      texto: 'Desenho e desenvolvo pensando no celular primeiro, alinhando cada avanço direto com você.',
     },
     {
-      titulo: 'No ar',
-      texto: 'Entrego publicado, configurado e pronto para compartilhar.',
+      titulo: 'Publicação pronta',
+      texto: 'Coloco no ar, configurado e pronto para levar clientes direto para o seu WhatsApp.',
     },
   ],
   sistema: [
     {
-      titulo: 'Mapeamento',
-      texto: 'Entendo a rotina da equipe para reduzir controles soltos e retrabalho.',
+      titulo: 'Mapeamento e proposta',
+      texto: 'Entendo a rotina da equipe para reduzir controles soltos e envio uma proposta sob medida.',
     },
     {
-      titulo: 'Interface clara',
-      texto: 'Telas objetivas e rápidas para quem usa todo dia.',
+      titulo: 'Telas claras com acompanhamento',
+      texto: 'Construo telas objetivas para quem usa todo dia, alinhando cada etapa direto com você.',
     },
     {
-      titulo: 'Evolução contínua',
-      texto: 'Entregas testáveis acompanhando o crescimento do negócio.',
+      titulo: 'Entrega testável',
+      texto: 'Publico e valido o funcionamento no dia a dia, pronto para acompanhar o crescimento do negócio.',
     },
   ],
   manutencao: [
     {
-      titulo: 'Diagnóstico',
-      texto: 'Avalio velocidade no celular, acessibilidade e problemas visuais.',
+      titulo: 'Diagnóstico e proposta',
+      texto:
+        'Avalio o site atual no celular, a velocidade e os pontos de melhoria para enviar uma proposta individual.',
     },
     {
       titulo: 'Ajustes diretos',
-      texto: 'Corrijo falhas e crio novas páginas sem refazer o que funciona.',
+      texto: 'Corrijo falhas e crio novas páginas sem refazer o que já funciona bem.',
     },
     {
-      titulo: 'Contato direto',
-      texto: 'Você fala direto com quem mexe no código, sem intermediário.',
+      titulo: 'Acompanhamento direto',
+      texto: 'Você conversa e valida cada mudança direto com quem mexe no código, sem intermediário.',
     },
   ],
 }
@@ -79,6 +100,8 @@ export const REGIAO = {
 } as const
 
 export const ATENDIMENTO = 'Direto, sem intermediário: quem conversa é quem constrói'
+/** Horário confirmado de atendimento direto pelo WhatsApp (docs/especificacao.md §1). */
+export const HORARIO_ATENDIMENTO = 'segunda a sexta, das 9h às 12h e das 14h às 17h'
 export const REUNIAO_PRESENCIAL = true
 
 /** Perfil público verificado no LinkedIn (fonte única usada em `#quem` e `sameAs` do JSON-LD). */
@@ -154,7 +177,8 @@ export const PERGUNTAS: readonly Pergunta[] = [
   },
   {
     pergunta: 'Quanto custa?',
-    resposta: 'Depende do que o seu negócio precisa. Me chama no WhatsApp, eu entendo o caso e te passo um orçamento.',
+    resposta:
+      'Cada projeto é avaliado na conversa pelo WhatsApp, de acordo com o que o seu negócio precisa — como o tipo de entrega, os recursos e se é um site novo ou melhoria de um que já existe. Sem compromisso: eu entendo o caso e envio uma proposta individual detalhando o escopo e as condições.',
     categoria: 'comecar',
     ponteContato: true,
   },
@@ -162,6 +186,12 @@ export const PERGUNTAS: readonly Pergunta[] = [
     pergunta: `Você atende fora de ${MUNICIPIO}?`,
     resposta: `Sim. Em ${formatarListaCidades([MUNICIPIO, ...CIDADES_REGIAO])}, reunião presencial a combinar. Para outras cidades de Santa Catarina e de ${REGIAO.distancia}, atendo à distância.`,
     categoria: 'atendimento',
+  },
+  {
+    pergunta: 'Como funciona depois que eu chamo no WhatsApp?',
+    resposta: `A conversa abre direto comigo, sem intermediário. Atendo de ${HORARIO_ATENDIMENTO}: você conta o que o seu negócio precisa e, se fizer sentido avançar, eu preparo uma proposta individual com o escopo e as condições.`,
+    categoria: 'atendimento',
+    ponteContato: true,
   },
   {
     pergunta: 'O site funciona bem no celular?',
