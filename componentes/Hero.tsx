@@ -10,7 +10,16 @@ import {
   type PointerEvent,
 } from 'react'
 import type { Servico } from '@/lib/oferta'
-import { APOIO, H1, HERO_XRAY_TEXTO, NOME_GIGANTE, PAPEIS_ATALHOS, type AtalhoPapel } from '@/lib/texto'
+import {
+  APOIO,
+  H1,
+  HERO_PAUSAR_COMPLEMENTO,
+  HERO_PAUSAR_CURTO,
+  HERO_XRAY_TEXTO,
+  NOME_GIGANTE,
+  PAPEIS_ATALHOS,
+  type AtalhoPapel,
+} from '@/lib/texto'
 import { useAtivo } from './ativo'
 import { BotaoWhatsApp } from './BotaoWhatsApp'
 import { Decodificar } from './Decodificar'
@@ -24,7 +33,9 @@ const COOLDOWN_REDECOD_MS = 450
 export type PropsHero = {
   readonly movimento: boolean
   readonly raioX: boolean
+  readonly animacoesPausadas: boolean
   readonly aoSelecionarServico: (servico: Servico) => void
+  readonly aoAlternarAnimacoes: () => void
 }
 
 function PalavraGigante({
@@ -134,17 +145,63 @@ function LinkPapel({
   )
 }
 
+function BotaoPausarAnimacoes({ pausado, aoAlternar }: { readonly pausado: boolean; readonly aoAlternar: () => void }) {
+  const { ativo, props } = useAtivo()
+  return (
+    <button
+      type="button"
+      className="sinapse-marquee-pausa"
+      data-testid="pausar-animacoes"
+      aria-pressed={pausado}
+      data-efeito=""
+      data-ativo={ativo ? 'true' : 'false'}
+      onClick={aoAlternar}
+      {...props}
+    >
+      <svg
+        className="sinapse-marquee-pausa-icone"
+        viewBox="0 0 10 10"
+        width={12}
+        height={12}
+        shapeRendering="crispEdges"
+        aria-hidden="true"
+        focusable="false"
+      >
+        {pausado ? (
+          <>
+            <rect x={2} y={1} width={2} height={8} fill="currentColor" />
+            <rect x={4} y={2} width={2} height={6} fill="currentColor" />
+            <rect x={6} y={3} width={2} height={4} fill="currentColor" />
+            <rect x={8} y={4} width={1} height={2} fill="currentColor" />
+          </>
+        ) : (
+          <>
+            <rect x={2} y={1} width={2} height={8} fill="currentColor" />
+            <rect x={6} y={1} width={2} height={8} fill="currentColor" />
+          </>
+        )}
+      </svg>
+      <span>{HERO_PAUSAR_CURTO}</span>
+      <span className="sinapse-marquee-pausa-ext">{HERO_PAUSAR_COMPLEMENTO}</span>
+    </button>
+  )
+}
+
 /**
- * Marquee full-width clicável: uma única cópia contém links interativos (paridade X2 e X3),
- * posicionada de forma a permanecer 100% dentro da viewport desktop durante todo o ciclo;
- * as cópias espelho ficam em `aria-hidden="true"` com exatamente as mesmas palavras e sem foco.
+ * Marquee full-width clicável com botão integrado "Pausar animações" à direita (WCAG 2.2.2):
+ * uma única cópia contém links interativos (paridade X2 e X3), posicionada dentro da janela
+ * visível; as cópias espelho ficam em `aria-hidden="true"` com exatamente as mesmas palavras.
  */
 function Marquee({
   movimento,
+  animacoesPausadas,
   aoSelecionarServico,
+  aoAlternarAnimacoes,
 }: {
   readonly movimento: boolean
+  readonly animacoesPausadas: boolean
   readonly aoSelecionarServico: (servico: Servico) => void
+  readonly aoAlternarAnimacoes: () => void
 }) {
   const faixaEspelho = PAPEIS_ATALHOS.map((item, i) => (
     <span key={item.rotulo} className="sinapse-papel" style={{ '--i': i } as CSSProperties}>
@@ -155,28 +212,31 @@ function Marquee({
 
   return (
     <div className="sinapse-marquee">
-      <div className="sinapse-marquee-trilho">
-        <div className="sinapse-marquee-copia sinapse-marquee-copia-antes" aria-hidden="true">
-          {faixaEspelho}
-        </div>
-        <div className="sinapse-marquee-copia">
-          {PAPEIS_ATALHOS.map((item, i) => (
-            <LinkPapel
-              key={item.rotulo}
-              item={item}
-              indice={i}
-              movimento={movimento}
-              aoSelecionarServico={aoSelecionarServico}
-            />
-          ))}
-        </div>
-        <div className="sinapse-marquee-copia" aria-hidden="true">
-          {faixaEspelho}
-        </div>
-        <div className="sinapse-marquee-copia" aria-hidden="true">
-          {faixaEspelho}
+      <div className="sinapse-marquee-janela">
+        <div className="sinapse-marquee-trilho">
+          <div className="sinapse-marquee-copia sinapse-marquee-copia-antes" aria-hidden="true">
+            {faixaEspelho}
+          </div>
+          <div className="sinapse-marquee-copia">
+            {PAPEIS_ATALHOS.map((item, i) => (
+              <LinkPapel
+                key={item.rotulo}
+                item={item}
+                indice={i}
+                movimento={movimento}
+                aoSelecionarServico={aoSelecionarServico}
+              />
+            ))}
+          </div>
+          <div className="sinapse-marquee-copia" aria-hidden="true">
+            {faixaEspelho}
+          </div>
+          <div className="sinapse-marquee-copia" aria-hidden="true">
+            {faixaEspelho}
+          </div>
         </div>
       </div>
+      <BotaoPausarAnimacoes pausado={animacoesPausadas} aoAlternar={aoAlternarAnimacoes} />
     </div>
   )
 }
@@ -184,9 +244,9 @@ function Marquee({
 /**
  * Primeira dobra do site (`#topo`): nome gigante com re-decodificação sob demanda + brasas PixelFX,
  * Dendê 32-bit pousado (eye-tracking, `happy`, `sleepy` e balão via `attr(data-fala)`), marquee full-width
- * clicável conectado à rede de Serviços, `h1` principal e CTA de WhatsApp (X1, X2, X3, G23).
+ * clicável com controle de pausa (WCAG 2.2.2), `h1` principal e CTA de WhatsApp (X1, X2, X3, G23).
  */
-export function Hero({ movimento, raioX, aoSelecionarServico }: PropsHero) {
+export function Hero({ movimento, raioX, animacoesPausadas, aoSelecionarServico, aoAlternarAnimacoes }: PropsHero) {
   const [whatsappAtivo, setWhatsappAtivo] = useState(false)
   const [pulsoDende, setPulsoDende] = useState(0)
 
@@ -204,7 +264,12 @@ export function Hero({ movimento, raioX, aoSelecionarServico }: PropsHero) {
           </span>
         ))}
       </p>
-      <Marquee movimento={movimento} aoSelecionarServico={aoSelecionarServico} />
+      <Marquee
+        movimento={movimento}
+        animacoesPausadas={animacoesPausadas}
+        aoSelecionarServico={aoSelecionarServico}
+        aoAlternarAnimacoes={aoAlternarAnimacoes}
+      />
       <div className="sinapse-hero-texto">
         <h1 id="sinapse-h1">{H1}</h1>
         <p className="sinapse-apoio">{APOIO}</p>

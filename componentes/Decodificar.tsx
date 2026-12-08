@@ -65,12 +65,14 @@ export function Decodificar({
     return () => cancelAnimationFrame(quadro)
   }, [ativo, atraso, duracao, gatilho, texto])
 
+  const camadaVisivel = ativo ? camada : null
+
   return (
-    <span className={`sinapse-decod ${className}`} data-decodificando={camada !== null ? 'true' : 'false'}>
+    <span className={`sinapse-decod ${className}`} data-decodificando={camadaVisivel !== null ? 'true' : 'false'}>
       <span className="sinapse-decod-real">{texto}</span>
-      {camada !== null && (
+      {camadaVisivel !== null && (
         <span className="sinapse-decod-camada" aria-hidden="true">
-          {camada}
+          {camadaVisivel}
         </span>
       )}
     </span>

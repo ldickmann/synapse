@@ -1,6 +1,6 @@
 /* Mascote Dendê em pixel art (13×14): poses discretas em degraus, cores e ciclos.
-   Cores vêm só dos tokens de app/tokens.css (G26). A exceção de movimento reduzido (X4)
-   mantém estas durações reais em app/globals.css por meio do atributo [data-mascote]. */
+   Cores vêm só dos tokens de app/tokens.css (G26). Em movimento reduzido ou pausa manual
+   (D-05 Opção A / X4), todas as animações do mascote param. */
 
 .sinapse-mascote {
   display: block;
@@ -392,4 +392,9 @@
   50% {
     translate: 0 -1px;
   }
+}
+
+.sinapse-invol[data-motion="reduzido"] .sinapse-mascote,
+.sinapse-invol[data-motion="reduzido"] .sinapse-mascote * {
+  animation: none !important;
 }

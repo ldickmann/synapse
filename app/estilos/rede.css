@@ -600,3 +600,7 @@
 .sinapse-frase-palavra:nth-child(4n + 4) {
   color: var(--color-sinapse-pessego);
 }
+
+.sinapse-invol[data-motion="reduzido"] .sinapse-operador {
+  transition: none;
+}

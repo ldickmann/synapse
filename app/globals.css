@@ -12,10 +12,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* Exceção do X4: o mascote (e o operador, animado por transition) mantém a duração real das poses. */
-  *:not([data-mascote], [data-mascote] *),
-  *:not([data-mascote], [data-mascote] *)::before,
-  *:not([data-mascote], [data-mascote] *)::after {
+  /* D-05 Opção A: todo movimento contínuo e transições param em movimento reduzido, inclusive mascotes (G7/X4). */
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     animation-delay: 0ms !important;

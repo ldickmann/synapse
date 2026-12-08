@@ -1025,3 +1025,8 @@
     animation: none !important;
   }
 }
+
+.sinapse-invol[data-motion="reduzido"] .sinapse-trecho,
+.sinapse-invol[data-motion="reduzido"] .sinapse-trecho::after {
+  animation: none !important;
+}

@@ -182,7 +182,7 @@ function CartaoServico({
  * neural vertical (chaves táteis, `Ruído`, `Restaurar` condicional, sensor 12×12 com pintura contínua,
  * telemetria viva, Dendê Operador 32-bit com acting e trilhos de Escada de Jacó), os 3 cartões com
  * bandeja expansível "Como funciona na prática" alinhados às saídas no desktop (X2, X3, X5) e a frase
- * gigante do atendimento. `mascote` segue a exceção do X4/G7.
+ * gigante do atendimento. `mascote` controla a hidratação do canvas estático/animado do Operador.
  */
 export function Servicos({
   movimento,

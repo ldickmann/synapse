@@ -117,11 +117,10 @@ test.describe('G7 movimento reduzido', () => {
     await page.goto('/')
     await expect(page.locator('[data-motion="reduzido"]').first()).toBeAttached()
     await esperarEntrada(page)
-    // O mascote continua se mexendo com movimento reduzido (exceção do X4): fica fora da comparação.
-    const mask = [page.locator('.sinapse-mascote')]
-    const antes = await page.screenshot({ mask })
+    // D-05 Opção A: toda a página, inclusive os mascotes, permanece estática sem mascaramento.
+    const antes = await page.screenshot()
     await page.waitForTimeout(3000)
-    const depois = await page.screenshot({ mask })
+    const depois = await page.screenshot()
     await testInfo.attach('antes', { body: antes, contentType: 'image/png' })
     await testInfo.attach('depois', { body: depois, contentType: 'image/png' })
 
@@ -1037,31 +1036,39 @@ test.describe('X4 movimento reduzido: página estática e completa (1440)', () =
     await page.goto('/')
     await expect(page.locator('[data-motion="reduzido"]').first()).toBeAttached()
     await esperarEntrada(page)
-    // Exceção do X4: o Dendê do cabeçalho roda em canvas quadrado 1:1 com ciclo discreto de poses >= 1 s.
+    // D-05 Opção A: o Dendê do cabeçalho permanece renderizado em quadro estático 1:1 (sem trocar pixels).
     const mascoteCabecalho = page.locator('.sinapse-cabecalho .sinapse-mascote')
     await expect(mascoteCabecalho).toHaveAttribute('data-mascote', '')
-    const dadosMascote = await mascoteCabecalho.evaluate((el) => {
-      const caixa = el.getBoundingClientRect()
-      const cicloMs = Number(el.getAttribute('data-ciclo-ms'))
-      let pixelsVisiveis = 0
-      if (el instanceof HTMLCanvasElement) {
-        const ctx = el.getContext('2d')
-        if (ctx && el.width > 0 && el.height > 0) {
-          const dados = ctx.getImageData(0, 0, el.width, el.height).data
-          for (let i = 3; i < dados.length; i += 4) {
-            if ((dados[i] ?? 0) > 0) pixelsVisiveis += 1
+    const lerQuadroMascote = () =>
+      mascoteCabecalho.evaluate((el) => {
+        const caixa = el.getBoundingClientRect()
+        let pixelsVisiveis = 0
+        let assinatura = ''
+        if (el instanceof HTMLCanvasElement) {
+          const ctx = el.getContext('2d')
+          if (ctx && el.width > 0 && el.height > 0) {
+            const dados = ctx.getImageData(0, 0, el.width, el.height).data
+            for (let i = 3; i < dados.length; i += 4) {
+              if ((dados[i] ?? 0) > 0) pixelsVisiveis += 1
+            }
+            assinatura = Array.from(dados).join(',')
           }
         }
-      }
-      return { largura: caixa.width, altura: caixa.height, cicloMs, pixelsVisiveis }
-    })
-    expect(dadosMascote.largura, 'largura do Dendê do cabeçalho (px)').toBeGreaterThanOrEqual(36)
+        return { largura: caixa.width, altura: caixa.height, pixelsVisiveis, assinatura }
+      })
+    const dadosMascoteAntes = await lerQuadroMascote()
+    expect(dadosMascoteAntes.largura, 'largura do Dendê do cabeçalho (px)').toBeGreaterThanOrEqual(36)
     expect(
-      Math.abs(dadosMascote.largura - dadosMascote.altura),
+      Math.abs(dadosMascoteAntes.largura - dadosMascoteAntes.altura),
       'razão quadrada 1:1 do Dendê do cabeçalho',
     ).toBeLessThanOrEqual(0.5)
-    expect(dadosMascote.cicloMs, 'ciclo de poses do Dendê do cabeçalho (ms)').toBeGreaterThanOrEqual(1000)
-    expect(dadosMascote.pixelsVisiveis, 'pixels renderizados no canvas do Dendê do cabeçalho').toBeGreaterThan(20)
+    expect(dadosMascoteAntes.pixelsVisiveis, 'pixels renderizados no canvas do Dendê do cabeçalho').toBeGreaterThan(20)
+    await page.waitForTimeout(1500)
+    const dadosMascoteDepois = await lerQuadroMascote()
+    expect(dadosMascoteDepois.assinatura, 'Dendê do cabeçalho estático em movimento reduzido (D-05)').toBe(
+      dadosMascoteAntes.assinatura,
+    )
+    await expect(page.locator('[data-testid="pausar-animacoes"]')).toHaveAttribute('aria-pressed', 'true')
     // Visíveis antes de rolar: nada espera a rolagem para aparecer.
     const visiveis = await page.evaluate(() =>
       Array.from(document.querySelectorAll('section')).map((secao) => {
@@ -1106,6 +1113,88 @@ test.describe('X4 movimento reduzido: página estática e completa (1440)', () =
     }
   })
 })
+
+for (const [tela, opcoes] of [
+  ['390×844', CELULAR],
+  ['1440×900', DESKTOP],
+] as const) {
+  test.describe(`X4 controle Pausar animações (WCAG 2.2.2, ${tela})`, () => {
+    test.use(opcoes)
+    test(`X4 ${tela}: Pausar animações interrompe 100% das animações infinitas, fundo e mascotes e funciona por teclado`, async ({
+      page,
+    }) => {
+      await page.goto('/')
+      await esperarEntrada(page)
+
+      const invol = page.locator('.sinapse-invol')
+      const botaoPausa = page.locator('[data-testid="pausar-animacoes"]')
+      await expect(botaoPausa).toBeVisible()
+      await expect(botaoPausa).toHaveAccessibleName('Pausar animações')
+      await expect(botaoPausa).toHaveAttribute('aria-pressed', 'false')
+      await expect(invol).toHaveAttribute('data-motion', 'normal')
+      await expect(page.locator('canvas.sinapse-fundo')).toHaveCount(1)
+
+      const caixaBotao = await botaoPausa.boundingBox()
+      expect(caixaBotao, 'dimensões do botão Pausar animações').not.toBeNull()
+      if (caixaBotao) expect(caixaBotao.height, 'altura mínima do botão de pausa').toBeGreaterThanOrEqual(44)
+
+      const infinitasAntes = await page.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations === Infinity).length,
+      )
+      expect(infinitasAntes, 'animações infinitas rodando antes de pausar').toBeGreaterThan(0)
+
+      // Alcança o botão via Tab para conferir contorno visível (>= 3 px) e ativa com Enter.
+      const linkAnterior = page.locator('.sinapse-papel-link').last()
+      await linkAnterior.focus()
+      await page.keyboard.press('Tab')
+      await expect(botaoPausa).toBeFocused()
+      const focoBotao = await botaoPausa.evaluate((el) => {
+        const estilo = getComputedStyle(el)
+        return { largura: Number.parseFloat(estilo.outlineWidth) || 0, estilo: estilo.outlineStyle }
+      })
+      expect(focoBotao.largura, 'outline-width do botão Pausar animações').toBeGreaterThanOrEqual(3)
+      expect(focoBotao.estilo, 'outline-style do botão Pausar animações').not.toBe('none')
+
+      await page.keyboard.press('Enter')
+      await expect(botaoPausa).toHaveAttribute('aria-pressed', 'true')
+      await expect(invol).toHaveAttribute('data-motion', 'reduzido')
+      await expect(invol).toHaveAttribute('data-pausado', 'true')
+      await expect(page.locator('canvas.sinapse-fundo')).toHaveCount(0)
+
+      const infinitasPausadas = await page.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations === Infinity).length,
+      )
+      expect(infinitasPausadas, 'animações infinitas rodando após pausar').toBe(0)
+
+      // Confirma que o mascote pousado no Hero também permanece estático após pausar.
+      const lerMascoteHero = () =>
+        page.locator('.sinapse-pouso canvas.sinapse-mascote').evaluate((el) => {
+          if (!(el instanceof HTMLCanvasElement)) return ''
+          const ctx = el.getContext('2d')
+          if (!ctx || el.width <= 0 || el.height <= 0) return ''
+          return Array.from(ctx.getImageData(0, 0, el.width, el.height).data).join(',')
+        })
+      const quadroHeroAntes = await lerMascoteHero()
+      expect(quadroHeroAntes.length, 'canvas do Dendê do Hero desenhado').toBeGreaterThan(0)
+      await page.waitForTimeout(1500)
+      const quadroHeroDepois = await lerMascoteHero()
+      expect(quadroHeroDepois, 'Dendê do Hero estático após pausar animações').toBe(quadroHeroAntes)
+
+      // Clicar novamente retoma as animações contínuas.
+      await botaoPausa.click()
+      await expect(botaoPausa).toHaveAttribute('aria-pressed', 'false')
+      await expect(invol).toHaveAttribute('data-motion', 'normal')
+      await expect(invol).toHaveAttribute('data-pausado', 'false')
+      await expect(page.locator('canvas.sinapse-fundo')).toHaveCount(1)
+    })
+  })
+}
 
 test.describe('X5 rede vertical responde a hover, foco e chaves (1440)', () => {
   test.use(DESKTOP)
