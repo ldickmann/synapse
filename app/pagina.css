@@ -165,7 +165,7 @@ main#conteudo-principal:focus {
   background: var(--color-sinapse-fundo-baixo);
   color: var(--color-sinapse-texto);
   pointer-events: none;
-  animation: sinapse-boot-sair 520ms var(--ease-sinapse-pixel) var(--dur-sinapse-boot) forwards;
+  animation: sinapse-boot-sair 240ms var(--ease-sinapse-pixel) 140ms forwards;
 }
 
 .sinapse-boot-centro {
@@ -192,7 +192,7 @@ main#conteudo-principal:focus {
   padding: 4px 6px;
   border: 1px solid var(--color-sinapse-linha);
   opacity: 0.25;
-  animation: sinapse-boot-bit 160ms steps(1) calc(120ms + var(--i) * 120ms) forwards;
+  animation: sinapse-boot-bit 90ms steps(1) calc(20ms + var(--i) * 16ms) forwards;
 }
 
 .sinapse-boot-texto {
@@ -201,10 +201,10 @@ main#conteudo-principal:focus {
   color: var(--color-sinapse-azul);
 }
 
-/* 3 ciclos (2,1 s) cobrem o boot sem deixar animação infinita rodando escondida após visibility: hidden. */
+/* 2 ciclos (400 ms) cobrem o boot sem deixar animação infinita rodando escondida após visibility: hidden. */
 .sinapse-boot-texto::after {
   content: "_";
-  animation: sinapse-piscar 700ms steps(1) 3;
+  animation: sinapse-piscar 200ms steps(1) 2;
 }
 
 @keyframes sinapse-boot-bit {
@@ -662,7 +662,7 @@ main#conteudo-principal:focus {
   display: block;
   width: fit-content;
   max-width: 100%;
-  animation: sinapse-subir 600ms var(--ease-sinapse-pixel) calc(var(--dur-sinapse-boot) + var(--i) * 90ms) both;
+  animation: sinapse-subir 240ms var(--ease-sinapse-pixel) calc(60ms + var(--i) * 50ms) both;
 }
 
 @keyframes sinapse-subir {
@@ -1340,9 +1340,8 @@ main#conteudo-principal:focus {
 
 .sinapse-trabalhos-titulo {
   position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.22em;
+  display: inline-block;
+  font-size: clamp(24px, 8.2vw, 130px);
   width: fit-content;
   max-width: 100%;
   padding-right: max(42px, 0.56em);
@@ -1983,19 +1982,10 @@ main#conteudo-principal:focus {
 
 .sinapse-contato-titulo {
   position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.22em;
+  display: block;
   letter-spacing: 0;
   width: fit-content;
-}
-
-.sinapse-pedaco {
-  display: inline-block;
-}
-
-.sinapse-secao[data-visto="true"] .sinapse-pedaco {
-  animation: sinapse-subir 520ms var(--ease-sinapse-pixel) calc(var(--i) * 140ms) both;
+  max-width: 100%;
 }
 
 .sinapse-aceno {
@@ -2260,7 +2250,6 @@ main#conteudo-principal:focus {
   .sinapse-trabalho-extra,
   .sinapse-boot-texto::after,
   .sinapse-nome-linha,
-  .sinapse-pedaco,
   .sinapse-pergunta-corpo,
   .sinapse-servico-pratica-lista,
   .sinapse-wa-onda,
@@ -2288,7 +2277,6 @@ main#conteudo-principal:focus {
 .sinapse-invol[data-motion="reduzido"] .sinapse-trabalho-extra,
 .sinapse-invol[data-motion="reduzido"] .sinapse-boot-texto::after,
 .sinapse-invol[data-motion="reduzido"] .sinapse-nome-linha,
-.sinapse-invol[data-motion="reduzido"] .sinapse-pedaco,
 .sinapse-invol[data-motion="reduzido"] .sinapse-pergunta-corpo,
 .sinapse-invol[data-motion="reduzido"] .sinapse-servico-pratica-lista,
 .sinapse-invol[data-motion="reduzido"] .sinapse-wa-onda,

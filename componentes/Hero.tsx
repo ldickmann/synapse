@@ -13,6 +13,7 @@ import type { Servico } from '@/lib/oferta'
 import {
   APOIO,
   H1,
+  HERO_PALAVRA_ACAO,
   HERO_PAUSAR_COMPLEMENTO,
   HERO_PAUSAR_CURTO,
   HERO_XRAY_TEXTO,
@@ -93,6 +94,7 @@ function PalavraGigante({
       ref={btnRef}
       type="button"
       className="sinapse-palavra-btn"
+      aria-label={`${palavra} — ${HERO_PALAVRA_ACAO}`}
       data-efeito=""
       data-ativo={ativo ? 'true' : 'false'}
       onPointerEnter={aoEntrar}
@@ -101,7 +103,7 @@ function PalavraGigante({
       onBlur={props.onBlur}
       onClick={aoClicar}
     >
-      <Decodificar texto={palavra} ativo={movimento} atraso={1500 + indice * 180} duracao={720} gatilho={gatilho} />
+      <Decodificar texto={palavra} ativo={movimento} atraso={40 + indice * 40} duracao={320} gatilho={gatilho} />
     </button>
   )
 }

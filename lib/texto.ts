@@ -36,6 +36,7 @@ export const PAPEIS: readonly string[] = PAPEIS_ATALHOS.map((p) => p.rotulo)
 export const HERO_DENDE_FALAS: readonly string[] = ['oi', 'clique em LUCAS', 'chama no WhatsApp', 'sinapse ativa']
 
 export const HERO_DENDE_ROTULO = 'Dendê pousado no nome: toque para reagir'
+export const HERO_PALAVRA_ACAO = 'ativar efeito visual de decodificação'
 export const HERO_PAUSAR_CURTO = 'Pausar'
 export const HERO_PAUSAR_COMPLEMENTO = ' animações'
 export const HERO_XRAY_TEXTO = 'Hero: decodificação binária sob demanda, brasas PixelFX e Dendê 32-bit'
@@ -96,7 +97,9 @@ export const SOBRE_DENDE_FALA_ESCRITA = 'gravando DLK'
 export const SOBRE_BOTAO_COPIAR = 'Copiar número'
 export const SOBRE_COPIADO_STATUS = 'Número copiado para a área de transferência.'
 export const SOBRE_COPIAR_INDISPONIVEL = 'Selecione o número acima para copiar.'
-export const SOBRE_DIP_RAIO_X = 'Modo Raio-X'
+export const SOBRE_DIP_RAIO_X = 'Bastidores técnicos'
+export const SOBRE_DIP_DESCRICAO =
+  'Mostra detalhes técnicos de como cada seção foi construída (para quem avalia o código).'
 export const SOBRE_XRAY_TEXTO =
   'Quem faz: placa PCB em CSS, RAM DIMM 128b com holograma 32-bit, Dendê leitor com laser e chave DIP'
 
@@ -142,10 +145,14 @@ export function numeroFormatado(numero: string = NUMERO_WHATSAPP): string {
 }
 
 export const SERVICOS_TITULO = 'Serviços'
-export const SERVICOS_APOIO = 'Você me conta do negócio; o Dendê liga a rede e ela decide o que entregar.'
+export const SERVICOS_APOIO =
+  'Escolha o que o seu negócio precisa hoje. Cada projeto é feito direto comigo, do planejamento até ir ao ar.'
 export const SERVICOS_PRATICA_TITULO = 'Como funciona na prática'
+export const REDE_DEMONSTRACAO_ROTULO = 'Demonstração interativa da rede neural'
+export const REDE_BOTAO_RUIDO = 'Testar ruído'
 export const REDE_BOTAO_RESTAURAR = 'Restaurar'
-export const REDE_TELEMETRIA_PADRAO = 'Toque ou arraste nos pixels do sensor 12×12 para testar a rede.'
+export const REDE_TELEMETRIA_PADRAO =
+  'Demonstração interativa: toque ou arraste nos pixels do sensor 12×12 para testar a rede.'
 export const SERVICOS_XRAY_TEXTO =
   'Rede 16-28-28-3: pintura contínua 12×12, Operador 32-bit com acting e Escada de Jacó dual-buffer'
 

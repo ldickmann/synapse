@@ -1500,7 +1500,12 @@ test.describe('Fase 3: Hero re-decodificável, Dendê 32-bit pousado e Marquee c
     await esperarEntrada(page)
 
     const antes = await textoDoMain(page)
-    const primeiraPalavra = page.locator('.sinapse-palavra-btn').first()
+    const palavrasHero = page.locator('.sinapse-palavra-btn')
+    await expect(palavrasHero).toHaveCount(3)
+    for (const [idx, esperada] of ['Lucas', 'Elias', 'Dickmann'].entries()) {
+      await expect(palavrasHero.nth(idx)).toHaveAccessibleName(new RegExp(`^${esperada}.*decodificação`, 'i'))
+    }
+    const primeiraPalavra = palavrasHero.first()
     await primeiraPalavra.click()
     await expect(primeiraPalavra.locator('.sinapse-decod-real')).toHaveText('Lucas')
     await expect(page.locator('[data-decodificando="true"]')).toHaveCount(0, { timeout: 3000 })
@@ -1533,6 +1538,16 @@ test.describe('Fase 4: pintura contínua 12×12, Restaurar, telemetria viva, Ope
 
     const grade = page.locator('.sinapse-servicos-grade')
     await grade.scrollIntoViewIfNeeded()
+
+    // Rede neural permanece acima dos 3 cartões, com texto de apoio direto, legenda e botão "Testar ruído" (D-04 Opção B).
+    const apoioServicos = page.locator('#servicos .sinapse-servicos-apoio')
+    await expect(apoioServicos).toContainText('Escolha o que o seu negócio precisa hoje')
+    await expect(apoioServicos).not.toContainText(/rede decide|Dendê liga/i)
+    await expect(page.locator('#servicos .sinapse-rede-legenda')).toContainText('Demonstração interativa')
+    await expect(page.locator('#servicos .sinapse-rede-acao')).toHaveText('Testar ruído')
+    const boxRede = await page.locator('#servicos .sinapse-rede-moldura').boundingBox()
+    const boxLista = await page.locator('#servicos .sinapse-servicos-lista').boundingBox()
+    expect(boxRede && boxLista && boxRede.y < boxLista.y, 'rede neural acima dos 3 cartões de serviço').toBe(true)
 
     // Dendê Operador 32-bit (canvas 76x46 com data-mascote) e trilhos de Escada de Jacó montados.
     const operadorCanvas = page.locator('.sinapse-operador-canvas')
@@ -1594,7 +1609,9 @@ test.describe('Fase 5: Trabalhos com 3 projetos WebP, filtros, Fenda de Prisma 3
     await secao.scrollIntoViewIfNeeded()
     await expect(secao).toHaveAttribute('data-visto', 'true')
 
-    // Dendê dourado 32-bit no título da seção.
+    // Título contínuo "Trabalhos" (sem fatiamento de sílabas — D-09 Opção A) e Dendê dourado 32-bit.
+    await expect(secao.locator('h2#sinapse-trabalhos-titulo')).toHaveText('Trabalhos')
+    await expect(secao.locator('.sinapse-pedaco')).toHaveCount(0)
     await expect(secao.locator('.sinapse-trabalhos-mascote .sinapse-mascote')).toHaveAttribute('data-mascote', '')
 
     // 3 cartões de TRABALHOS_REAIS com links https:, target="_blank", rel="noopener noreferrer" e zero <a> aninhado.
@@ -1766,9 +1783,12 @@ test.describe('Fase 6: Quem faz PCB, Holograma RAM 32-bit, Dendê Leitor, Copiar
     await copiarBtn.click()
     await expect(statusCopia).not.toHaveText('')
 
-    // Chave DIP "Modo Raio-X" (>= 44px) alterna data-xray="true" e exibe chips técnicos em português.
+    // Chave DIP "Bastidores técnicos" (>= 44px) com descrição ligada por aria-describedby alterna data-xray="true".
     const invol = page.locator('.sinapse-invol')
     const dipBtn = secao.locator('.sinapse-dip-btn')
+    await expect(dipBtn).toContainText('Bastidores técnicos')
+    await expect(dipBtn).toHaveAttribute('aria-describedby', 'sinapse-dip-desc')
+    await expect(secao.locator('#sinapse-dip-desc')).toBeVisible()
     await expect(invol).toHaveAttribute('data-xray', 'false')
     await expect(dipBtn).toHaveAttribute('aria-pressed', 'false')
     await expect(page.locator('.sinapse-xray-chip')).toHaveCount(0)
@@ -1842,9 +1862,11 @@ test.describe('Fase 7: Perguntas (filtros + ponte), Montador em 2 toques, Farol 
     await perguntas.locator('.sinapse-perguntas-filtro[data-categoria="todas"]').click()
     await expect(perguntas.locator('.sinapse-pergunta')).toHaveCount(6)
 
-    // 2. Contato: Montador em 2 toques atualiza prévia ao vivo, href do CTA e aciona o Dendê Acenando 32-bit.
+    // 2. Contato: título contínuo (D-09 Opção A) e Montador em 2 toques.
     const contato = page.locator('#contato')
     await contato.scrollIntoViewIfNeeded()
+    await expect(contato.locator('h2#sinapse-contato-titulo')).toHaveText('Contato')
+    await expect(contato.locator('.sinapse-pedaco')).toHaveCount(0)
     await expect(contato.locator('.sinapse-aceno canvas.sinapse-mascote')).toHaveAttribute('data-mascote', '')
     const balaoAceno = contato.locator('.sinapse-aceno-balao')
     await expect(balaoAceno).toHaveText('')

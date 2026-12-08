@@ -12,6 +12,7 @@ import {
   SOBRE_BOTAO_COPIAR,
   SOBRE_COPIADO_STATUS,
   SOBRE_COPIAR_INDISPONIVEL,
+  SOBRE_DIP_DESCRICAO,
   SOBRE_DIP_RAIO_X,
   SOBRE_LIDE,
   SOBRE_LINKEDIN_ROTULO,
@@ -191,7 +192,7 @@ type PulsoPlaca = 'nenhum' | 'leitura' | 'escrita' | 'copiado'
  * `linhasCondicionais()` com formação da UNIVALI, rotas e link verificado do LinkedIn)
  * e placa de hardware interativa à direita (leitor LCD de coordenadas, pente de RAM em slot DIMM com
  * holograma 32-bit `"DLK"`, Dendê leitor rosa interativo, mostrador de WhatsApp em linha única validado
- * pelo X7 e faixa de ações com `Copiar número` e chave DIP `"Modo Raio-X"`).
+ * pelo X7 e faixa de ações com `Copiar número` e chave DIP `"Bastidores técnicos"`).
  */
 export function Sobre({
   movimento,
@@ -448,6 +449,7 @@ export function Sobre({
                 type="button"
                 className="sinapse-dip-btn"
                 aria-pressed={raioX}
+                aria-describedby="sinapse-dip-desc"
                 data-efeito=""
                 data-ativo={dip.ativo ? 'true' : 'false'}
                 onClick={aoClicarDip}
@@ -459,6 +461,10 @@ export function Sobre({
                 <span className="sinapse-dip-rotulo">{SOBRE_DIP_RAIO_X}</span>
               </button>
             </div>
+
+            <p id="sinapse-dip-desc" className="sinapse-dip-desc">
+              {SOBRE_DIP_DESCRICAO}
+            </p>
 
             <span
               className="sinapse-copiado-status"

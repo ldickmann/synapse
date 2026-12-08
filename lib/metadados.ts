@@ -25,7 +25,7 @@ export const SITE_URL: string = metadataBase.origin
  * Data da última alteração significativa de conteúdo (W3C `YYYY-MM-DD`).
  * Atualizada manualmente apenas quando o conteúdo visível mudar — nunca usar `new Date()` no build.
  */
-export const ULTIMA_ATUALIZACAO_CONTEUDO = '2026-12-07'
+export const ULTIMA_ATUALIZACAO_CONTEUDO = '2026-12-08'
 
 /**
  * Indica se o build atual é de preview no Cloudflare Pages (`CF_PAGES_BRANCH` definido e diferente de `main`).
