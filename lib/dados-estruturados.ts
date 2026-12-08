@@ -11,11 +11,11 @@ import {
   TITULO,
   ULTIMA_ATUALIZACAO_CONTEUDO,
 } from './metadados'
-import { CIDADES_REGIAO, SERVICOS } from './oferta'
+import { CIDADES_REGIAO, PERFIL_LINKEDIN, SERVICOS } from './oferta'
 import { SERVICOS_LINHAS } from './texto'
 import { TRABALHOS_REAIS } from './trabalhos'
 
-const PERFIS_MESMA_PESSOA: readonly string[] = ['https://github.com/ldickmann']
+const PERFIS_MESMA_PESSOA: readonly string[] = ['https://github.com/ldickmann', PERFIL_LINKEDIN]
 
 const COMPETENCIAS_CONHECIDAS: readonly string[] = [
   'Desenvolvimento front-end',

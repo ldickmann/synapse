@@ -1,4 +1,4 @@
-// PENDENTE (docs/especificacao.md §6): número definitivo do WhatsApp, com 55 + DDD + número.
+/** Número comercial definitivo do WhatsApp em formato DDI + DDD + número. */
 export const NUMERO_WHATSAPP = '5547988420692'
 
 export const MENSAGEM_WHATSAPP = 'Oi Lucas, vi seu site e quero conversar sobre um site para meu negócio.'
@@ -35,8 +35,8 @@ export const OPCOES_FORMATO_WHATSAPP: readonly OpcaoFormatoWhatsApp[] = [
   { id: 'qualquer', rotulo: 'Tanto faz', sufixo: '' },
   {
     id: 'presencial',
-    rotulo: 'Presencial em Blumenau',
-    sufixo: ' Posso fazer reunião presencial em Blumenau.',
+    rotulo: 'Presencial a combinar (Blumenau, Indaial e Timbó)',
+    sufixo: ' Podemos combinar uma reunião presencial em Blumenau, Indaial ou Timbó.',
   },
   { id: 'distancia', rotulo: 'À distância', sufixo: ' Prefiro atendimento à distância.' },
 ]

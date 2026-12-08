@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { prefereMovimentoReduzido } from '@/lib/capacidades'
+import type { AssuntoWhatsApp } from '@/lib/contato'
 import type { Servico } from '@/lib/oferta'
 import { Cabecalho } from './Cabecalho'
 import { Carregamento } from './Carregamento'
@@ -47,6 +48,8 @@ export function Pagina({ assinatura }: { readonly assinatura: ReactNode }) {
   const [aberturaSeq, setAberturaSeq] = useState(0)
   const [secaoAtiva, setSecaoAtiva] = useState('topo')
   const [servicoExterno, setServicoExterno] = useState<PedidoServicoExterno | null>(null)
+  const [assuntoContato, setAssuntoContato] = useState<AssuntoWhatsApp>('site')
+  const [pulsoContato, setPulsoContato] = useState(0)
   const seqServicoRef = useRef(0)
 
   const alternarRaioX = useCallback(() => {
@@ -55,6 +58,11 @@ export function Pagina({ assinatura }: { readonly assinatura: ReactNode }) {
 
   const selecionarServicoExterno = useCallback((servico: Servico) => {
     setServicoExterno({ id: ++seqServicoRef.current, servico })
+  }, [])
+
+  const escolherAssuntoContato = useCallback((assunto: AssuntoWhatsApp) => {
+    setAssuntoContato(assunto)
+    setPulsoContato((n) => n + 1)
   }, [])
 
   return (
@@ -72,11 +80,23 @@ export function Pagina({ assinatura }: { readonly assinatura: ReactNode }) {
       <Cabecalho movimento={movimento} secaoAtiva={secaoAtiva} aoMudarSecao={setSecaoAtiva} />
       <main>
         <Hero movimento={movimento} raioX={raioX} aoSelecionarServico={selecionarServicoExterno} />
-        <Servicos movimento={movimento} mascote={pronto} raioX={raioX} servicoExterno={servicoExterno} />
+        <Servicos
+          movimento={movimento}
+          mascote={pronto}
+          raioX={raioX}
+          servicoExterno={servicoExterno}
+          aoEscolherContato={escolherAssuntoContato}
+        />
         <Trabalhos movimento={movimento} raioX={raioX} />
         <Sobre movimento={movimento} raioX={raioX} aoAlternarRaioX={alternarRaioX} />
         <Perguntas movimento={movimento} raioX={raioX} />
-        <Contato movimento={movimento} raioX={raioX} />
+        <Contato
+          movimento={movimento}
+          raioX={raioX}
+          assunto={assuntoContato}
+          pulsoAssuntoExterno={pulsoContato}
+          aoMudarAssunto={escolherAssuntoContato}
+        />
       </main>
       <Rodape aoReverAbertura={() => setAberturaSeq((n) => n + 1)} />
       <div className="sinapse-assinatura">{assinatura}</div>

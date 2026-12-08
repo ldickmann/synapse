@@ -9,7 +9,7 @@ import {
   type CategoriaPergunta,
   type Servico,
 } from './oferta'
-import type { CategoriaTrabalho } from './trabalhos'
+import type { CategoriaTrabalho, NaturezaTrabalho } from './trabalhos'
 
 /** Atalho clicável do marquee do Hero (puro, sem visual — G21). */
 export type AtalhoPapel = {
@@ -39,7 +39,7 @@ export const HERO_DENDE_ROTULO = 'Dendê pousado no nome: toque para reagir'
 export const HERO_XRAY_TEXTO = 'Hero: decodificação binária sob demanda, brasas PixelFX e Dendê 32-bit'
 
 export const H1 = `Faço o site do seu negócio em ${MUNICIPIO}.`
-export const APOIO = `Site, sistema sob medida ou manutenção do que já existe. Atendo em ${REGIAO.presencial}, e à distância em ${REGIAO.distancia}.`
+export const APOIO = `Sites, sistemas e manutenção direto com quem constrói. Experiência com negócios locais: presencial a combinar em ${formatarListaCidades([MUNICIPIO, ...CIDADES_REGIAO])}, ou à distância.`
 export const BOTAO_WHATSAPP = 'Chamar no WhatsApp'
 
 export const NAV: readonly { href: string; rotulo: string }[] = [
@@ -62,6 +62,8 @@ export const NAV_DESCRICOES: Readonly<Record<string, string>> = {
 export const CABECALHO_MENU_ABRIR = 'Abrir menu de seções'
 export const CABECALHO_MENU_FECHAR = 'Fechar menu de seções'
 export const CABECALHO_DENDE_ROTULO = 'Dendê na barra: ver dica desta seção'
+export const CABECALHO_WHATSAPP = 'WhatsApp'
+export const CABECALHO_WHATSAPP_ROTULO = 'Chamar no WhatsApp'
 
 /** Dicas contextuais curtas exibidas pelo Dendê da barra conforme a seção ativa. */
 export const DICAS_DENDE_SECAO: Readonly<Record<string, string>> = {
@@ -79,9 +81,12 @@ export const SOBRE_TITULO = 'Quem faz'
 export const SOBRE_LIDE = `${NOME_COMPLETO}, desenvolvedor front-end em ${CIDADE}.`
 export const SOBRE_ATENDIMENTO = `${ATENDIMENTO}.`
 export const SOBRE_ROTAS = {
-  perto: `Em ${MUNICIPIO} e no ${REGIAO.vale} (${formatarListaCidades(CIDADES_REGIAO)}) eu vou até você.`,
+  perto: `Em ${formatarListaCidades([MUNICIPIO, ...CIDADES_REGIAO])}, reunião presencial a combinar.`,
   longe: `Para Santa Catarina e ${REGIAO.distancia}, atendo à distância.`,
 } as const
+export const SOBRE_TRAJETORIA_TITULO = 'Trajetória na prática'
+export const SOBRE_LINKEDIN_ROTULO = 'Ver perfil no LinkedIn'
+export const AVISO_NOVA_ABA = '(abre em nova aba)'
 export const SOBRE_DENDE_ROTULO = 'Acionar Dendê leitor nos chips da RAM'
 export const SOBRE_DENDE_FALA_LEITURA = 'lendo DLK'
 export const SOBRE_DENDE_FALA_ESCRITA = 'gravando DLK'
@@ -161,8 +166,15 @@ export const TRABALHOS_APOIO = 'Sites e sistemas que já estão no ar. Toque par
 export const TRABALHOS_FILTRO_ROTULO = 'Filtrar trabalhos por categoria'
 export const TRABALHOS_LINK_CODIGO = 'Ver código'
 export const TRABALHOS_BOTAO_DETALHES = 'Detalhes'
+export const TRABALHOS_CTA_TEXTO = 'Quer um site ou sistema parecido para o seu negócio?'
 export const TRABALHOS_XRAY_TEXTO =
-  'Trabalhos: grade 4:3 responsiva, filtros progressivos, Fenda de Prisma 32-bit e detalhes em acordeão nativo'
+  'Trabalhos: grade 4:3 responsiva, filtros progressivos, Fenda de Prisma 32-bit, Belezuura em Shopify Headless com CI/CD GitHub Actions e Docker em VPS, e Smash Burger em Vue 3'
+
+/** Selos transparentes diferenciando caso real em produção de projetos demonstrativos (CDC art. 37). */
+export const TRABALHOS_NATUREZA_ROTULO: Readonly<Record<NaturezaTrabalho, string>> = {
+  real: 'Loja real em Blumenau',
+  demonstrativo: 'Projeto demonstrativo',
+}
 
 /** Texto do link principal de cada trabalho conforme a categoria da entrega. */
 export const TRABALHOS_LINK_POR_CATEGORIA: Readonly<Record<CategoriaTrabalho, string>> = {
@@ -205,7 +217,7 @@ export const CONTATO_TEXTO = 'Me conta o que o seu negócio precisa. Eu respondo
 export const CONTATO_MONTADOR_ASSUNTO = 'Sobre o que vamos conversar (opcional):'
 export const CONTATO_MONTADOR_FORMATO = 'Formato da conversa:'
 export const CONTATO_MONTADOR_PREVIA_ROTULO = 'Mensagem pronta para o WhatsApp:'
-export const CONTATO_CARGA_DICA = 'Toque direto ou segure o botão antes de abrir.'
+export const CONTATO_CARGA_DICA = 'Abre sua conversa direto comigo no WhatsApp, sem compromisso.'
 export const CONTATO_DENDE_ROTULO = 'Dendê acenando no contato: toque para reagir'
 export const CONTATO_DENDE_FALAS: readonly string[] = ['chama aí', 'mensagem pronta', 'vamos conversar']
 export const CONTATO_XRAY_TEXTO =

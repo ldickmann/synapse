@@ -424,6 +424,67 @@ body {
   color: var(--color-sinapse-texto-suave);
 }
 
+/* Atalho direto de WhatsApp no cabeçalho desktop (>= 768 px) e na gaveta mobile (G4/G11/X2). */
+.sinapse-cabecalho-whatsapp {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--color-sinapse-whatsapp);
+  background: var(--color-sinapse-fundo);
+  border: 2px solid var(--color-sinapse-whatsapp);
+  border-radius: var(--radius-sinapse-botao);
+  text-decoration: none;
+  transition:
+    background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    border-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+.sinapse-cabecalho-whatsapp-led {
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+.sinapse-cabecalho-whatsapp[data-ativo="true"] {
+  color: var(--color-sinapse-fundo-baixo);
+  background: var(--color-sinapse-whatsapp);
+  border-color: var(--color-sinapse-whatsapp);
+}
+
+.sinapse-gaveta-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 10px 16px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-sinapse-fundo-baixo);
+  background: var(--color-sinapse-whatsapp);
+  border: 2px solid var(--color-sinapse-whatsapp-escuro);
+  border-radius: var(--radius-sinapse-botao);
+  text-decoration: none;
+  transition:
+    background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+.sinapse-gaveta-whatsapp[data-ativo="true"] {
+  background: var(--color-sinapse-dourado);
+  border-color: var(--color-sinapse-dourado);
+}
+
 /* O Dendê interativo da barra (>= 1024 px): canvas quadrado 40x40 (1:1) movido apenas por translateX. */
 .sinapse-passeio {
   position: relative;
@@ -485,19 +546,51 @@ body {
 }
 
 @media (min-width: 768px) {
+  .sinapse-cabecalho {
+    gap: 12px;
+  }
+
+  .sinapse-marca-nome {
+    font-size: 14px;
+  }
+
   .sinapse-nav {
     display: flex;
+    gap: 12px;
+  }
+
+  .sinapse-cabecalho-whatsapp {
+    display: inline-flex;
   }
 }
 
 @media (min-width: 1024px) {
+  .sinapse-cabecalho {
+    gap: 16px;
+  }
+
   .sinapse-marca-nome {
     font-size: 16px;
   }
 
   .sinapse-nav {
     order: 3;
-    gap: 28px;
+    gap: 18px;
+  }
+
+  .sinapse-nav-link {
+    gap: 6px;
+  }
+
+  .sinapse-cabecalho-whatsapp {
+    order: 4;
+    padding: 0 14px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .sinapse-nav {
+    gap: 24px;
   }
 
   .sinapse-nav-link {
@@ -782,13 +875,32 @@ body {
 
 @media (min-width: 1024px) {
   .sinapse-hero {
-    padding-bottom: 96px;
+    padding-top: calc(var(--topo) + clamp(42px, 5vh, 56px));
+    padding-bottom: 72px;
+  }
+
+  .sinapse-nome {
+    font-size: clamp(60px, min(10vw, 10vh), 136px);
+  }
+
+  .sinapse-marquee {
+    margin-top: clamp(16px, 2vh, 22px);
   }
 
   .sinapse-hero-texto {
-    margin-top: 56px;
+    margin-top: clamp(18px, 3vh, 32px);
     margin-left: auto;
     margin-right: 8vw;
+    padding: 18px 24px 22px;
+  }
+
+  .sinapse-hero-texto .sinapse-apoio {
+    margin-top: 10px;
+    line-height: 24px;
+  }
+
+  .sinapse-hero-texto .sinapse-botao {
+    margin-top: 18px;
   }
 }
 
@@ -949,6 +1061,10 @@ body {
 }
 
 /* No penhasco do contato o botão começa em dourado sobre o marrom e acende no Farol WhatsApp ao ativar. */
+.sinapse-botao-contextual {
+  margin-top: 0;
+}
+
 .sinapse-botao-grande {
   --botao-fundo: var(--color-sinapse-dourado);
   min-height: 64px;
@@ -1171,6 +1287,11 @@ body {
   --trabalho-sombra: var(--color-sinapse-ferrugem);
 }
 
+.sinapse-trabalho[data-natureza="real"] {
+  border-color: var(--color-sinapse-pessego);
+  box-shadow: 4px 4px 0 var(--color-sinapse-ferrugem);
+}
+
 .sinapse-trabalho-topo {
   position: relative;
   display: flex;
@@ -1241,6 +1362,14 @@ body {
   padding: 0 6px 4px;
 }
 
+.sinapse-trabalho-selos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
 .sinapse-trabalho-categoria {
   display: inline-flex;
   align-items: center;
@@ -1249,6 +1378,25 @@ body {
   font-size: 13px;
   font-weight: 700;
   color: var(--trabalho-cor);
+}
+
+.sinapse-trabalho-selo {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  color: var(--color-sinapse-texto-suave);
+  background: var(--color-sinapse-fundo);
+  border: 1px solid var(--color-sinapse-ceu);
+  border-radius: var(--radius-sinapse-botao);
+}
+
+.sinapse-trabalho-selo[data-natureza="real"] {
+  color: var(--color-sinapse-fundo-baixo);
+  background: var(--color-sinapse-dourado);
+  border-color: var(--color-sinapse-dourado);
 }
 
 .sinapse-trabalho-categoria-ponto {
@@ -1267,6 +1415,15 @@ body {
   color: var(--color-sinapse-texto-suave);
   font-size: 15px;
   line-height: 1.48;
+}
+
+.sinapse-trabalho-destaque {
+  padding: 8px 10px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-sinapse-texto);
+  background: var(--color-sinapse-fundo);
+  border-left: 3px solid var(--color-sinapse-dourado);
 }
 
 .sinapse-trabalho-link {
@@ -1383,6 +1540,27 @@ body {
   line-height: 1.5;
   color: var(--color-sinapse-texto-suave);
   animation: sinapse-abrir var(--dur-sinapse-media) var(--ease-sinapse-pixel);
+}
+
+.sinapse-trabalhos-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-top: 32px;
+  padding: 20px 22px;
+  background: var(--color-sinapse-fundo-baixo);
+  border: 1px solid var(--color-sinapse-linha);
+  border-left: 4px solid var(--color-sinapse-dourado);
+}
+
+.sinapse-trabalhos-cta-texto {
+  max-width: 42ch;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--color-sinapse-texto);
 }
 
 /* ---------- Perguntas ---------- */
@@ -1735,9 +1913,10 @@ body {
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  padding: 0 14px;
+  padding: 8px 14px;
   font-size: 15px;
   font-weight: 700;
+  text-align: left;
   color: var(--color-sinapse-texto);
   background: var(--color-sinapse-fundo-baixo);
   border: 2px solid color-mix(in srgb, var(--color-sinapse-pessego) 42%, var(--color-sinapse-ferrugem));

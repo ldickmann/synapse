@@ -5,15 +5,18 @@ import {
   TRABALHOS_APOIO,
   TRABALHOS_BOTAO_DETALHES,
   TRABALHOS_CATEGORIAS_ROTULO,
+  TRABALHOS_CTA_TEXTO,
   TRABALHOS_FILTROS,
   TRABALHOS_FILTRO_ROTULO,
   TRABALHOS_LINK_CODIGO,
   TRABALHOS_LINK_POR_CATEGORIA,
+  TRABALHOS_NATUREZA_ROTULO,
   TRABALHOS_TITULO,
   TRABALHOS_XRAY_TEXTO,
 } from '@/lib/texto'
 import { TRABALHOS_REAIS, type CategoriaTrabalho, type Trabalho } from '@/lib/trabalhos'
 import { useAtivo } from './ativo'
+import { BotaoWhatsApp } from './BotaoWhatsApp'
 import { desenharDende, type EstadoDende, type ExpressaoDende } from './mascote/dende'
 import { DendeCanvas, type ContextoQuadroDende } from './mascote/DendeCanvas'
 import { limparQuadro, porPixel, somarBrilho, type QuadroDual } from './pixel/buffer'
@@ -180,7 +183,7 @@ function CartaoTrabalho({
   }
 
   return (
-    <article className="sinapse-trabalho" data-categoria={trabalho.categoria}>
+    <article className="sinapse-trabalho" data-categoria={trabalho.categoria} data-natureza={trabalho.natureza}>
       <div className="sinapse-trabalho-topo" onPointerMove={aoMoverPonteiro} onPointerLeave={aoSairPonteiro}>
         <div className="sinapse-trabalho-imagem">
           {trabalho.imagem && (
@@ -197,10 +200,15 @@ function CartaoTrabalho({
           <FendaPrisma cor={cor} ativo={principalAtivo} movimento={movimento} ponteiroRef={ponteiroRef} />
         </div>
         <div className="sinapse-trabalho-texto">
-          <span className="sinapse-trabalho-categoria">
-            <span className="sinapse-trabalho-categoria-ponto" aria-hidden="true" />
-            {TRABALHOS_CATEGORIAS_ROTULO[trabalho.categoria]}
-          </span>
+          <div className="sinapse-trabalho-selos">
+            <span className="sinapse-trabalho-categoria">
+              <span className="sinapse-trabalho-categoria-ponto" aria-hidden="true" />
+              {TRABALHOS_CATEGORIAS_ROTULO[trabalho.categoria]}
+            </span>
+            <span className="sinapse-trabalho-selo" data-natureza={trabalho.natureza}>
+              {TRABALHOS_NATUREZA_ROTULO[trabalho.natureza]}
+            </span>
+          </div>
           <h3 className="sinapse-trabalho-nome">
             <a
               href={hrefPrincipal}
@@ -215,6 +223,7 @@ function CartaoTrabalho({
             </a>
           </h3>
           <p className="sinapse-trabalho-tipo">{trabalho.tipo}</p>
+          {trabalho.destaque && <p className="sinapse-trabalho-destaque">{trabalho.destaque}</p>}
           <span className="sinapse-trabalho-link">{TRABALHOS_LINK_POR_CATEGORIA[trabalho.categoria]}</span>
         </div>
       </div>
@@ -424,6 +433,10 @@ export function Trabalhos({ movimento, raioX = false }: { readonly movimento: bo
               aoMudarCategoriaAtiva={setCategoriaAtiva}
             />
           ))}
+        </div>
+        <div className="sinapse-trabalhos-cta">
+          <p className="sinapse-trabalhos-cta-texto">{TRABALHOS_CTA_TEXTO}</p>
+          <BotaoWhatsApp testid="whatsapp-trabalhos" className="sinapse-botao-contextual" />
         </div>
       </div>
     </section>

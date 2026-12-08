@@ -6,7 +6,7 @@ import { expect, test, type BrowserContextOptions, type Page } from '@playwright
 import { linkWhatsApp, montarMensagemWhatsApp } from '../lib/contato.ts'
 import { MUNICIPIO, NOME_COMPLETO } from '../lib/marca.ts'
 import { DESCRICAO, OG_ALT, OG_ALTURA, OG_IMAGEM_CAMINHO, OG_LARGURA, TITULO } from '../lib/metadados.ts'
-import { CIDADES_REGIAO, SERVICOS } from '../lib/oferta.ts'
+import { CIDADES_REGIAO, PERFIL_LINKEDIN, SERVICOS } from '../lib/oferta.ts'
 import { TRABALHOS_REAIS } from '../lib/trabalhos.ts'
 import { CELULAR, CELULAR_375, DESKTOP, esperarEntrada } from './comum.ts'
 
@@ -572,6 +572,8 @@ test.describe('G29 SEO técnico, rastreamento e JSON-LD Schema.org', () => {
         Array.isArray(pessoa.sameAs) && pessoa.sameAs.includes('https://github.com/ldickmann'),
         'sameAs GitHub',
       ).toBe(true)
+      expect(Array.isArray(pessoa.sameAs) && pessoa.sameAs.includes(PERFIL_LINKEDIN), 'sameAs LinkedIn').toBe(true)
+      expect(brutoJsonLd.toLowerCase(), 'Credly ausente no JSON-LD').not.toContain('credly')
     }
 
     const servicos = porTipo('Service')
@@ -604,17 +606,31 @@ test.describe('G29 SEO técnico, rastreamento e JSON-LD Schema.org', () => {
 
 // Checagens da página (docs/especificacao.md §5): X1 a X5 e X7 (X6 em tests/rede.spec.ts).
 
-for (const [tela, opcoes] of [
-  ['375×667', CELULAR_375],
-  ['390×844', CELULAR],
+for (const [tela, opcoes, ehDesktop] of [
+  ['375×667', CELULAR_375, false],
+  ['390×844', CELULAR, false],
+  ['1280×720', { viewport: { width: 1280, height: 720 } }, true],
+  ['1440×900', DESKTOP, true],
 ] as const) {
   test.describe(`X1 primeira tela e largura (${tela})`, () => {
     test.use(opcoes)
-    test(`X1 ${tela}: monograma, h1 e whatsapp-hero sem rolar, e nada passa da largura`, async ({ page }) => {
+    test(`X1 ${tela}: monograma, h1, apoio e whatsapp-hero sem rolar, e nada passa da largura`, async ({ page }) => {
       await page.goto('/')
       await esperarEntrada(page)
-      for (const seletor of ['svg[data-monograma="DLK"]', 'h1', '[data-testid="whatsapp-hero"]']) {
+      for (const seletor of ['svg[data-monograma="DLK"]', 'h1', '.sinapse-apoio', '[data-testid="whatsapp-hero"]']) {
         expect(await algumDentroDaViewport(page, seletor), `${seletor} visível dentro da viewport`).toBe(true)
+      }
+      if (ehDesktop) {
+        const atalhoCabecalho = page.locator('[data-testid="whatsapp-cabecalho"]')
+        await expect(atalhoCabecalho).toBeVisible()
+        await expect(atalhoCabecalho).toHaveAttribute('href', linkWhatsApp())
+        const caixaAtalho = await atalhoCabecalho.boundingBox()
+        expect(caixaAtalho, 'dimensões do atalho WhatsApp no cabeçalho').not.toBeNull()
+        if (caixaAtalho) expect(caixaAtalho.height).toBeGreaterThanOrEqual(44)
+        expect(
+          await algumDentroDaViewport(page, '[data-testid="whatsapp-cabecalho"]'),
+          'atalho WhatsApp do cabeçalho dentro da viewport',
+        ).toBe(true)
       }
       // Para em cada seção até o IntersectionObserver revelar o que entra ao rolar; depois, no fim da página.
       const secoes = page.locator('section')
@@ -629,6 +645,29 @@ for (const [tela, opcoes] of [
     })
   })
 }
+
+test.describe('X1 largura intermediária sem rolagem horizontal (768 e 1024)', () => {
+  for (const larguraAlvo of [768, 1024] as const) {
+    test(`X1 ${larguraAlvo}px: cabeçalho com atalho WhatsApp sem overflow horizontal`, async ({ browser, baseURL }) => {
+      const contexto = await browser.newContext({ viewport: { width: larguraAlvo, height: 800 }, baseURL })
+      try {
+        const page = await contexto.newPage()
+        await page.goto('/')
+        await esperarEntrada(page)
+        const atalho = page.locator('[data-testid="whatsapp-cabecalho"]')
+        await expect(atalho).toBeVisible()
+        await expect(atalho).toHaveAttribute('href', linkWhatsApp())
+        const largura = await page.evaluate(() => ({
+          rolagem: document.documentElement.scrollWidth,
+          janela: innerWidth,
+        }))
+        expect(largura.rolagem, `scrollWidth em ${larguraAlvo} px`).toBeLessThanOrEqual(largura.janela)
+      } finally {
+        await contexto.close()
+      }
+    })
+  }
+})
 
 test.describe('X2 hover e foco levam ao mesmo estado (1440)', () => {
   test.use(DESKTOP)
@@ -1024,7 +1063,10 @@ test.describe('Fase 2: gaveta mobile em 375×667', () => {
     await botao.click()
     await expect(botao).toHaveAttribute('aria-expanded', 'true')
     await expect(gaveta).toBeVisible()
-    await expect(gaveta.locator('a')).toHaveCount(5)
+    await expect(gaveta.locator('a.sinapse-gaveta-link')).toHaveCount(5)
+    const whatsappGaveta = gaveta.locator('a[data-testid="whatsapp-gaveta"]')
+    await expect(whatsappGaveta).toBeVisible()
+    await expect(whatsappGaveta).toHaveAttribute('href', linkWhatsApp())
 
     await page.keyboard.press('Escape')
     await expect(gaveta).toHaveCount(0)
@@ -1208,17 +1250,36 @@ test.describe('Fase 5: Trabalhos com 3 projetos WebP, filtros, Fenda de Prisma 3
       await expect(imagem).toHaveAttribute('decoding', 'async')
     }
 
+    // Belezuura aparece primeiro com selo "Loja real em Blumenau" e contexto visível fora de Detalhes.
+    await expect(cartoes.first()).toContainText('Belezuura')
+    await expect(cartoes.first()).toContainText('Loja real em Blumenau')
+    await expect(cartoes.first().locator('.sinapse-trabalho-destaque')).toContainText('sem tirar a loja do ar')
+    await expect(cartoes.first().locator('a.sinapse-trabalho-codigo')).toHaveCount(0)
+
+    // Sem jargão técnico voltado a leigos nos cartões comerciais (Modo Raio-X desligado).
+    await expect(secao).not.toContainText(/Vue 3|Headless|Docker/i)
+
     // Painel Detalhes usa <details> nativo (presente no HTML inicial para SEO e paridade X3) e alterna ao clicar.
     const cartaoSmash = secao.locator('article.sinapse-trabalho', { hasText: 'Smash Burger' })
+    await expect(cartaoSmash).toContainText('Projeto demonstrativo')
     const blocoDetalhes = cartaoSmash.locator('details.sinapse-trabalho-detalhes-bloco')
     const resumoDetalhes = blocoDetalhes.locator('summary.sinapse-trabalho-detalhes')
     await expect(blocoDetalhes).not.toHaveAttribute('open', '')
-    await expect(blocoDetalhes.locator('.sinapse-trabalho-extra')).toContainText('Vue 3')
+    await expect(blocoDetalhes.locator('.sinapse-trabalho-extra')).toContainText('Cardápio personalizável')
+    await expect(blocoDetalhes.locator('.sinapse-trabalho-extra')).not.toContainText('Vue 3')
     await resumoDetalhes.click()
     await expect(blocoDetalhes).toHaveAttribute('open', '')
     await expect(blocoDetalhes.locator('.sinapse-trabalho-extra')).toBeVisible()
     await resumoDetalhes.click()
     await expect(blocoDetalhes).not.toHaveAttribute('open', '')
+
+    // Mãos de Tesoura exibe selo "Projeto demonstrativo" e link Ver código para o GitHub.
+    const cartaoBarbearia = secao.locator('article.sinapse-trabalho', { hasText: 'Mãos de Tesoura' })
+    await expect(cartaoBarbearia).toContainText('Projeto demonstrativo')
+    const codigoBarbearia = cartaoBarbearia.locator('a.sinapse-trabalho-codigo')
+    await expect(codigoBarbearia).toHaveAttribute('href', 'https://github.com/ldickmann/maos-de-tesoura')
+    await expect(codigoBarbearia).toHaveAttribute('target', '_blank')
+    await expect(codigoBarbearia).toHaveAttribute('rel', 'noopener noreferrer')
 
     // Filtros progressivos (Todos, Site, Sistema, Loja) e link secundário Ver código só onde há repositório.
     const filtroSistema = secao.locator('.sinapse-trabalhos-filtro[data-categoria="sistema"]')
@@ -1257,6 +1318,24 @@ test.describe('Fase 6: Quem faz PCB, Holograma RAM 32-bit, Dendê Leitor, Copiar
     await secao.scrollIntoViewIfNeeded()
     await expect(secao).toHaveAttribute('data-visto', 'true')
 
+    // Trajetória confirmada, formação UNIVALI e link verificado do LinkedIn (sem Credly, "formado" ou NFS-e).
+    await expect(secao).toContainText('Belezuura')
+    await expect(secao).toContainText('Lesco Revestimentos')
+    await expect(secao).toContainText('Roos Corporation')
+    await expect(secao).toContainText('Centro Esperança')
+    await expect(secao).toContainText('UNIVALI')
+    await expect(secao).toContainText('2015 a 2022')
+    const linkLinkedin = secao.locator('a.sinapse-sobre-linkedin')
+    await expect(linkLinkedin).toHaveAttribute('href', PERFIL_LINKEDIN)
+    await expect(linkLinkedin).toHaveAttribute('target', '_blank')
+    await expect(linkLinkedin).toHaveAttribute('rel', 'noopener noreferrer')
+    await expect(linkLinkedin).toHaveAccessibleName(/LinkedIn.*nova aba/i)
+    const textoMain = (await textoDoMain(page)).visivel
+    expect(textoMain, 'ausência de termos proibidos (formado, NFS-e, nota fiscal, Credly, vou até você)').not.toMatch(
+      /\bformado\b|NFS-e|nota fiscal|credly|vou até você/i,
+    )
+    await expect(secao).toContainText('Blumenau, Indaial e Timbó, reunião presencial a combinar.')
+
     // Holograma RAM 32-bit presente acima dos 8 chips DIMM.
     const holograma = secao.locator('canvas.sinapse-ram-holograma')
     await expect(holograma).toBeVisible()
@@ -1268,11 +1347,17 @@ test.describe('Fase 6: Quem faz PCB, Holograma RAM 32-bit, Dendê Leitor, Copiar
     const leitorBtn = secao.locator('.sinapse-ram-mascote-btn')
     await expect(leitorBtn).toBeVisible()
     await expect(leitorBtn.locator('canvas.sinapse-mascote')).toHaveAttribute('data-mascote', '')
+    const dimensoesLeitor = await leitorBtn.evaluate((el) => ({
+      largura: el instanceof HTMLElement ? el.offsetWidth : 0,
+      altura: el instanceof HTMLElement ? el.offsetHeight : 0,
+    }))
+    expect(dimensoesLeitor.largura, 'offsetWidth do botão do Dendê Leitor').toBeGreaterThanOrEqual(72)
+    expect(dimensoesLeitor.altura, 'offsetHeight do botão do Dendê Leitor').toBeGreaterThanOrEqual(72)
     const caixaLeitor = await leitorBtn.boundingBox()
     expect(caixaLeitor, 'dimensões do botão do Dendê Leitor').not.toBeNull()
     if (caixaLeitor) {
-      expect(caixaLeitor.width).toBeGreaterThanOrEqual(72)
-      expect(caixaLeitor.height).toBeGreaterThanOrEqual(72)
+      expect(Math.round(caixaLeitor.width)).toBeGreaterThanOrEqual(72)
+      expect(Math.round(caixaLeitor.height)).toBeGreaterThanOrEqual(72)
     }
 
     const balao = secao.locator('.sinapse-ram-balao')
@@ -1440,5 +1525,48 @@ test.describe('Fase 7: Perguntas (filtros + ponte), Montador em 2 toques, Farol 
     await assinatura.scrollIntoViewIfNeeded()
     await expect(assinatura).toBeVisible()
     await expect(assinatura.locator('a')).toHaveAttribute('rel', 'noopener noreferrer me')
+  })
+
+  test('Fluxo Serviços -> Contato pré-seleciona assunto no Montador, atualiza presencial e expõe CTAs contextuais', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await esperarEntrada(page)
+
+    // Carga inicial preserva G4 em todos os links de WhatsApp, inclusive nos CTAs contextuais de Trabalhos e Quem faz.
+    await conferirLinksWhatsApp(page, 4)
+    await expect(page.locator('[data-testid="whatsapp-trabalhos"]')).toHaveAttribute('href', linkWhatsApp())
+    await expect(page.locator('[data-testid="whatsapp-sobre"]')).toHaveAttribute('href', linkWhatsApp())
+
+    const contato = page.locator('#contato')
+    const chipPresencial = contato.locator('.sinapse-montador-chip[data-grupo="formato"][data-valor="presencial"]')
+    await expect(chipPresencial).toContainText('Blumenau, Indaial e Timbó')
+    await expect(contato.locator('.sinapse-contato-dica')).not.toContainText('segure o botão')
+
+    // Clicar em "Sistema ou painel sob medida" pré-seleciona `sistema` no Montador e atualiza `whatsapp-final`.
+    const cartaoSistema = page.locator('.sinapse-servico[data-servico="sistema"]')
+    await cartaoSistema.scrollIntoViewIfNeeded()
+    await cartaoSistema.click()
+
+    const chipSistema = contato.locator('.sinapse-montador-chip[data-grupo="assunto"][data-valor="sistema"]')
+    const previa = contato.locator('.sinapse-montador-mensagem')
+    const ctaFinal = page.locator('[data-testid="whatsapp-final"]')
+    const msgSistema = montarMensagemWhatsApp('sistema', 'qualquer')
+
+    await expect(chipSistema).toHaveAttribute('aria-pressed', 'true')
+    await expect(previa).toHaveText(msgSistema)
+    await expect(ctaFinal).toHaveAttribute('href', linkWhatsApp(msgSistema))
+
+    // Clicar em "Manutenção e evolução de site que já existe" atualiza para `manutencao`.
+    const cartaoManutencao = page.locator('.sinapse-servico[data-servico="manutencao"]')
+    await cartaoManutencao.scrollIntoViewIfNeeded()
+    await cartaoManutencao.click()
+
+    const chipManutencao = contato.locator('.sinapse-montador-chip[data-grupo="assunto"][data-valor="manutencao"]')
+    const msgManutencao = montarMensagemWhatsApp('manutencao', 'qualquer')
+
+    await expect(chipManutencao).toHaveAttribute('aria-pressed', 'true')
+    await expect(previa).toHaveText(msgManutencao)
+    await expect(ctaFinal).toHaveAttribute('href', linkWhatsApp(msgManutencao))
   })
 })
