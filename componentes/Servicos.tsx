@@ -102,12 +102,14 @@ function CartaoServico({
   vencedora,
   movimento,
   aoAtivar,
+  aoEscolherContato,
 }: {
   readonly id: Servico
   readonly nome: string
   readonly vencedora: boolean
   readonly movimento: boolean
   readonly aoAtivar: (s: Servico) => void
+  readonly aoEscolherContato?: (s: Servico) => void
 }) {
   const { ativo, props } = useAtivo()
   const { ativo: praticaAtiva, props: praticaProps } = useAtivo()
@@ -141,6 +143,7 @@ function CartaoServico({
         data-vencedora={vencedora ? 'true' : 'false'}
         data-efeito=""
         data-ativo={ativo ? 'true' : 'false'}
+        onClick={() => aoEscolherContato?.(id)}
         {...props}
       >
         <span className="sinapse-servico-no" aria-hidden="true">
@@ -186,11 +189,13 @@ export function Servicos({
   mascote,
   raioX = false,
   servicoExterno = null,
+  aoEscolherContato,
 }: {
   readonly movimento: boolean
   readonly mascote: boolean
   readonly raioX?: boolean
   readonly servicoExterno?: { readonly id: number; readonly servico: Servico } | null
+  readonly aoEscolherContato?: (servico: Servico) => void
 }) {
   const [lendo, setLendo] = useState<Servico | null>(null)
   const [vencedora, setVencedora] = useState<Servico>('site')
@@ -318,6 +323,7 @@ export function Servicos({
                 vencedora={vencedora === s.id}
                 movimento={movimento}
                 aoAtivar={dispararServico}
+                aoEscolherContato={aoEscolherContato}
               />
             ))}
           </div>

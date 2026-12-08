@@ -35,8 +35,8 @@ export const OPCOES_FORMATO_WHATSAPP: readonly OpcaoFormatoWhatsApp[] = [
   { id: 'qualquer', rotulo: 'Tanto faz', sufixo: '' },
   {
     id: 'presencial',
-    rotulo: 'Presencial em Blumenau',
-    sufixo: ' Posso fazer reunião presencial em Blumenau.',
+    rotulo: 'Presencial a combinar (Blumenau, Indaial e Timbó)',
+    sufixo: ' Podemos combinar uma reunião presencial em Blumenau, Indaial ou Timbó.',
   },
   { id: 'distancia', rotulo: 'À distância', sufixo: ' Prefiro atendimento à distância.' },
 ]

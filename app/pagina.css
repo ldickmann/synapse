@@ -949,6 +949,10 @@ body {
 }
 
 /* No penhasco do contato o botão começa em dourado sobre o marrom e acende no Farol WhatsApp ao ativar. */
+.sinapse-botao-contextual {
+  margin-top: 0;
+}
+
 .sinapse-botao-grande {
   --botao-fundo: var(--color-sinapse-dourado);
   min-height: 64px;
@@ -1385,6 +1389,27 @@ body {
   animation: sinapse-abrir var(--dur-sinapse-media) var(--ease-sinapse-pixel);
 }
 
+.sinapse-trabalhos-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-top: 32px;
+  padding: 20px 22px;
+  background: var(--color-sinapse-fundo-baixo);
+  border: 1px solid var(--color-sinapse-linha);
+  border-left: 4px solid var(--color-sinapse-dourado);
+}
+
+.sinapse-trabalhos-cta-texto {
+  max-width: 42ch;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--color-sinapse-texto);
+}
+
 /* ---------- Perguntas ---------- */
 
 .sinapse-perguntas-filtros {
@@ -1735,9 +1760,10 @@ body {
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  padding: 0 14px;
+  padding: 8px 14px;
   font-size: 15px;
   font-weight: 700;
+  text-align: left;
   color: var(--color-sinapse-texto);
   background: var(--color-sinapse-fundo-baixo);
   border: 2px solid color-mix(in srgb, var(--color-sinapse-pessego) 42%, var(--color-sinapse-ferrugem));

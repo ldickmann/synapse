@@ -124,27 +124,46 @@ export function Rodape({ aoReverAbertura }: { readonly aoReverAbertura?: () => v
 /**
  * Seção de Contato (`#contato`): título em pedaços acompanhado do Dendê Acenando 32-bit,
  * Montador em 2 toques iniciando em `site` + `qualquer` (garantindo `linkWhatsApp()` idêntico
- * no carregamento inicial para G4 e texto idêntico no SSR para X3), prévia ao vivo em `aria-live`,
- * botão Farol WhatsApp e selo condicional do Modo Raio-X.
+ * no carregamento inicial para G4 e texto idêntico no SSR para X3), sincronizado com os cartões
+ * de Serviços via `assunto`/`aoMudarAssunto`, prévia ao vivo em `aria-live`, botão Farol WhatsApp
+ * e selo condicional do Modo Raio-X.
  */
-export function Contato({ movimento, raioX = false }: { readonly movimento: boolean; readonly raioX?: boolean }) {
+export function Contato({
+  movimento,
+  raioX = false,
+  assunto: assuntoControlado,
+  pulsoAssuntoExterno = 0,
+  aoMudarAssunto,
+}: {
+  readonly movimento: boolean
+  readonly raioX?: boolean
+  readonly assunto?: AssuntoWhatsApp
+  readonly pulsoAssuntoExterno?: number
+  readonly aoMudarAssunto?: (assunto: AssuntoWhatsApp) => void
+}) {
   const [ref, visto] = useRevelar<HTMLElement>(movimento)
-  const [assunto, setAssunto] = useState<AssuntoWhatsApp>('site')
+  const [assuntoLocal, setAssuntoLocal] = useState<AssuntoWhatsApp>('site')
   const [formato, setFormato] = useState<FormatoWhatsApp>('qualquer')
   const [botaoAtivo, setBotaoAtivo] = useState(false)
-  const [pulsoDende, setPulsoDende] = useState(0)
+  const [pulsoLocal, setPulsoLocal] = useState(0)
 
+  const assunto = assuntoControlado ?? assuntoLocal
+  const pulsoDende = pulsoLocal + pulsoAssuntoExterno
   const mensagem = montarMensagemWhatsApp(assunto, formato)
   const hrefWhatsApp = linkWhatsApp(mensagem)
 
   const escolherAssunto = (proximo: AssuntoWhatsApp) => {
-    setAssunto(proximo)
-    setPulsoDende((n) => n + 1)
+    if (aoMudarAssunto) {
+      aoMudarAssunto(proximo)
+    } else {
+      setAssuntoLocal(proximo)
+      setPulsoLocal((n) => n + 1)
+    }
   }
 
   const escolherFormato = (proximo: FormatoWhatsApp) => {
     setFormato(proximo)
-    setPulsoDende((n) => n + 1)
+    setPulsoLocal((n) => n + 1)
   }
 
   return (

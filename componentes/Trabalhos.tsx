@@ -5,6 +5,7 @@ import {
   TRABALHOS_APOIO,
   TRABALHOS_BOTAO_DETALHES,
   TRABALHOS_CATEGORIAS_ROTULO,
+  TRABALHOS_CTA_TEXTO,
   TRABALHOS_FILTROS,
   TRABALHOS_FILTRO_ROTULO,
   TRABALHOS_LINK_CODIGO,
@@ -14,6 +15,7 @@ import {
 } from '@/lib/texto'
 import { TRABALHOS_REAIS, type CategoriaTrabalho, type Trabalho } from '@/lib/trabalhos'
 import { useAtivo } from './ativo'
+import { BotaoWhatsApp } from './BotaoWhatsApp'
 import { desenharDende, type EstadoDende, type ExpressaoDende } from './mascote/dende'
 import { DendeCanvas, type ContextoQuadroDende } from './mascote/DendeCanvas'
 import { limparQuadro, porPixel, somarBrilho, type QuadroDual } from './pixel/buffer'
@@ -424,6 +426,10 @@ export function Trabalhos({ movimento, raioX = false }: { readonly movimento: bo
               aoMudarCategoriaAtiva={setCategoriaAtiva}
             />
           ))}
+        </div>
+        <div className="sinapse-trabalhos-cta">
+          <p className="sinapse-trabalhos-cta-texto">{TRABALHOS_CTA_TEXTO}</p>
+          <BotaoWhatsApp testid="whatsapp-trabalhos" className="sinapse-botao-contextual" />
         </div>
       </div>
     </section>

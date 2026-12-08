@@ -164,6 +164,7 @@ export const TRABALHOS_APOIO = 'Sites e sistemas que já estão no ar. Toque par
 export const TRABALHOS_FILTRO_ROTULO = 'Filtrar trabalhos por categoria'
 export const TRABALHOS_LINK_CODIGO = 'Ver código'
 export const TRABALHOS_BOTAO_DETALHES = 'Detalhes'
+export const TRABALHOS_CTA_TEXTO = 'Quer um site ou sistema parecido para o seu negócio?'
 export const TRABALHOS_XRAY_TEXTO =
   'Trabalhos: grade 4:3 responsiva, filtros progressivos, Fenda de Prisma 32-bit e detalhes em acordeão nativo'
 
@@ -208,7 +209,7 @@ export const CONTATO_TEXTO = 'Me conta o que o seu negócio precisa. Eu respondo
 export const CONTATO_MONTADOR_ASSUNTO = 'Sobre o que vamos conversar (opcional):'
 export const CONTATO_MONTADOR_FORMATO = 'Formato da conversa:'
 export const CONTATO_MONTADOR_PREVIA_ROTULO = 'Mensagem pronta para o WhatsApp:'
-export const CONTATO_CARGA_DICA = 'Toque direto ou segure o botão antes de abrir.'
+export const CONTATO_CARGA_DICA = 'Abre sua conversa direto comigo no WhatsApp, sem compromisso.'
 export const CONTATO_DENDE_ROTULO = 'Dendê acenando no contato: toque para reagir'
 export const CONTATO_DENDE_FALAS: readonly string[] = ['chama aí', 'mensagem pronta', 'vamos conversar']
 export const CONTATO_XRAY_TEXTO =

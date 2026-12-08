@@ -24,6 +24,7 @@ import {
   numeroFormatado,
 } from '@/lib/texto'
 import { useAtivo } from './ativo'
+import { BotaoWhatsApp } from './BotaoWhatsApp'
 import { LeitorDende } from './mascote/LeitorDende'
 import { Memoria, type ModoRam, type PulsoRam } from './Memoria'
 import { Monograma } from './Monograma'
@@ -354,8 +355,9 @@ export function Sobre({
             </li>
           </ul>
 
-          {LINKEDIN_HREF && (
-            <div className="sinapse-sobre-acoes">
+          <div className="sinapse-sobre-acoes">
+            <BotaoWhatsApp testid="whatsapp-sobre" className="sinapse-botao-contextual" />
+            {LINKEDIN_HREF && (
               <a
                 href={LINKEDIN_HREF}
                 target="_blank"
@@ -369,8 +371,8 @@ export function Sobre({
                 <span>{SOBRE_LINKEDIN_ROTULO}</span>
                 <span className="sinapse-so-leitor">{` ${AVISO_NOVA_ABA}`}</span>
               </a>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         <div className="sinapse-sobre-dados" data-modo={modoRam} data-pulso={pulso}>

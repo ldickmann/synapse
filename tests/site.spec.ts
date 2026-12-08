@@ -1461,4 +1461,47 @@ test.describe('Fase 7: Perguntas (filtros + ponte), Montador em 2 toques, Farol 
     await expect(assinatura).toBeVisible()
     await expect(assinatura.locator('a')).toHaveAttribute('rel', 'noopener noreferrer me')
   })
+
+  test('Fluxo Serviços -> Contato pré-seleciona assunto no Montador, atualiza presencial e expõe CTAs contextuais', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await esperarEntrada(page)
+
+    // Carga inicial preserva G4 em todos os links de WhatsApp, inclusive nos CTAs contextuais de Trabalhos e Quem faz.
+    await conferirLinksWhatsApp(page, 4)
+    await expect(page.locator('[data-testid="whatsapp-trabalhos"]')).toHaveAttribute('href', linkWhatsApp())
+    await expect(page.locator('[data-testid="whatsapp-sobre"]')).toHaveAttribute('href', linkWhatsApp())
+
+    const contato = page.locator('#contato')
+    const chipPresencial = contato.locator('.sinapse-montador-chip[data-grupo="formato"][data-valor="presencial"]')
+    await expect(chipPresencial).toContainText('Blumenau, Indaial e Timbó')
+    await expect(contato.locator('.sinapse-contato-dica')).not.toContainText('segure o botão')
+
+    // Clicar em "Sistema ou painel sob medida" pré-seleciona `sistema` no Montador e atualiza `whatsapp-final`.
+    const cartaoSistema = page.locator('.sinapse-servico[data-servico="sistema"]')
+    await cartaoSistema.scrollIntoViewIfNeeded()
+    await cartaoSistema.click()
+
+    const chipSistema = contato.locator('.sinapse-montador-chip[data-grupo="assunto"][data-valor="sistema"]')
+    const previa = contato.locator('.sinapse-montador-mensagem')
+    const ctaFinal = page.locator('[data-testid="whatsapp-final"]')
+    const msgSistema = montarMensagemWhatsApp('sistema', 'qualquer')
+
+    await expect(chipSistema).toHaveAttribute('aria-pressed', 'true')
+    await expect(previa).toHaveText(msgSistema)
+    await expect(ctaFinal).toHaveAttribute('href', linkWhatsApp(msgSistema))
+
+    // Clicar em "Manutenção e evolução de site que já existe" atualiza para `manutencao`.
+    const cartaoManutencao = page.locator('.sinapse-servico[data-servico="manutencao"]')
+    await cartaoManutencao.scrollIntoViewIfNeeded()
+    await cartaoManutencao.click()
+
+    const chipManutencao = contato.locator('.sinapse-montador-chip[data-grupo="assunto"][data-valor="manutencao"]')
+    const msgManutencao = montarMensagemWhatsApp('manutencao', 'qualquer')
+
+    await expect(chipManutencao).toHaveAttribute('aria-pressed', 'true')
+    await expect(previa).toHaveText(msgManutencao)
+    await expect(ctaFinal).toHaveAttribute('href', linkWhatsApp(msgManutencao))
+  })
 })
