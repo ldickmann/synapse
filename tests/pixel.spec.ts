@@ -21,7 +21,12 @@ import {
   somarBrilho,
   somarLuz,
 } from '../componentes/pixel/buffer.ts'
-import { ALTURA_CORTINA, desenharCortinaAbertura, LARGURA_CORTINA } from '../componentes/pixel/cortina.ts'
+import {
+  ALTURA_CORTINA,
+  desenharCortinaAbertura,
+  DURACAO_CORTINA_MS,
+  LARGURA_CORTINA,
+} from '../componentes/pixel/cortina.ts'
 import { criarInstanciaFx, desenharInstanciaFx } from '../componentes/pixel/efeitos.ts'
 import { ALTURA_FENDA, desenharFendaPrisma, LARGURA_FENDA, type CorFendaPrisma } from '../componentes/pixel/fenda.ts'
 import { assinarFx, emitirFx, type EventoFx } from '../componentes/pixel/fx.ts'
@@ -394,10 +399,11 @@ test.describe('Barramento e renderização de PixelFX 32-bit (fx.ts e efeitos.ts
   })
 })
 
-test.describe('Cortina de abertura Diamond Wipe & Glitch 32-bit (componentes/pixel/cortina.ts)', () => {
-  test('opera em 240x135, cobre 100% em p=0, abre em losangos luminosos no meio e zera em p=1', () => {
+test.describe('Cortina de abertura suave em losangos 32-bit (componentes/pixel/cortina.ts)', () => {
+  test('opera em 240x135 com duração ≤ 400 ms, cobre 100% em p=0, abre em losangos no meio e zera em p=1', () => {
     expect(LARGURA_CORTINA).toBe(240)
     expect(ALTURA_CORTINA).toBe(135)
+    expect(DURACAO_CORTINA_MS, 'duração da cortina ≤ 400 ms (D-04 Opção B)').toBeLessThanOrEqual(400)
 
     const q = criarQuadro(LARGURA_CORTINA, ALTURA_CORTINA)
     const dest = new Uint8ClampedArray(q.col.length)

@@ -12,10 +12,9 @@ export const CELULAR = {
 export const CELULAR_375 = { ...CELULAR, viewport: { width: 375, height: 667 } }
 export const DESKTOP = { viewport: { width: 1440, height: 900 } }
 
-// A entrada acaba por volta de 2,6 s depois da hidratação: o Decodificar conta o atraso a partir do efeito que roda
-// com `data-pronto`, e o nome do hero decodifica de 1,5 s até 1,5 s + 2 × 180 ms + 720 ms (componentes/Hero.tsx).
-// O boot, só em CSS, conta da carga do HTML e termina antes; o getAnimations() cobre o que ainda estiver rodando.
-const ENTRADA_MS = 3000
+// A entrada acaba em ≤ 440 ms depois da hidratação: cortina suave em losangos (380 ms) e decodificação do nome
+// (40 ms + 2 × 40 ms + 320 ms em componentes/Hero.tsx). O getAnimations() cobre qualquer animação finita residual.
+const ENTRADA_MS = 800
 
 /**
  * Espera a página assentar: hidratação (`data-pronto`), ENTRADA_MS contados dela, nenhuma palavra decodificando

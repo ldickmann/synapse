@@ -10,7 +10,7 @@ import { lerPaletaPixel } from './pixel/paleta'
 const BITS = ['0110', '1001', '0011', '1100', '0101', '1010', '1111', '0001'] as const
 const PASSO_QUADRO_MS = 28
 
-/** Propriedades da abertura animada (cortina Diamond Wipe & Glitch + fallback CSS sem JS). */
+/** Propriedades da abertura animada (cortina em losangos 32-bit + fallback CSS sem JS). */
 export type PropsCarregamento = {
   readonly ativo: boolean
   readonly sequenciaReplay: number
@@ -18,10 +18,10 @@ export type PropsCarregamento = {
 
 /**
  * Abertura em duas camadas complementares:
- * - Sem JS (`ativo === false` no SSR): mantém a sequência CSS finita `.sinapse-boot` que sai sozinha
+ * - Sem JS (`ativo === false` no SSR): mantém a sequência CSS finita `.sinapse-boot` (≤ 400 ms) que sai sozinha
  *   e fica oculta em `prefers-reduced-motion: reduce` (G7/X4).
  * - Com JS no modo normal (`ativo === true`): substitui o recorte linear pela cortina Canvas 2D
- *   dual-buffer 240x135 (Diamond Wipe & Glitch em ~920 ms, revelando o h1 por volta de ~550 ms para G8/G23),
+ *   dual-buffer 240x135 em losangos suaves (≤ 400 ms, sem glitch agressivo, preservando LCP em G8/G23),
  *   encerra o `rAF` e desmonta ao concluir, reexecutando quando `sequenciaReplay` incrementa.
  */
 export function Carregamento({ ativo, sequenciaReplay }: PropsCarregamento) {
@@ -39,8 +39,8 @@ export function Carregamento({ ativo, sequenciaReplay }: PropsCarregamento) {
     const paleta = lerPaletaPixel(document.documentElement)
     const quadro = criarQuadro(LARGURA_CORTINA, ALTURA_CORTINA)
     const imgData = ctx.createImageData(quadro.w, quadro.h)
-    canvas.width = quadro.w
-    canvas.height = quadro.h
+    if (canvas.width !== quadro.w) canvas.width = quadro.w
+    if (canvas.height !== quadro.h) canvas.height = quadro.h
 
     const inicioMs = performance.now()
     const semente = (sequenciaReplay + 1) * 7919

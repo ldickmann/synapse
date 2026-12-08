@@ -1,4 +1,4 @@
-// Renderização pura 32-bit da cortina de abertura Diamond Wipe & Glitch em Canvas 2D dual-buffer.
+// Renderização pura 32-bit da cortina de abertura em losangos (Diamond Wipe) em Canvas 2D dual-buffer.
 // Separada de Carregamento.tsx para manter o componente enxuto e viabilizar testes no Node (tests/pixel.spec.ts).
 
 import {
@@ -15,11 +15,11 @@ import { misturarRgb, type PaletaPixel, type Rgb } from './paleta'
 /** Dimensão lógica 32-bit da cortina de abertura (240x135, 16:9 nítida e leve no celular). */
 export const LARGURA_CORTINA = 240
 export const ALTURA_CORTINA = 135
-/** Duração total da sequência Diamond Wipe & Glitch em milissegundos (revela o h1 por volta de 550 ms). */
-export const DURACAO_CORTINA_MS = 920
+/** Duração total da cortina suave de losangos em milissegundos (≤ 400 ms, liberando o Hero rapidamente). */
+export const DURACAO_CORTINA_MS = 380
 
 const TAMANHO_LOSANGO = 15
-const INICIO_WIPE = 0.16
+const INICIO_WIPE = 0.06
 const LARGURA_BORDA = 0.19
 
 function limiarBayer(x: number, y: number): number {
@@ -45,10 +45,10 @@ function montarRampaFundo(paleta: PaletaPixel): readonly Rgb[] {
 }
 
 /**
- * Desenha um quadro 32-bit da cortina Diamond Wipe & Glitch (`240x135`) no `QuadroDual` para `progresso` em `[0..1]`.
+ * Desenha um quadro 32-bit da cortina de abertura em losangos (`240x135`) no `QuadroDual` para `progresso` em `[0..1]`.
  * - Fundo em gradiente Carina multi-tom com dithering Bayer 4x4 e micro-estrelas determinísticas.
- * - Nos primeiros ~22% aplica faixas horizontais de glitch cromático da paleta Carina (azul, dourado, acento).
- * - A partir de 16% executa abertura diagonal em losangos com borda cristalina em 3 camadas (`estrela`/`dourado`/`acento`).
+ * - Executa abertura diagonal suave em losangos com borda cristalina em 3 camadas (`estrela`/`dourado`/`acento`),
+ *   sem faixas de glitch agressivo.
  * - Em `progresso >= 1` limpa o quadro para transparência total, liberando 100% da viewport.
  */
 export function desenharCortinaAbertura(f: QuadroDual, progresso: number, paleta: PaletaPixel, semente: number): void {
@@ -71,26 +71,6 @@ export function desenharCortinaAbertura(f: QuadroDual, progresso: number, paleta
   const corBordaInterna = misturarRgb(paleta.dourado, paleta.estrela, 0.78)
   const corBordaMedia = misturarRgb(paleta.dourado, paleta.pessego, 0.42)
   const corBordaExterna = misturarRgb(paleta.acento, paleta.brasa, 0.35)
-
-  // Faixas horizontais finas de glitch cromático nos primeiros ~22% da abertura.
-  const forcaGlitch = p < 0.24 ? 1 - p / 0.24 : 0
-  const passoGlitch = Math.floor(p * 40)
-  const rng = aleatorioSemente(semente + passoGlitch * 97)
-  const faixasGlitch: { readonly y0: number; readonly altura: number; readonly cor: 0 | 1 | 2 }[] = []
-  if (forcaGlitch > 0) {
-    const qtd = 8 + Math.floor(forcaGlitch * 10)
-    for (let i = 0; i < qtd; i++) {
-      const y0 = Math.floor(rng() * h)
-      const altura = 1 + Math.floor(rng() * 3)
-      const rCor = rng()
-      const cor: 0 | 1 | 2 = rCor < 0.38 ? 0 : rCor < 0.72 ? 1 : 2
-      faixasGlitch.push({ y0, altura, cor })
-    }
-  }
-
-  const corGlitch0 = misturarRgb(paleta.fundo, paleta.azul, 0.62 * forcaGlitch)
-  const corGlitch1 = misturarRgb(paleta.fundo, paleta.dourado, 0.58 * forcaGlitch)
-  const corGlitch2 = misturarRgb(paleta.fundo, paleta.acento, 0.56 * forcaGlitch)
   const divisorH = Math.max(1, h - 1)
   const divisorW = Math.max(1, w - 1)
 
@@ -98,16 +78,6 @@ export function desenharCortinaAbertura(f: QuadroDual, progresso: number, paleta
     const ty = Math.floor(y / TAMANHO_LOSANGO)
     const dy = Math.abs((y % TAMANHO_LOSANGO) - meio)
     const yNorm = y / divisorH
-
-    let faixaCor: 0 | 1 | 2 | -1 = -1
-    if (faixasGlitch.length > 0) {
-      for (const faixa of faixasGlitch) {
-        if (y >= faixa.y0 && y < faixa.y0 + faixa.altura) {
-          faixaCor = faixa.cor
-          break
-        }
-      }
-    }
 
     for (let x = 0; x < w; x++) {
       const tx = Math.floor(x / TAMANHO_LOSANGO)
@@ -147,15 +117,7 @@ export function desenharCortinaAbertura(f: QuadroDual, progresso: number, paleta
       const frac = posRampa - idxBase
       const idx = frac > bayer ? Math.min(ultimoDegrau, idxBase + 1) : idxBase
       const corBase = rampaFundo[idx] ?? paleta.fundoBaixo
-
-      if (faixaCor !== -1 && (x + y + passoGlitch) % 3 !== 0) {
-        const corGlitch = faixaCor === 0 ? corGlitch0 : faixaCor === 1 ? corGlitch1 : corGlitch2
-        const luzGlitch = faixaCor === 0 ? paleta.azul : faixaCor === 1 ? paleta.dourado : paleta.acento
-        porPixel(f, x, y, corGlitch)
-        somarLuz(f, x, y, luzGlitch, 0.62 * forcaGlitch)
-      } else {
-        porPixel(f, x, y, corBase)
-      }
+      porPixel(f, x, y, corBase)
     }
   }
 
@@ -178,13 +140,13 @@ export function desenharCortinaAbertura(f: QuadroDual, progresso: number, paleta
     }
   }
 
-  // Pulso sináptico central multi-anel no início da abertura antes dos losangos se espalharem.
-  if (p < 0.28) {
-    const pulso = Math.sin((p / 0.28) * Math.PI)
+  // Pulso sináptico suave no centro nos primeiros quadros da abertura.
+  if (p < 0.22) {
+    const pulso = Math.sin((p / 0.22) * Math.PI)
     const cx = Math.floor(w / 2)
     const cy = Math.floor(h / 2)
-    somarBrilho(f, cx, cy, 24, paleta.azul, 0.5 * pulso)
-    somarBrilho(f, cx, cy, 12, paleta.dourado, 0.72 * pulso)
-    somarBrilho(f, cx, cy, 5, paleta.estrela, 0.85 * pulso)
+    somarBrilho(f, cx, cy, 20, paleta.azul, 0.4 * pulso)
+    somarBrilho(f, cx, cy, 10, paleta.dourado, 0.55 * pulso)
+    somarBrilho(f, cx, cy, 4, paleta.estrela, 0.7 * pulso)
   }
 }

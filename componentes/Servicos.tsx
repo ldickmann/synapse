@@ -5,6 +5,8 @@ import { SERVICOS, SERVICOS_PRATICA, type Servico } from '@/lib/oferta'
 import {
   FRASE_GIGANTE,
   REDE_BOTAO_RESTAURAR,
+  REDE_BOTAO_RUIDO,
+  REDE_DEMONSTRACAO_ROTULO,
   REDE_TELEMETRIA_PADRAO,
   ROTULOS_SERVICOS_CURTOS,
   SERVICOS_APOIO,
@@ -74,7 +76,7 @@ function BotaoRuido({ aoClicar }: { aoClicar: () => void }) {
       {...props}
     >
       <span className="sinapse-rede-acao-led" aria-hidden="true" />
-      Ruído
+      {REDE_BOTAO_RUIDO}
     </button>
   )
 }
@@ -179,10 +181,10 @@ function CartaoServico({
 
 /**
  * Seção de Serviços (`#servicos`): título com letras espalhadas ao rolar, painel interativo da rede
- * neural vertical (chaves táteis, `Ruído`, `Restaurar` condicional, sensor 12×12 com pintura contínua,
- * telemetria viva, Dendê Operador 32-bit com acting e trilhos de Escada de Jacó), os 3 cartões com
- * bandeja expansível "Como funciona na prática" alinhados às saídas no desktop (X2, X3, X5) e a frase
- * gigante do atendimento. `mascote` controla a hidratação do canvas estático/animado do Operador.
+ * neural vertical (legenda de demonstração, chaves táteis, `Testar ruído`, `Restaurar` condicional, sensor
+ * 12×12 com pintura contínua, telemetria viva, Dendê Operador 32-bit com acting e trilhos de Escada de Jacó),
+ * os 3 cartões com bandeja expansível "Como funciona na prática" alinhados às saídas no desktop (X2, X3, X5)
+ * e a frase gigante do atendimento. `mascote` controla a hidratação do canvas estático/animado do Operador.
  */
 export function Servicos({
   movimento,
@@ -278,6 +280,7 @@ export function Servicos({
           data-vencedora={vencedora}
         >
           <div className="sinapse-rede-moldura" data-ligada={ligada ? 'true' : 'false'}>
+            <p className="sinapse-rede-legenda">{REDE_DEMONSTRACAO_ROTULO}</p>
             <div className="sinapse-rede-barra" role="group" aria-label="Testar serviços na rede neural">
               <div className="sinapse-rede-chaves">
                 {SERVICOS.map((s) => (

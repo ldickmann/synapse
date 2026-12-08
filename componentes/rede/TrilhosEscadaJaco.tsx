@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import type { Servico } from '@/lib/oferta'
 import { criarQuadro, descarregarQuadro, type QuadroDual } from '../pixel/buffer'
-import { lerPaletaPixel } from '../pixel/paleta'
+import { lerPaletaPixel, type PaletaPixel } from '../pixel/paleta'
 import {
   ALTURA_ESCADA,
   desenharTrilhosEscadaJaco,
@@ -17,27 +17,45 @@ import { SERVICOS_ORDEM } from './modelo'
 const BREAKPOINT_CARTOES_PX = 900
 const ESCALA_ESCADA = 2
 
-function medirPosicoes(canvas: HTMLCanvasElement, grade: HTMLDivElement | null): PosicoesTrilhos {
-  if (typeof window === 'undefined' || window.innerWidth < BREAKPOINT_CARTOES_PX || grade === null) {
-    return POSICOES_TRILHOS_PADRAO
-  }
+type MedidasEscada = {
+  readonly wLogico: number | null
+  readonly hLogico: number | null
+  readonly posicoes: PosicoesTrilhos
+}
+
+/** Lê todas as geometrias do canvas e dos cartões numa única fase antes de qualquer escrita DOM (evita forced reflow). */
+function lerMedidasEscada(canvas: HTMLCanvasElement, grade: HTMLDivElement | null): MedidasEscada {
   const caixa = canvas.getBoundingClientRect()
-  if (caixa.width <= 0) return POSICOES_TRILHOS_PADRAO
+  const wLogico =
+    caixa.width > 0 && caixa.height > 0 ? Math.max(120, Math.min(720, Math.round(caixa.width / ESCALA_ESCADA))) : null
+  const hLogico =
+    caixa.width > 0 && caixa.height > 0 ? Math.max(12, Math.min(44, Math.round(caixa.height / ESCALA_ESCADA))) : null
+
+  if (
+    typeof window === 'undefined' ||
+    window.innerWidth < BREAKPOINT_CARTOES_PX ||
+    grade === null ||
+    caixa.width <= 0
+  ) {
+    return { wLogico, hLogico, posicoes: POSICOES_TRILHOS_PADRAO }
+  }
 
   const fracoes: number[] = []
   for (const id of SERVICOS_ORDEM) {
     const el = grade.querySelector<HTMLElement>(`.sinapse-servico[data-servico="${id}"]`)
-    if (el === null) return POSICOES_TRILHOS_PADRAO
+    if (el === null) return { wLogico, hLogico, posicoes: POSICOES_TRILHOS_PADRAO }
     const r = el.getBoundingClientRect()
     const fracao = (r.left + r.width / 2 - caixa.left) / caixa.width
-    if (!Number.isFinite(fracao)) return POSICOES_TRILHOS_PADRAO
+    if (!Number.isFinite(fracao)) return { wLogico, hLogico, posicoes: POSICOES_TRILHOS_PADRAO }
     fracoes.push(Math.min(0.92, Math.max(0.08, fracao)))
   }
   const f0 = fracoes[0]
   const f1 = fracoes[1]
   const f2 = fracoes[2]
-  if (f0 === undefined || f1 === undefined || f2 === undefined) return POSICOES_TRILHOS_PADRAO
-  return [f0, f1, f2]
+  if (f0 === undefined || f1 === undefined || f2 === undefined) {
+    return { wLogico, hLogico, posicoes: POSICOES_TRILHOS_PADRAO }
+  }
+  return { wLogico, hLogico, posicoes: [f0, f1, f2] }
 }
 
 /**
@@ -71,33 +89,20 @@ export function TrilhosEscadaJaco({
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
 
-    const paleta = lerPaletaPixel(document.documentElement)
-    let quadro: QuadroDual = criarQuadro(LARGURA_ESCADA, ALTURA_ESCADA)
-    let imgData = ctx.createImageData(quadro.w, quadro.h)
-    canvas.width = quadro.w
-    canvas.height = quadro.h
-
+    let ctx: CanvasRenderingContext2D | null = null
+    let paleta: PaletaPixel | null = null
+    let quadro: QuadroDual | null = null
+    let imgData: ImageData | null = null
+    let observadorResize: ResizeObserver | null = null
     let montado = true
+    let pronto = false
     let rafId = 0
     let resizeRaf = 0
     let inicioRajada = 0
 
-    const ajustarDimensoes = () => {
-      const caixa = canvas.getBoundingClientRect()
-      if (caixa.width <= 0 || caixa.height <= 0) return
-      const wLogico = Math.max(120, Math.min(720, Math.round(caixa.width / ESCALA_ESCADA)))
-      const hLogico = Math.max(12, Math.min(44, Math.round(caixa.height / ESCALA_ESCADA)))
-      if (wLogico === quadro.w && hLogico === quadro.h) return
-      quadro = criarQuadro(wLogico, hLogico)
-      imgData = ctx.createImageData(quadro.w, quadro.h)
-      canvas.width = quadro.w
-      canvas.height = quadro.h
-    }
-
     const pintar = (progressoArco: number | null, agora: number) => {
+      if (!ctx || !paleta || !quadro || !imgData) return
       desenharTrilhosEscadaJaco(quadro, paleta, {
         vencedora: vencedoraRef.current,
         progressoArco,
@@ -116,27 +121,55 @@ export function TrilhosEscadaJaco({
     }
 
     const atualizarPosicoes = () => {
-      if (!montado) return
-      ajustarDimensoes()
-      posicoesRef.current = medirPosicoes(canvas, gradeRef.current)
+      if (!montado || !ctx) return
+      const { wLogico, hLogico, posicoes } = lerMedidasEscada(canvas, gradeRef.current)
+      posicoesRef.current = posicoes
+
+      const alvoW = wLogico ?? LARGURA_ESCADA
+      const alvoH = hLogico ?? ALTURA_ESCADA
+      if (quadro === null || imgData === null || quadro.w !== alvoW || quadro.h !== alvoH) {
+        quadro = criarQuadro(alvoW, alvoH)
+        imgData = ctx.createImageData(quadro.w, quadro.h)
+        if (canvas.width !== quadro.w) canvas.width = quadro.w
+        if (canvas.height !== quadro.h) canvas.height = quadro.h
+      }
+
       if (rafId === 0) pintar(null, performance.now())
     }
 
     const agendarMedir = () => {
-      if (!montado || resizeRaf !== 0) return
+      if (!montado || !pronto || resizeRaf !== 0) return
       resizeRaf = requestAnimationFrame(() => {
         resizeRaf = 0
         atualizarPosicoes()
       })
     }
 
+    const garantirPronto = (): boolean => {
+      if (!montado) return false
+      if (pronto) return true
+      ctx = canvas.getContext('2d')
+      if (!ctx) return false
+      pronto = true
+      paleta = lerPaletaPixel(document.documentElement)
+
+      if (typeof ResizeObserver !== 'undefined') {
+        observadorResize = new ResizeObserver(agendarMedir)
+        observadorResize.observe(canvas)
+        if (gradeRef.current !== null) observadorResize.observe(gradeRef.current)
+      }
+
+      atualizarPosicoes()
+      return true
+    }
+
     desenharEstaticoRef.current = () => {
       pararRajada()
-      if (montado) pintar(null, performance.now())
+      if (montado && pronto) pintar(null, performance.now())
     }
 
     iniciarRajadaRef.current = () => {
-      if (!montado) return
+      if (!montado || !garantirPronto()) return
       if (!ativo || document.hidden) {
         pararRajada()
         pintar(null, performance.now())
@@ -162,23 +195,30 @@ export function TrilhosEscadaJaco({
       rafId = requestAnimationFrame(tique)
     }
 
-    let observador: ResizeObserver | null = null
-    if (typeof ResizeObserver !== 'undefined') {
-      observador = new ResizeObserver(agendarMedir)
-      observador.observe(canvas)
-      if (gradeRef.current !== null) observador.observe(gradeRef.current)
+    let observadorProximidade: IntersectionObserver | null = null
+    if (typeof IntersectionObserver !== 'undefined') {
+      observadorProximidade = new IntersectionObserver(
+        (entradas) => {
+          if (entradas.some((e) => e.isIntersecting)) {
+            observadorProximidade?.disconnect()
+            garantirPronto()
+          }
+        },
+        { rootMargin: '60px 0px' },
+      )
+      observadorProximidade.observe(canvas)
+    } else {
+      garantirPronto()
     }
 
     const aoVisibilidade = () => {
       if (document.hidden) {
         pararRajada()
-      } else if (montado) {
+      } else if (montado && pronto) {
         pintar(null, performance.now())
       }
     }
     document.addEventListener('visibilitychange', aoVisibilidade)
-
-    atualizarPosicoes()
 
     return () => {
       montado = false
@@ -186,7 +226,8 @@ export function TrilhosEscadaJaco({
       iniciarRajadaRef.current = null
       pararRajada()
       if (resizeRaf !== 0) cancelAnimationFrame(resizeRaf)
-      observador?.disconnect()
+      observadorProximidade?.disconnect()
+      observadorResize?.disconnect()
       document.removeEventListener('visibilitychange', aoVisibilidade)
     }
   }, [ativo, gradeRef])

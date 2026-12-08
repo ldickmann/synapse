@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 // só existe durante a animação. Sem JavaScript ou com movimento reduzido, nada acontece.
 
 const DURACAO_REDECODIFICAR_MS = 420
+const PASSO_QUADRO_MS = 45
 
 /** Propriedades do texto com decodificação binária inicial e sob demanda. */
 export type PropsDecodificar = {
@@ -36,6 +37,7 @@ export function Decodificar({
   useEffect(() => {
     if (!ativo) return
     let quadro = 0
+    let ultimoDesenho = 0
     const atrasoEfetivo = gatilho > 0 ? 0 : atraso
     const duracaoEfetiva = gatilho > 0 ? DURACAO_REDECODIFICAR_MS : duracao
     const inicio = performance.now() + atrasoEfetivo
@@ -47,7 +49,8 @@ export function Decodificar({
         setCamada(null)
         return
       }
-      if (p >= 0) {
+      if (p >= 0 && (ultimoDesenho === 0 || agora - ultimoDesenho >= PASSO_QUADRO_MS)) {
+        ultimoDesenho = agora
         setCamada(
           letras
             .map((letra, i) => {

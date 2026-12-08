@@ -828,10 +828,11 @@
   flex-shrink: 0;
 }
 
-/* Micro-chave DIP física de PCB para alternar o Modo Raio-X. */
+/* Micro-chave DIP física de PCB para alternar Bastidores técnicos. */
 .sinapse-dip-btn {
-  flex: 1 1 160px;
+  flex: 1 1 176px;
   padding-inline: 10px 12px;
+  text-align: left;
 }
 
 .sinapse-dip-btn[data-ativo="true"] {
@@ -882,7 +883,14 @@
 }
 
 .sinapse-dip-rotulo {
-  white-space: nowrap;
+  white-space: normal;
+}
+
+.sinapse-dip-desc {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-sinapse-texto-suave);
 }
 
 .sinapse-copiado-status {

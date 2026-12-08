@@ -31,23 +31,29 @@ export type PropsFendaPrisma = {
  */
 export function FendaPrisma({ cor, ativo, movimento, ponteiroRef }: PropsFendaPrisma) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const desenhouRef = useRef(false)
 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
 
     if (!ativo || !movimento) {
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      if (desenhouRef.current) {
+        const ctxLimpar = canvas.getContext('2d')
+        ctxLimpar?.clearRect(0, 0, canvas.width, canvas.height)
+        desenhouRef.current = false
+      }
       return
     }
+
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
 
     const paleta = lerPaletaPixel(document.documentElement)
     const quadro = criarQuadro(LARGURA_FENDA, ALTURA_FENDA)
     const imgData = ctx.createImageData(quadro.w, quadro.h)
-    canvas.width = quadro.w
-    canvas.height = quadro.h
+    if (canvas.width !== quadro.w) canvas.width = quadro.w
+    if (canvas.height !== quadro.h) canvas.height = quadro.h
 
     const inicioMs = performance.now()
     let rafId = 0
@@ -59,6 +65,7 @@ export function FendaPrisma({ cor, ativo, movimento, ponteiroRef }: PropsFendaPr
 
     const limpar = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height)
+      desenhouRef.current = false
     }
 
     const cancelar = () => {
@@ -105,6 +112,7 @@ export function FendaPrisma({ cor, ativo, movimento, ponteiroRef }: PropsFendaPr
         })
         descarregarQuadro(quadro, imgData.data)
         ctx.putImageData(imgData, 0, 0)
+        desenhouRef.current = true
       }
 
       rafId = requestAnimationFrame(passo)

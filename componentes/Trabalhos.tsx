@@ -27,15 +27,8 @@ import { emitirFx, type CorTokenFx } from './pixel/fx'
 import { sombrearRgb, type PaletaPixel, type Rgb } from './pixel/paleta'
 import { useRevelar } from './revelar'
 
-/** "T RA BA LHOS" como o "W O RK" do modelo: pedaços com respiro, o Dendê dourado 32-bit em cima do último. */
-const PEDACOS = [
-  TRABALHOS_TITULO.slice(0, 1),
-  TRABALHOS_TITULO.slice(1, 3),
-  TRABALHOS_TITULO.slice(3, 5),
-  TRABALHOS_TITULO.slice(5),
-]
-
 const CICLO_DENDE_TRABALHOS_MS = 3600
+const SIZES_TRABALHO = '(max-width: 767px) calc(100vw - 68px), (max-width: 1199px) 46vw, 380px'
 
 const COR_CATEGORIA: Readonly<Record<CategoriaTrabalho, CorFendaPrisma>> = {
   site: 'azul',
@@ -191,6 +184,8 @@ function CartaoTrabalho({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={trabalho.imagem}
+              srcSet={trabalho.imagemPequena ? `${trabalho.imagemPequena} 640w, ${trabalho.imagem} 1200w` : undefined}
+              sizes={trabalho.imagemPequena ? SIZES_TRABALHO : undefined}
               alt={`Prévia de ${trabalho.nome}: ${trabalho.tipo}`}
               width={1200}
               height={900}
@@ -394,11 +389,7 @@ export function Trabalhos({ movimento, raioX = false }: { readonly movimento: bo
     >
       <div className="sinapse-conteudo">
         <h2 id="sinapse-trabalhos-titulo" className="sinapse-titulo-gigante sinapse-trabalhos-titulo">
-          {PEDACOS.map((pedaco, i) => (
-            <span key={pedaco} className="sinapse-pedaco" style={{ '--i': i } as React.CSSProperties}>
-              {pedaco}
-            </span>
-          ))}
+          {TRABALHOS_TITULO}
           <span className="sinapse-trabalhos-mascote" aria-hidden="true">
             <DendeCanvas
               largura={40}

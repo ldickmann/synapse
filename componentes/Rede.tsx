@@ -218,8 +218,8 @@ export function Rede({
     let intersectionObserver: IntersectionObserver | null = null
 
     let servicoAtual: Servico = 'site'
-    let resultado: ResultadoPassada = passada('site', 0, 0)
-    let cache: CachePassada = prepararCachePassada(resultado)
+    let resultado: ResultadoPassada | null = null
+    let cache: CachePassada | null = null
     let emFila: Servico | null = null
     let ligadaAte = 0
     let faseVarredura = 1
@@ -227,10 +227,19 @@ export function Rede({
     let inicioLeitura = 0
     let ultimoFrameT = 0
     let pulsoConector = -Infinity
-    let valoresExibidos: [number, number, number] = valoresIniciais(resultado)
+    let valoresExibidos: [number, number, number] = [0.95, 0.025, 0.025]
     let neuronioFoco: { readonly k: 0 | 1 | 2; readonly i: number } | null = null
     let alvoHover: AlvoToqueRede | null = null
     let ultimoVencedorPublicado: Servico | null = null
+
+    const garantirEstadoInicial = (): { readonly res: ResultadoPassada; readonly ch: CachePassada } => {
+      if (resultado === null || cache === null) {
+        resultado = passada('site', 0, 0)
+        cache = prepararCachePassada(resultado)
+        valoresExibidos = valoresIniciais(resultado)
+      }
+      return { res: resultado, ch: cache }
+    }
 
     const pararAnimacao = () => {
       if (quadro !== 0) {
@@ -240,7 +249,7 @@ export function Rede({
     }
 
     const desenhar = (agora: number) => {
-      if (!montado || geo === null || base === null || paleta === null) return
+      if (!montado || geo === null || base === null || paleta === null || resultado === null || cache === null) return
       const linhasLidas = Math.min(GRADE, Math.ceil(faseVarredura * GRADE))
       const xParcial = faseVarredura < 1 ? entradas(resultado.grade, linhasLidas) : resultado.x
       desenharQuadroRede(ctx, base, dpr, {
@@ -335,7 +344,7 @@ export function Rede({
       pararAnimacao()
 
       const tique = (t: number) => {
-        if (!montado || token !== geracaoLeitura) return
+        if (!montado || token !== geracaoLeitura || resultado === null) return
         const dt = Math.max(0, t - inicioLeitura)
         const passoDt = Math.max(0, t - ultimoFrameT)
         ultimoFrameT = t
@@ -474,10 +483,12 @@ export function Rede({
       })
     }
 
-    /** Adia medição DOM e pintura da base offscreen até a seção se aproximar da tela ou receber interação (TBT/G8). */
-    const garantirPronto = () => {
+    /** Adia cálculo inicial, medição DOM e base offscreen até a seção se aproximar da tela ou receber interação (TBT/G8). */
+    const garantirPronto = (sincrono = true) => {
       if (!montado || pronto) return
       pronto = true
+      const estadoInicial = garantirEstadoInicial()
+      publicarVencedora(estadoInicial.res.vencedora)
       paleta = lerPaletaRede(document.documentElement)
 
       resizeObserver = new ResizeObserver(agendarMedir)
@@ -497,12 +508,14 @@ export function Rede({
         if (montado) agendarMedir()
       })
 
-      medir()
+      if (sincrono) medir()
+      else agendarMedir()
     }
 
     const aplicarEdicaoPixel = (lin: number, col: number, valor: ValorPixel, imediato: boolean) => {
+      const { res } = garantirEstadoInicial()
       cancelarCiclo()
-      const gradeEditada = alterarPixelGrade(resultado.grade, lin, col, valor)
+      const gradeEditada = alterarPixelGrade(res.grade, lin, col, valor)
       const trocados = calcularTrocados(gradeEditada, servicoAtual)
       const recalculado = passadaGrade(gradeEditada, trocados)
 
@@ -568,7 +581,8 @@ export function Rede({
           return
         }
         if (alvo.tipo === 'pixel') {
-          const linha = resultado.grade[alvo.lin] ?? ''
+          const { res } = garantirEstadoInicial()
+          const linha = res.grade[alvo.lin] ?? ''
           const valor: ValorPixel = linha[alvo.col] === '#' ? '.' : '#'
           aplicarEdicaoPixel(alvo.lin, alvo.col, valor, false)
           return
@@ -581,7 +595,8 @@ export function Rede({
         if (geo === null) return null
         const celula = celulaDoSensor(geo, x, y, 0)
         if (celula === null) return null
-        const linha = resultado.grade[celula.lin] ?? ''
+        const { res } = garantirEstadoInicial()
+        const linha = res.grade[celula.lin] ?? ''
         const valor: ValorPixel = linha[celula.col] === '#' ? '.' : '#'
         aplicarEdicaoPixel(celula.lin, celula.col, valor, false)
         return { valor, chave: `${celula.lin}:${celula.col}` }
@@ -597,7 +612,7 @@ export function Rede({
         return true
       },
       finalizarPintura(arrastouMaisDeUm: boolean) {
-        if (!arrastouMaisDeUm) return
+        if (!arrastouMaisDeUm || resultado === null) return
         callbacksRef.current.aoLendo(resultado.vencedora)
         iniciarPassadaAnimada(resultado, 'pintura')
       },
@@ -622,10 +637,10 @@ export function Rede({
       (entradasObs) => {
         if (entradasObs.some((e) => e.isIntersecting)) {
           observadorProximidade.disconnect()
-          garantirPronto()
+          garantirPronto(false)
         }
       },
-      { rootMargin: '400px 0px' },
+      { rootMargin: '60px 0px' },
     )
     observadorProximidade.observe(canvas)
 
@@ -633,8 +648,6 @@ export function Rede({
       if (!document.hidden && visivel) avancarCicloAutomatico()
     }
     document.addEventListener('visibilitychange', aoMudarVisibilidade)
-
-    publicarVencedora(resultado.vencedora)
 
     return () => {
       montado = false

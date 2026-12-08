@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { criarQuadro, descarregarQuadro } from './buffer'
+import { criarQuadro, descarregarQuadro, type QuadroDual } from './buffer'
 import {
   ALTURA_HOLOGRAMA,
   LARGURA_HOLOGRAMA,
@@ -9,7 +9,7 @@ import {
   type LetraHolograma,
   type ModoHolograma,
 } from './holograma'
-import { lerPaletaPixel } from './paleta'
+import { lerPaletaPixel, type PaletaPixel } from './paleta'
 
 const PASSO_QUADRO_MS = 45
 const CICLO_VARREDURA_MS = 780
@@ -41,18 +41,28 @@ export function HologramaRam({ letra, modo, animando, movimento }: PropsHologram
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
 
-    const paleta = lerPaletaPixel(document.documentElement)
-    const quadro = criarQuadro(LARGURA_HOLOGRAMA, ALTURA_HOLOGRAMA)
-    const imgData = ctx.createImageData(quadro.w, quadro.h)
-    canvas.width = quadro.w
-    canvas.height = quadro.h
-
+    let ctx: CanvasRenderingContext2D | null = null
+    let paleta: PaletaPixel | null = null
+    let quadro: QuadroDual | null = null
+    let imgData: ImageData | null = null
+    let pronto = false
     let rafId = 0
     let ultimoDesenhoMs = 0
     let inicioRajadaMs = performance.now()
+
+    const garantirPronto = (): boolean => {
+      if (pronto) return true
+      ctx = canvas.getContext('2d')
+      if (!ctx) return false
+      paleta = lerPaletaPixel(document.documentElement)
+      quadro = criarQuadro(LARGURA_HOLOGRAMA, ALTURA_HOLOGRAMA)
+      imgData = ctx.createImageData(quadro.w, quadro.h)
+      if (canvas.width !== quadro.w) canvas.width = quadro.w
+      if (canvas.height !== quadro.h) canvas.height = quadro.h
+      pronto = true
+      return true
+    }
 
     const cancelar = () => {
       if (rafId !== 0) {
@@ -62,6 +72,7 @@ export function HologramaRam({ letra, modo, animando, movimento }: PropsHologram
     }
 
     const pintar = (varredura?: number, tempoMs = 0) => {
+      if (!garantirPronto() || !ctx || !paleta || !quadro || !imgData) return
       const atual = estadoRef.current
       desenharHologramaRam(quadro, paleta, {
         letra: atual.letra,
@@ -91,7 +102,9 @@ export function HologramaRam({ letra, modo, animando, movimento }: PropsHologram
 
     const sincronizar = () => {
       const atual = estadoRef.current
+      if (!pronto && !atual.animando) return
       if (atual.animando && atual.movimento && !document.hidden) {
+        if (!garantirPronto()) return
         if (rafId === 0) {
           inicioRajadaMs = performance.now()
           ultimoDesenhoMs = 0
@@ -103,22 +116,37 @@ export function HologramaRam({ letra, modo, animando, movimento }: PropsHologram
         }
       } else {
         cancelar()
-        pintar(undefined, 0)
+        if (pronto) pintar(undefined, 0)
       }
     }
 
     redesenharRef.current = sincronizar
+
+    let observadorProximidade: IntersectionObserver | null = null
+    if (typeof IntersectionObserver !== 'undefined') {
+      observadorProximidade = new IntersectionObserver(
+        (entradas) => {
+          if (entradas.some((e) => e.isIntersecting)) {
+            observadorProximidade?.disconnect()
+            if (garantirPronto()) sincronizar()
+          }
+        },
+        { rootMargin: '250px 0px' },
+      )
+      observadorProximidade.observe(canvas)
+    } else if (garantirPronto()) {
+      sincronizar()
+    }
 
     const aoVisibilidade = () => {
       sincronizar()
     }
     document.addEventListener('visibilitychange', aoVisibilidade)
 
-    sincronizar()
-
     return () => {
       redesenharRef.current = null
       cancelar()
+      observadorProximidade?.disconnect()
       document.removeEventListener('visibilitychange', aoVisibilidade)
     }
   }, [])

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type CSSProperties, type MouseEvent } from 'react'
+import { useState, type MouseEvent } from 'react'
 import {
   OPCOES_ASSUNTO_WHATSAPP,
   OPCOES_FORMATO_WHATSAPP,
@@ -26,9 +26,6 @@ import { BotaoWhatsApp } from './BotaoWhatsApp'
 import { AcenoDende } from './mascote/AcenoDende'
 import { emitirFx } from './pixel/fx'
 import { useRevelar } from './revelar'
-
-/** "C ON TATO": três pedaços que chegam em tempos diferentes, como o "C ON NECT" do modelo. */
-const PEDACOS = [CONTATO_TITULO.slice(0, 1), CONTATO_TITULO.slice(1, 3), CONTATO_TITULO.slice(3)]
 
 function LinkRodape({ href, rotulo }: { readonly href: string; readonly rotulo: string }) {
   const { ativo, props } = useAtivo()
@@ -122,11 +119,11 @@ export function Rodape({ aoReverAbertura }: { readonly aoReverAbertura?: () => v
 }
 
 /**
- * Seção de Contato (`#contato`): título em pedaços acompanhado do Dendê Acenando 32-bit,
+ * Seção de Contato (`#contato`): título contínuo acompanhado do Dendê Acenando 32-bit,
  * Montador em 2 toques iniciando em `site` + `qualquer` (garantindo `linkWhatsApp()` idêntico
  * no carregamento inicial para G4 e texto idêntico no SSR para X3), sincronizado com os cartões
  * de Serviços via `assunto`/`aoMudarAssunto`, prévia ao vivo em `aria-live`, botão Farol WhatsApp
- * e selo condicional do Modo Raio-X.
+ * e selo condicional dos Bastidores técnicos.
  */
 export function Contato({
   movimento,
@@ -177,11 +174,7 @@ export function Contato({
       <div className="sinapse-conteudo">
         <div className="sinapse-contato-topo">
           <h2 id="sinapse-contato-titulo" className="sinapse-titulo-gigante sinapse-contato-titulo">
-            {PEDACOS.map((pedaco, i) => (
-              <span key={pedaco} className="sinapse-pedaco" style={{ '--i': i } as CSSProperties}>
-                {pedaco}
-              </span>
-            ))}
+            {CONTATO_TITULO}
           </h2>
           <AcenoDende movimento={movimento} botaoAtivo={botaoAtivo} pulsoExterno={pulsoDende} />
         </div>
