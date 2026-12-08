@@ -24,6 +24,7 @@ body {
 .sinapse-invol h1,
 .sinapse-invol h2,
 .sinapse-invol h3,
+.sinapse-invol h4,
 .sinapse-invol p,
 .sinapse-invol pre {
   margin: 0;
@@ -2156,7 +2157,9 @@ main#conteudo-principal:focus {
 }
 
 .sinapse-contato-dica {
+  max-width: 56ch;
   font-size: 14px;
+  line-height: 1.5;
   color: var(--color-sinapse-pessego);
 }
 

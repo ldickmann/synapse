@@ -4,6 +4,7 @@ import { CIDADE, MUNICIPIO, NOME_COMPLETO } from './marca'
 import {
   ATENDIMENTO,
   CIDADES_REGIAO,
+  HORARIO_ATENDIMENTO,
   REGIAO,
   formatarListaCidades,
   type CategoriaPergunta,
@@ -148,6 +149,9 @@ export const SERVICOS_TITULO = 'Serviços'
 export const SERVICOS_APOIO =
   'Escolha o que o seu negócio precisa hoje. Cada projeto é feito direto comigo, do planejamento até ir ao ar.'
 export const SERVICOS_PRATICA_TITULO = 'Como funciona na prática'
+export const SERVICOS_PROCESSO_TITULO = 'Como funciona do primeiro contato até ir ao ar'
+export const SERVICOS_PROCESSO_SUBTITULO =
+  'Cada etapa acontece direto comigo pelo WhatsApp, sem intermediário e sem compromisso no orçamento.'
 export const REDE_DEMONSTRACAO_ROTULO = 'Demonstração interativa da rede neural'
 export const REDE_BOTAO_RUIDO = 'Testar ruído'
 export const REDE_BOTAO_RESTAURAR = 'Restaurar'
@@ -223,11 +227,11 @@ export const PERGUNTAS_FILTROS: readonly { readonly id: 'todas' | CategoriaPergu
 ]
 
 export const CONTATO_TITULO = 'Contato'
-export const CONTATO_TEXTO = 'Me conta o que o seu negócio precisa. Eu respondo pelo WhatsApp.'
+export const CONTATO_TEXTO = 'Me conta o que o seu negócio precisa, sem compromisso. Eu respondo direto pelo WhatsApp.'
 export const CONTATO_MONTADOR_ASSUNTO = 'Sobre o que vamos conversar (opcional):'
 export const CONTATO_MONTADOR_FORMATO = 'Formato da conversa:'
 export const CONTATO_MONTADOR_PREVIA_ROTULO = 'Mensagem pronta para o WhatsApp:'
-export const CONTATO_CARGA_DICA = 'Abre sua conversa direto comigo no WhatsApp, sem compromisso.'
+export const CONTATO_CARGA_DICA = `Atendimento direto com Lucas pelo WhatsApp, de ${HORARIO_ATENDIMENTO}.`
 export const CONTATO_DENDE_ROTULO = 'Dendê acenando no contato: toque para reagir'
 export const CONTATO_DENDE_FALAS: readonly string[] = ['chama aí', 'mensagem pronta', 'vamos conversar']
 export const CONTATO_XRAY_TEXTO =

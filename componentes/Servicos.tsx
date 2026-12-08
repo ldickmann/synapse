@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react'
-import { SERVICOS, SERVICOS_PRATICA, type Servico } from '@/lib/oferta'
+import { PROCESSO_ATENDIMENTO, SERVICOS, SERVICOS_PRATICA, type Servico } from '@/lib/oferta'
 import {
   FRASE_GIGANTE,
   REDE_BOTAO_RESTAURAR,
@@ -12,6 +12,8 @@ import {
   SERVICOS_APOIO,
   SERVICOS_LINHAS,
   SERVICOS_PRATICA_TITULO,
+  SERVICOS_PROCESSO_SUBTITULO,
+  SERVICOS_PROCESSO_TITULO,
   SERVICOS_TITULO,
   SERVICOS_XRAY_TEXTO,
 } from '@/lib/texto'
@@ -183,8 +185,9 @@ function CartaoServico({
  * Seção de Serviços (`#servicos`): título com letras espalhadas ao rolar, painel interativo da rede
  * neural vertical (legenda de demonstração, chaves táteis, `Testar ruído`, `Restaurar` condicional, sensor
  * 12×12 com pintura contínua, telemetria viva, Dendê Operador 32-bit com acting e trilhos de Escada de Jacó),
- * os 3 cartões com bandeja expansível "Como funciona na prática" alinhados às saídas no desktop (X2, X3, X5)
- * e a frase gigante do atendimento. `mascote` controla a hidratação do canvas estático/animado do Operador.
+ * os 3 cartões com bandeja expansível "Como funciona na prática" alinhados às saídas no desktop (X2, X3, X5),
+ * a faixa sempre visível do processo de atendimento em 4 etapas e a frase gigante do atendimento.
+ * `mascote` controla a hidratação do canvas estático/animado do Operador.
  */
 export function Servicos({
   movimento,
@@ -330,6 +333,26 @@ export function Servicos({
               />
             ))}
           </div>
+        </div>
+        <div className="sinapse-processo" aria-labelledby="sinapse-processo-titulo">
+          <div className="sinapse-processo-topo">
+            <h3 id="sinapse-processo-titulo" className="sinapse-processo-titulo">
+              {SERVICOS_PROCESSO_TITULO}
+            </h3>
+            <p className="sinapse-processo-subtitulo">{SERVICOS_PROCESSO_SUBTITULO}</p>
+          </div>
+          <ol className="sinapse-processo-lista">
+            {PROCESSO_ATENDIMENTO.map((etapa, indice) => (
+              <li key={etapa.titulo} className="sinapse-processo-etapa" data-passo={indice + 1}>
+                <span className="sinapse-processo-indicador" aria-hidden="true">
+                  <i />
+                  <i />
+                </span>
+                <h4 className="sinapse-processo-etapa-titulo">{etapa.titulo}</h4>
+                <p className="sinapse-processo-etapa-texto">{etapa.texto}</p>
+              </li>
+            ))}
+          </ol>
         </div>
         <p ref={frase} className="sinapse-frase">
           {PALAVRAS_FRASE.map((palavra, i) => (

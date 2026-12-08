@@ -6,7 +6,7 @@ import { expect, test, type BrowserContextOptions, type Page } from '@playwright
 import { linkWhatsApp, montarMensagemWhatsApp } from '../lib/contato.ts'
 import { MUNICIPIO, NOME_COMPLETO } from '../lib/marca.ts'
 import { DESCRICAO, OG_ALT, OG_ALTURA, OG_IMAGEM_CAMINHO, OG_LARGURA, TITULO } from '../lib/metadados.ts'
-import { CIDADES_REGIAO, PERFIL_LINKEDIN, SERVICOS } from '../lib/oferta.ts'
+import { CIDADES_REGIAO, HORARIO_ATENDIMENTO, PERFIL_LINKEDIN, SERVICOS } from '../lib/oferta.ts'
 import { TRABALHOS_REAIS } from '../lib/trabalhos.ts'
 import { CELULAR, CELULAR_375, DESKTOP, esperarEntrada } from './comum.ts'
 
@@ -1647,7 +1647,20 @@ test.describe('Fase 4: pintura contínua 12×12, Restaurar, telemetria viva, Ope
     await primeiroDetalhes.locator('summary').click()
     await expect(primeiroDetalhes).toHaveAttribute('open', '')
     await expect(primeiroDetalhes.locator('.sinapse-servico-pratica-etapa')).toHaveCount(3)
-    await expect(primeiroDetalhes).toContainText('Conversa direta')
+    await expect(primeiroDetalhes).toContainText('Conversa e proposta')
+
+    // Faixa sempre visível do processo de atendimento em 4 etapas (T-13, sem preços/prazos/garantias fixas).
+    const processo = page.locator('#servicos .sinapse-processo')
+    await expect(processo).toBeVisible()
+    await expect(processo.locator('#sinapse-processo-titulo')).toHaveText(
+      'Como funciona do primeiro contato até ir ao ar',
+    )
+    const etapasProcesso = processo.locator('.sinapse-processo-etapa')
+    await expect(etapasProcesso).toHaveCount(4)
+    await expect(etapasProcesso.nth(0)).toContainText('Conversa inicial')
+    await expect(etapasProcesso.nth(1)).toContainText('Proposta sob medida')
+    await expect(etapasProcesso.nth(2)).toContainText('Construção acompanhada')
+    await expect(etapasProcesso.nth(3)).toContainText('Publicação e entrega')
   })
 })
 
@@ -1787,9 +1800,10 @@ test.describe('Fase 6: Quem faz PCB, Holograma RAM 32-bit, Dendê Leitor, Copiar
     await expect(linkLinkedin).toHaveAttribute('rel', 'noopener noreferrer')
     await expect(linkLinkedin).toHaveAccessibleName(/LinkedIn.*nova aba/i)
     const textoMain = (await textoDoMain(page)).visivel
-    expect(textoMain, 'ausência de termos proibidos (formado, NFS-e, nota fiscal, Credly, vou até você)').not.toMatch(
-      /\bformado\b|NFS-e|nota fiscal|credly|vou até você/i,
-    )
+    expect(
+      textoMain,
+      'ausência de termos vedados (formado, NFS-e, nota fiscal, Credly, vou até você, preços, prazos ou garantias fixas)',
+    ).not.toMatch(/\bformado\b|NFS-e|nota fiscal|credly|vou até você|R\$|dias úteis|garantia de/i)
     await expect(secao).toContainText('Blumenau, Indaial e Timbó, reunião presencial a combinar.')
 
     // Holograma RAM 32-bit presente acima dos 8 chips DIMM.
@@ -1897,10 +1911,10 @@ test.describe('Fase 7: Perguntas (filtros + ponte), Montador em 2 toques, Farol 
     const ctaFinal = page.locator('[data-testid="whatsapp-final"]')
     await expect(ctaFinal).toHaveAttribute('href', linkWhatsApp())
 
-    // 1. Perguntas: filtros progressivos + ponte #contato ao abrir pergunta de "Começar".
+    // 1. Perguntas: filtros progressivos + ponte #contato ao abrir perguntas de "Começar" e "Atendimento".
     const perguntas = page.locator('#perguntas')
     await perguntas.scrollIntoViewIfNeeded()
-    await expect(perguntas.locator('.sinapse-pergunta')).toHaveCount(6)
+    await expect(perguntas.locator('.sinapse-pergunta')).toHaveCount(7)
 
     const filtroComecar = perguntas.locator('.sinapse-perguntas-filtro[data-categoria="comecar"]')
     await filtroComecar.click()
@@ -1915,11 +1929,29 @@ test.describe('Fase 7: Perguntas (filtros + ponte), Montador em 2 toques, Farol 
     await expect(ponte).toHaveAttribute('href', '#contato')
     await expect(ponte).toHaveAttribute('data-efeito', '')
 
+    // "Quanto custa?" detalha orçamento sob consulta e proposta individual sem preços, prazos nem NFS-e (D-02/D-03).
+    const perguntaPreco = perguntas.locator('.sinapse-pergunta', { hasText: 'Quanto custa?' })
+    await perguntaPreco.locator('summary').click()
+    await expect(perguntaPreco).toHaveAttribute('open', '')
+    await expect(perguntaPreco).toContainText('proposta individual detalhando o escopo e as condições')
+    await expect(perguntaPreco).not.toContainText(/R\$|NFS-e|nota fiscal|dias úteis/i)
+
+    // Filtro "Atendimento" traz localidade e expectativa pós-clique com horário confirmado (Pendência 7).
+    await perguntas.locator('.sinapse-perguntas-filtro[data-categoria="atendimento"]').click()
+    await expect(perguntas.locator('.sinapse-pergunta')).toHaveCount(2)
+    const perguntaPosClique = perguntas.locator('.sinapse-pergunta', {
+      hasText: 'Como funciona depois que eu chamo no WhatsApp?',
+    })
+    await perguntaPosClique.locator('summary').click()
+    await expect(perguntaPosClique).toHaveAttribute('open', '')
+    await expect(perguntaPosClique).toContainText(HORARIO_ATENDIMENTO)
+    await expect(perguntaPosClique.locator('a.sinapse-pergunta-ponte')).toHaveAttribute('href', '#contato')
+
     await perguntas.locator('.sinapse-perguntas-filtro[data-categoria="tecnico"]').click()
     await expect(perguntas.locator('.sinapse-pergunta')).toHaveCount(3)
 
     await perguntas.locator('.sinapse-perguntas-filtro[data-categoria="todas"]').click()
-    await expect(perguntas.locator('.sinapse-pergunta')).toHaveCount(6)
+    await expect(perguntas.locator('.sinapse-pergunta')).toHaveCount(7)
 
     // 2. Contato: título contínuo (D-09 Opção A) e Montador em 2 toques.
     const contato = page.locator('#contato')
@@ -2002,7 +2034,9 @@ test.describe('Fase 7: Perguntas (filtros + ponte), Montador em 2 toques, Farol 
     const contato = page.locator('#contato')
     const chipPresencial = contato.locator('.sinapse-montador-chip[data-grupo="formato"][data-valor="presencial"]')
     await expect(chipPresencial).toContainText('Blumenau, Indaial e Timbó')
-    await expect(contato.locator('.sinapse-contato-dica')).not.toContainText('segure o botão')
+    const horarioContato = contato.locator('[data-testid="contato-horario"]')
+    await expect(horarioContato).toHaveText(`Atendimento direto com Lucas pelo WhatsApp, de ${HORARIO_ATENDIMENTO}.`)
+    await expect(horarioContato).not.toContainText('segure o botão')
 
     // Clicar em "Sistema ou painel sob medida" pré-seleciona `sistema` no Montador e atualiza `whatsapp-final`.
     const cartaoSistema = page.locator('.sinapse-servico[data-servico="sistema"]')

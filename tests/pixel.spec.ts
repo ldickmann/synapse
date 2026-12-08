@@ -58,7 +58,7 @@ import {
   OPCOES_ASSUNTO_WHATSAPP,
   OPCOES_FORMATO_WHATSAPP,
 } from '../lib/contato.ts'
-import { PERGUNTAS } from '../lib/oferta.ts'
+import { HORARIO_ATENDIMENTO, PERGUNTAS, PROCESSO_ATENDIMENTO } from '../lib/oferta.ts'
 
 const PALETA_TESTE: PaletaPixel = (() => {
   const rgb = {
@@ -691,10 +691,12 @@ test.describe('Montador de WhatsApp e categorias de Perguntas (lib/contato.ts e 
 
     expect(OPCOES_ASSUNTO_WHATSAPP.length).toBe(3)
     expect(OPCOES_FORMATO_WHATSAPP.length).toBe(3)
-    expect(PERGUNTAS.length).toBe(6)
+    expect(PROCESSO_ATENDIMENTO.length).toBe(4)
+    expect(HORARIO_ATENDIMENTO).toBe('segunda a sexta, das 9h às 12h e das 14h às 17h')
+    expect(PERGUNTAS.length).toBe(7)
     expect(PERGUNTAS.filter((p) => p.categoria === 'comecar').length).toBe(2)
-    expect(PERGUNTAS.filter((p) => p.categoria === 'atendimento').length).toBe(1)
+    expect(PERGUNTAS.filter((p) => p.categoria === 'atendimento').length).toBe(2)
     expect(PERGUNTAS.filter((p) => p.categoria === 'tecnico').length).toBe(3)
-    expect(PERGUNTAS.filter((p) => p.ponteContato === true).length).toBe(2)
+    expect(PERGUNTAS.filter((p) => p.ponteContato === true).length).toBe(3)
   })
 })
