@@ -132,6 +132,8 @@ main#conteudo-principal:focus {
 .sinapse-fundo {
   position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100%;
   z-index: 0;
   pointer-events: none;
   image-rendering: pixelated;
@@ -2236,6 +2238,104 @@ main#conteudo-principal:focus {
 
 .sinapse-rodape-link[data-ativo="true"] .sinapse-nav-pixel {
   transform: scale(1);
+}
+
+/* ---------- Página 404 estática (app/not-found.tsx -> out/404.html) ---------- */
+
+.sinapse-nao-encontrada-invol {
+  display: flex;
+  flex-direction: column;
+}
+
+.sinapse-nao-encontrada-topo {
+  display: flex;
+  align-items: center;
+  min-height: var(--topo);
+  padding: 0 var(--gutter);
+  border-bottom: 1px solid var(--color-sinapse-linha);
+  background: var(--color-sinapse-fundo-baixo);
+}
+
+.sinapse-nao-encontrada {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding: 40px var(--gutter) 64px;
+}
+
+.sinapse-nao-encontrada-cartao {
+  width: 100%;
+  max-width: 620px;
+  padding: clamp(24px, 4vw, 40px);
+  background: var(--color-sinapse-fundo-baixo);
+  border: 1px solid var(--color-sinapse-linha);
+  border-left: 4px solid var(--color-sinapse-acento);
+}
+
+.sinapse-nao-encontrada-codigo {
+  margin-bottom: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-sinapse-dourado);
+}
+
+.sinapse-nao-encontrada-cartao h1 {
+  margin-bottom: 16px;
+  font-family: var(--fonte-sinapse-display);
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight: 400;
+  line-height: 1.08;
+  color: var(--color-sinapse-texto);
+}
+
+.sinapse-nao-encontrada-texto {
+  margin-bottom: 28px;
+  font-size: clamp(16px, 2vw, 18px);
+  line-height: 1.6;
+  color: var(--color-sinapse-texto-suave);
+}
+
+.sinapse-nao-encontrada-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+
+.sinapse-nao-encontrada-acoes .sinapse-botao {
+  margin-top: 0;
+}
+
+.sinapse-nao-encontrada-voltar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px 22px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-sinapse-texto);
+  text-decoration: none;
+  background: var(--color-sinapse-fundo);
+  border: 2px solid var(--color-sinapse-ceu);
+  border-radius: var(--radius-sinapse-botao);
+  transition:
+    background-color 140ms var(--ease-sinapse-pulso),
+    border-color 140ms var(--ease-sinapse-pulso),
+    color 140ms var(--ease-sinapse-pulso),
+    transform 140ms var(--ease-sinapse-pulso);
+}
+
+.sinapse-nao-encontrada-voltar[data-ativo="true"] {
+  color: var(--color-sinapse-estrela);
+  background: var(--color-sinapse-fundo-alto);
+  border-color: var(--color-sinapse-dourado);
+  transform: translate(-1px, -1px);
+}
+
+.sinapse-nao-encontrada-voltar:focus-visible {
+  outline: 3px solid var(--color-sinapse-dourado);
+  outline-offset: 3px;
 }
 
 /* ---------- Movimento reduzido e pausa manual: nada roda sozinho, tudo fica visível (WCAG 2.2.2 / X4) ----------

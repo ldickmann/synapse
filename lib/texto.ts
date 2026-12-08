@@ -235,6 +235,12 @@ export const CONTATO_XRAY_TEXTO =
 export const RODAPE_TOPO = 'Voltar ao topo'
 export const RODAPE_REVER_ABERTURA = 'Rever abertura'
 
+export const NAO_ENCONTRADA_CODIGO = 'Erro 404'
+export const NAO_ENCONTRADA_TITULO = 'Página não encontrada'
+export const NAO_ENCONTRADA_TEXTO =
+  'O endereço que você tentou abrir não existe ou foi movido. Volte para a página inicial ou fale direto comigo pelo WhatsApp.'
+export const NAO_ENCONTRADA_VOLTAR = 'Voltar para o início'
+
 /** Trechos de script que flutuam atrás do texto (decorativos, aria-hidden). "01000100 01001100 01001011" é DLK em ASCII. */
 export const TRECHOS: readonly (readonly string[])[] = [
   ['const disparar = (x) =>', '  x > limiar ? x : 0', 'rede.camadas.map(disparar)'],

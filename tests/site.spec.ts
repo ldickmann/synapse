@@ -574,7 +574,8 @@ test('G19: html[lang="pt-BR"]', async ({ page }) => {
 })
 
 test.describe('G27 cabeçalhos e 404 da exportação', () => {
-  test('G27: cabeçalhos de segurança em /, cache imutável em /_next/static e 404 em rota inexistente', async ({
+  test('G27: cabeçalhos de segurança/CSP em /, cache em /_next/static e /trabalhos/*, e 404 em português', async ({
+    page,
     request,
   }) => {
     const pagina = await request.get('/')
@@ -586,6 +587,12 @@ test.describe('G27 cabeçalhos e 404 da exportação', () => {
     expect(cabecalhosPagina['permissions-policy'], 'Permissions-Policy em /').toBe(
       'camera=(), microphone=(), geolocation=()',
     )
+    const csp = cabecalhosPagina['content-security-policy'] ?? ''
+    expect(csp, 'Content-Security-Policy em /').toContain("default-src 'self'")
+    expect(csp, 'CSP restringe object-src').toContain("object-src 'none'")
+    expect(csp, 'CSP restringe frame-ancestors').toContain("frame-ancestors 'none'")
+    expect(csp, 'CSP restringe base-uri').toContain("base-uri 'self'")
+
     const script = (await pagina.text()).match(/<script\b[^>]*\ssrc="(\/_next\/static\/[^"]+\.js)"/i)?.[1]
     expect(script, 'script de /_next/static no HTML de /').toBeDefined()
     if (!script) return
@@ -595,10 +602,57 @@ test.describe('G27 cabeçalhos e 404 da exportação', () => {
     expect(estatico.headers()['cache-control'], `Cache-Control de ${script}`).toBe(
       'public, max-age=31536000, immutable',
     )
+
+    const imagemTrabalho = await request.get('/trabalhos/belezuura-640.webp')
+    expect(imagemTrabalho.status(), 'status de /trabalhos/belezuura-640.webp').toBe(200)
+    expect(imagemTrabalho.headers()['content-type'], 'Content-Type de /trabalhos/belezuura-640.webp').toContain(
+      'image/webp',
+    )
+    expect(imagemTrabalho.headers()['cache-control'], 'Cache-Control de /trabalhos/*').toBe(
+      'public, max-age=604800, stale-while-revalidate=86400',
+    )
+
     // Sem o 404.html, o Pages (e o scripts/servir.ts) serve / com 200 em qualquer caminho.
     const inexistente = await request.get('/nao-existe')
     expect(inexistente.status(), 'status de /nao-existe').toBe(404)
     expect(inexistente.headers()['content-type'], 'Content-Type de /nao-existe').toContain('text/html')
+    const html404 = await inexistente.text()
+    expect(html404, '404 em português').toContain('Página não encontrada')
+    expect(html404, '404 sem texto padrão em inglês do Next.js').not.toContain('This page could not be found')
+
+    // Confere 0 erros de console/CSP e pageerror na home sob Content-Security-Policy.
+    const errosHomeConsole: string[] = []
+    const errosHomePagina: string[] = []
+    const aoConsoleHome = (msg: { type: () => string; text: () => string }) => {
+      if (msg.type() === 'error') errosHomeConsole.push(msg.text())
+    }
+    const aoErroHome = (erro: Error) => errosHomePagina.push(erro.message)
+    page.on('console', aoConsoleHome)
+    page.on('pageerror', aoErroHome)
+    await page.goto('/')
+    await esperarEntrada(page)
+    page.off('console', aoConsoleHome)
+    page.off('pageerror', aoErroHome)
+    expect(errosHomeConsole, 'zero console.error em / sob CSP').toEqual([])
+    expect(errosHomePagina, 'zero pageerror em / sob CSP').toEqual([])
+
+    // Navega na rota 404 real no browser conferindo idioma, links úteis e 0 erros além do próprio 404 HTTP.
+    const erros404Console: string[] = []
+    const erros404Pagina: string[] = []
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') erros404Console.push(msg.text())
+    })
+    page.on('pageerror', (erro) => erros404Pagina.push(erro.message))
+
+    const respostaNavegacao = await page.goto('/nao-existe')
+    expect(respostaNavegacao?.status(), 'status HTTP ao abrir /nao-existe').toBe(404)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR')
+    await expect(page.locator('h1')).toHaveText('Página não encontrada')
+    await expect(page.locator('a[href="/"]', { hasText: 'Voltar para o início' })).toBeVisible()
+    await expect(page.locator('[data-testid="whatsapp-404"]')).toHaveAttribute('href', linkWhatsApp())
+    const errosInesperados404 = erros404Console.filter((texto) => !/status of 404 \(Not Found\)/i.test(texto))
+    expect(errosInesperados404, 'zero console.error inesperado/CSP na página 404').toEqual([])
+    expect(erros404Pagina, 'zero pageerror na página 404 sob CSP').toEqual([])
   })
 })
 
@@ -1599,7 +1653,7 @@ test.describe('Fase 4: pintura contínua 12×12, Restaurar, telemetria viva, Ope
 
 test.describe('Fase 5: Trabalhos com 3 projetos WebP, filtros, Fenda de Prisma 32-bit e Detalhes (1440)', () => {
   test.use(DESKTOP)
-  test('Trabalhos: exibe 3 projetos https válidos (1200×900), filtra por categoria, abre Detalhes e não aninha <a>', async ({
+  test('Trabalhos: exibe 3 projetos https válidos (4:3 via srcSet), filtra por categoria, abre Detalhes e não aninha <a>', async ({
     page,
   }) => {
     await page.goto('/')
@@ -1619,18 +1673,19 @@ test.describe('Fase 5: Trabalhos com 3 projetos WebP, filtros, Fenda de Prisma 3
     await expect(cartoes).toHaveCount(TRABALHOS_REAIS.length)
     await expect(secao.locator('article.sinapse-trabalho a a')).toHaveCount(0)
 
-    // Todas as 3 imagens WebP 1200x900 carregam com dimensões exatas e canvas FendaPrisma 120x90 presente.
+    // Todas as 3 imagens WebP carregam em 4:3 selecionando a variante 640w via srcSet/sizes em 1440 (DPR 1).
     await expect
       .poll(async () =>
         secao.locator('img').evaluateAll((imgs) =>
           imgs.map((img) => ({
             completo: img instanceof HTMLImageElement && img.complete,
-            w: img instanceof HTMLImageElement ? img.naturalWidth : 0,
-            h: img instanceof HTMLImageElement ? img.naturalHeight : 0,
+            proporcao4por3:
+              img instanceof HTMLImageElement && img.naturalWidth > 0 && img.naturalWidth * 3 === img.naturalHeight * 4,
+            carregouVariante640: img instanceof HTMLImageElement && img.currentSrc.endsWith('-640.webp'),
           })),
         ),
       )
-      .toEqual(TRABALHOS_REAIS.map(() => ({ completo: true, w: 1200, h: 900 })))
+      .toEqual(TRABALHOS_REAIS.map(() => ({ completo: true, proporcao4por3: true, carregouVariante640: true })))
 
     await expect(secao.locator('canvas.sinapse-trabalho-fenda')).toHaveCount(TRABALHOS_REAIS.length)
 
@@ -1645,6 +1700,10 @@ test.describe('Fase 5: Trabalhos com 3 projetos WebP, filtros, Fenda de Prisma 3
       const imagem = cartao.locator('img')
       await expect(imagem).toHaveAttribute('alt', `Prévia de ${trabalho.nome}: ${trabalho.tipo}`)
       await expect(imagem).toHaveAttribute('decoding', 'async')
+      if (trabalho.imagem && trabalho.imagemPequena) {
+        await expect(imagem).toHaveAttribute('srcset', `${trabalho.imagemPequena} 640w, ${trabalho.imagem} 1200w`)
+        await expect(imagem).toHaveAttribute('sizes', /\(max-width: 767px\) calc\(100vw - 68px\)/)
+      }
     }
 
     // Belezuura aparece primeiro com selo "Loja real em Blumenau" e contexto visível fora de Detalhes.

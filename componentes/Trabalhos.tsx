@@ -28,6 +28,7 @@ import { sombrearRgb, type PaletaPixel, type Rgb } from './pixel/paleta'
 import { useRevelar } from './revelar'
 
 const CICLO_DENDE_TRABALHOS_MS = 3600
+const SIZES_TRABALHO = '(max-width: 767px) calc(100vw - 68px), (max-width: 1199px) 46vw, 380px'
 
 const COR_CATEGORIA: Readonly<Record<CategoriaTrabalho, CorFendaPrisma>> = {
   site: 'azul',
@@ -183,6 +184,8 @@ function CartaoTrabalho({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={trabalho.imagem}
+              srcSet={trabalho.imagemPequena ? `${trabalho.imagemPequena} 640w, ${trabalho.imagem} 1200w` : undefined}
+              sizes={trabalho.imagemPequena ? SIZES_TRABALHO : undefined}
               alt={`Prévia de ${trabalho.nome}: ${trabalho.tipo}`}
               width={1200}
               height={900}

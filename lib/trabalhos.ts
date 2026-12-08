@@ -15,8 +15,10 @@ export type Trabalho = {
   readonly destaque?: string
   /** Resumo factual exibido ao abrir o painel de detalhes do cartão. */
   readonly detalhe: string
-  /** Caminho em public/trabalhos/ (4:3) ou null enquanto pendente. */
+  /** Caminho em public/trabalhos/ (4:3, 1200×900) ou null enquanto pendente. */
   readonly imagem: string | null
+  /** Variante responsiva em public/trabalhos/ (4:3, 640×480) para srcSet, quando disponível. */
+  readonly imagemPequena?: string | null
   readonly link: string | null
   /** URL pública do repositório no GitHub, quando aplicável. */
   readonly repositorio?: string | null
@@ -35,6 +37,7 @@ export const TRABALHOS: readonly Trabalho[] = [
     detalhe:
       'Cofundador da loja virtual de moda feminina e beleza em Blumenau. Migração de Wix para Shopify sob medida em 9 meses, sem tirar a loja do ar.',
     imagem: '/trabalhos/belezuura.webp',
+    imagemPequena: '/trabalhos/belezuura-640.webp',
     link: 'https://belezuura.com.br/',
     repositorio: null,
   },
@@ -46,6 +49,7 @@ export const TRABALHOS: readonly Trabalho[] = [
     natureza: 'demonstrativo',
     detalhe: 'Site pensado para o celular, com apresentação dos serviços, horários e contato direto.',
     imagem: '/trabalhos/maos-de-tesoura.webp',
+    imagemPequena: '/trabalhos/maos-de-tesoura-640.webp',
     link: 'https://ldickmann.github.io/maos-de-tesoura/',
     repositorio: 'https://github.com/ldickmann/maos-de-tesoura',
   },
@@ -57,6 +61,7 @@ export const TRABALHOS: readonly Trabalho[] = [
     natureza: 'demonstrativo',
     detalhe: 'Cardápio personalizável, carrinho, histórico de pedidos e painel de gestão pensados para celular.',
     imagem: '/trabalhos/smash-burguer.webp',
+    imagemPequena: '/trabalhos/smash-burguer-640.webp',
     link: 'https://ldickmann.github.io/smash-burguer/#/',
     repositorio: 'https://github.com/ldickmann/smash-burguer',
   },
