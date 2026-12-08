@@ -93,9 +93,65 @@
 }
 
 .sinapse-sobre-condicional {
-  max-width: 48ch;
-  font-size: 17px;
+  max-width: 54ch;
+  font-size: 16px;
   line-height: 1.5;
+  color: var(--color-sinapse-texto-suave);
+}
+
+.sinapse-sobre-trajetoria-bloco {
+  display: grid;
+  gap: 10px;
+}
+
+.sinapse-sobre-subtitulo {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-sinapse-azul);
+}
+
+.sinapse-sobre-trajetoria {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.sinapse-sobre-marco {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  background: var(--color-sinapse-fundo);
+  border-left: 3px solid var(--color-sinapse-ceu);
+}
+
+.sinapse-sobre-marco-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.sinapse-sobre-marco-titulo {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-sinapse-texto);
+}
+
+.sinapse-sobre-marco-periodo {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-sinapse-dourado);
+}
+
+.sinapse-sobre-marco-resumo {
+  font-size: 15px;
+  line-height: 1.48;
   color: var(--color-sinapse-texto-suave);
 }
 
@@ -130,6 +186,50 @@
 
 .sinapse-rota-icone-longe {
   color: var(--color-sinapse-azul);
+}
+
+.sinapse-sobre-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.sinapse-sobre-linkedin {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-sinapse-texto);
+  background: var(--color-sinapse-fundo);
+  border: 2px solid var(--color-sinapse-ceu);
+  border-radius: var(--radius-sinapse-botao);
+  text-decoration: none;
+  transition:
+    background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    border-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+.sinapse-sobre-linkedin-ponto {
+  width: 8px;
+  height: 8px;
+  background: var(--color-sinapse-azul);
+  flex: 0 0 auto;
+}
+
+.sinapse-sobre-linkedin[data-ativo="true"] {
+  color: var(--color-sinapse-fundo-baixo);
+  background: var(--color-sinapse-azul);
+  border-color: var(--color-sinapse-azul);
+}
+
+.sinapse-sobre-linkedin[data-ativo="true"] .sinapse-sobre-linkedin-ponto {
+  background: var(--color-sinapse-fundo-baixo);
 }
 
 /* Bloco direito: placa de hardware com furos nos cantos, grade de pontos e trilhas em ângulo reto. */
@@ -842,7 +942,7 @@
   .sinapse-sobre-grade {
     grid-template-columns: minmax(0, 7fr) minmax(380px, 5fr);
     gap: 40px;
-    align-items: stretch;
+    align-items: start;
   }
 }
 

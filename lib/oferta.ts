@@ -61,8 +61,8 @@ export const SERVICOS_PRATICA: Readonly<Record<Servico, readonly [EtapaPratica, 
   ],
 }
 
-/** Municípios do Vale do Itajaí atendidos presencialmente além de Blumenau (alinhado ao Google Business Profile). */
-export const CIDADES_REGIAO: readonly string[] = ['Gaspar', 'Indaial', 'Pomerode', 'Timbó', 'Brusque']
+/** Municípios vizinhos atendidos com reunião presencial a combinar além de Blumenau. */
+export const CIDADES_REGIAO: readonly string[] = ['Indaial', 'Timbó']
 
 /** Formata lista de cidades em português natural ("A, B e C") com acessos indexados checados. */
 export function formatarListaCidades(cidades: readonly string[] = CIDADES_REGIAO): string {
@@ -81,15 +81,54 @@ export const REGIAO = {
 export const ATENDIMENTO = 'Direto, sem intermediário: quem conversa é quem constrói'
 export const REUNIAO_PRESENCIAL = true
 
-// PENDENTES (docs/especificacao.md §6). Enquanto forem null, a frase correspondente não é renderizada.
-export const ANOS_EXPERIENCIA: number | null = null
-export const FORMACAO: string | null = null
+/** Perfil público verificado no LinkedIn (fonte única usada em `#quem` e `sameAs` do JSON-LD). */
+export const PERFIL_LINKEDIN = 'https://linkedin.com/in/lucasdickmann'
 
-/** Linhas condicionais do "Sobre mim", só com os dados que existem. */
+/** Marco factual da trajetória exibido em `#quem` (dados puros, sem visual — G21). */
+export type MarcoTrajetoria = {
+  readonly id: string
+  readonly periodo: string
+  readonly titulo: string
+  readonly resumo: string
+}
+
+/** Trajetória verificada de Lucas Elias Dickmann, sem jargão técnico nem dados inventados. */
+export const TRAJETORIA: readonly MarcoTrajetoria[] = [
+  {
+    id: 'belezuura',
+    periodo: 'Desde nov/2025',
+    titulo: `Cofundador da Belezuura (${MUNICIPIO})`,
+    resumo:
+      'Loja virtual de moda e beleza. Conduzi a migração de Wix para Shopify sob medida em 9 meses, sem tirar a loja do ar.',
+  },
+  {
+    id: 'tecnologia-regiao',
+    periodo: 'Dez/2023 a ago/2025',
+    titulo: 'Experiência em tecnologia na região',
+    resumo:
+      'Lesco Revestimentos em Itajaí (entrei como estagiário e fui promovido a Desenvolvedor de Sistemas Jr em 26 dias, jun a ago/2025), estágio em front-end na Roos Corporation em Blumenau (out/2024 a jan/2025) e portal de saúde mental do Centro Esperança em Imbituba (feito em dupla, dez/2023 a mai/2024).',
+  },
+  {
+    id: 'negocios-locais',
+    periodo: '2015 a 2022',
+    titulo: `Cerca de 8 anos com negócios locais em ${MUNICIPIO}`,
+    resumo:
+      'Atuação como despachante e assessor imobiliário autônomo, atendendo loteadoras e imobiliárias de terrenos.',
+  },
+]
+
+// PENDENTE (docs/especificacao.md §6): anos de experiência em tecnologia. Enquanto for null, a frase não aparece.
+export const ANOS_EXPERIENCIA: number | null = null
+
+/** Formação acadêmica confirmada pela UNIVALI (colação prevista para fev/2027). */
+export const FORMACAO: string =
+  'Tecnólogo em Análise e Desenvolvimento de Sistemas pela UNIVALI (disciplinas concluídas em nov/2026; colação de grau prevista para fev/2027)'
+
+/** Linhas condicionais do "Sobre mim", só com os dados confirmados. */
 export function linhasCondicionais(): string[] {
   const linhas: string[] = []
   if (ANOS_EXPERIENCIA !== null) linhas.push(`Trabalho com sites há ${ANOS_EXPERIENCIA} anos.`)
-  if (FORMACAO !== null) linhas.push(`${FORMACAO}.`)
+  if (FORMACAO.trim() !== '') linhas.push(`${FORMACAO}.`)
   return linhas
 }
 
@@ -121,7 +160,7 @@ export const PERGUNTAS: readonly Pergunta[] = [
   },
   {
     pergunta: `Você atende fora de ${MUNICIPIO}?`,
-    resposta: `Sim. Em ${MUNICIPIO} e no ${REGIAO.vale} (${formatarListaCidades()}) eu vou até você. Para outras cidades de Santa Catarina e de ${REGIAO.distancia}, atendo à distância.`,
+    resposta: `Sim. Em ${formatarListaCidades([MUNICIPIO, ...CIDADES_REGIAO])}, reunião presencial a combinar. Para outras cidades de Santa Catarina e de ${REGIAO.distancia}, atendo à distância.`,
     categoria: 'atendimento',
   },
   {

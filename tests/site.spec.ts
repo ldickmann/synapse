@@ -6,7 +6,7 @@ import { expect, test, type BrowserContextOptions, type Page } from '@playwright
 import { linkWhatsApp, montarMensagemWhatsApp } from '../lib/contato.ts'
 import { MUNICIPIO, NOME_COMPLETO } from '../lib/marca.ts'
 import { DESCRICAO, OG_ALT, OG_ALTURA, OG_IMAGEM_CAMINHO, OG_LARGURA, TITULO } from '../lib/metadados.ts'
-import { CIDADES_REGIAO, SERVICOS } from '../lib/oferta.ts'
+import { CIDADES_REGIAO, PERFIL_LINKEDIN, SERVICOS } from '../lib/oferta.ts'
 import { TRABALHOS_REAIS } from '../lib/trabalhos.ts'
 import { CELULAR, CELULAR_375, DESKTOP, esperarEntrada } from './comum.ts'
 
@@ -572,6 +572,8 @@ test.describe('G29 SEO técnico, rastreamento e JSON-LD Schema.org', () => {
         Array.isArray(pessoa.sameAs) && pessoa.sameAs.includes('https://github.com/ldickmann'),
         'sameAs GitHub',
       ).toBe(true)
+      expect(Array.isArray(pessoa.sameAs) && pessoa.sameAs.includes(PERFIL_LINKEDIN), 'sameAs LinkedIn').toBe(true)
+      expect(brutoJsonLd.toLowerCase(), 'Credly ausente no JSON-LD').not.toContain('credly')
     }
 
     const servicos = porTipo('Service')
@@ -1256,6 +1258,24 @@ test.describe('Fase 6: Quem faz PCB, Holograma RAM 32-bit, Dendê Leitor, Copiar
     const secao = page.locator('#quem')
     await secao.scrollIntoViewIfNeeded()
     await expect(secao).toHaveAttribute('data-visto', 'true')
+
+    // Trajetória confirmada, formação UNIVALI e link verificado do LinkedIn (sem Credly, "formado" ou NFS-e).
+    await expect(secao).toContainText('Belezuura')
+    await expect(secao).toContainText('Lesco Revestimentos')
+    await expect(secao).toContainText('Roos Corporation')
+    await expect(secao).toContainText('Centro Esperança')
+    await expect(secao).toContainText('UNIVALI')
+    await expect(secao).toContainText('2015 a 2022')
+    const linkLinkedin = secao.locator('a.sinapse-sobre-linkedin')
+    await expect(linkLinkedin).toHaveAttribute('href', PERFIL_LINKEDIN)
+    await expect(linkLinkedin).toHaveAttribute('target', '_blank')
+    await expect(linkLinkedin).toHaveAttribute('rel', 'noopener noreferrer')
+    await expect(linkLinkedin).toHaveAccessibleName(/LinkedIn.*nova aba/i)
+    const textoMain = (await textoDoMain(page)).visivel
+    expect(textoMain, 'ausência de termos proibidos (formado, NFS-e, nota fiscal, Credly, vou até você)').not.toMatch(
+      /\bformado\b|NFS-e|nota fiscal|credly|vou até você/i,
+    )
+    await expect(secao).toContainText('Blumenau, Indaial e Timbó, reunião presencial a combinar.')
 
     // Holograma RAM 32-bit presente acima dos 8 chips DIMM.
     const holograma = secao.locator('canvas.sinapse-ram-holograma')

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { CIDADE, MUNICIPIO, NOME_COMPLETO } from './marca'
-import { REGIAO } from './oferta'
+import { CIDADES_REGIAO, formatarListaCidades } from './oferta'
 
 // Endereço público do site, para og:url, og:image e canonical absolutos. Entra no HTML no build.
 // Ordem: NEXT_PUBLIC_SITE_URL (a produção no Cloudflare Pages, ou um domínio próprio) → CF_PAGES_URL (o endereço
@@ -25,7 +25,7 @@ export const SITE_URL: string = metadataBase.origin
  * Data da última alteração significativa de conteúdo (W3C `YYYY-MM-DD`).
  * Atualizada manualmente apenas quando o conteúdo visível mudar — nunca usar `new Date()` no build.
  */
-export const ULTIMA_ATUALIZACAO_CONTEUDO = '2026-12-04'
+export const ULTIMA_ATUALIZACAO_CONTEUDO = '2026-12-07'
 
 /**
  * Indica se o build atual é de preview no Cloudflare Pages (`CF_PAGES_BRANCH` definido e diferente de `main`).
@@ -39,7 +39,7 @@ export function ehAmbientePreview(): boolean {
 export const TITULO = `Criação de Sites em ${MUNICIPIO} | ${NOME_COMPLETO}`
 
 /** Descrição canônica da página inicial, com proposta e localidade nos primeiros 80 caracteres para WhatsApp. */
-export const DESCRICAO = `Criação de sites, landing pages e sistemas sob medida em ${CIDADE}. Atendimento direto pelo WhatsApp no Vale do Itajaí e à distância para ${REGIAO.distancia}.`
+export const DESCRICAO = `Criação de sites, landing pages e sistemas sob medida em ${CIDADE}. Atendimento direto pelo WhatsApp em ${formatarListaCidades([MUNICIPIO, ...CIDADES_REGIAO])}, ou à distância no Brasil.`
 
 /** Caminho público da imagem Open Graph `1200×630` servida em `public/opengraph-image.png` (G13). */
 export const OG_IMAGEM_CAMINHO = '/opengraph-image.png'

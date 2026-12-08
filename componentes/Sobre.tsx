@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { linkWhatsApp } from '@/lib/contato'
+import { urlHttpsSegura } from '@/lib/dados-estruturados'
 import { MUNICIPIO } from '@/lib/marca'
-import { linhasCondicionais } from '@/lib/oferta'
+import { PERFIL_LINKEDIN, TRAJETORIA, linhasCondicionais } from '@/lib/oferta'
 import {
+  AVISO_NOVA_ABA,
   COORDENADAS,
   SOBRE_ATENDIMENTO,
   SOBRE_BOTAO_COPIAR,
@@ -12,8 +14,10 @@ import {
   SOBRE_COPIAR_INDISPONIVEL,
   SOBRE_DIP_RAIO_X,
   SOBRE_LIDE,
+  SOBRE_LINKEDIN_ROTULO,
   SOBRE_ROTAS,
   SOBRE_TITULO,
+  SOBRE_TRAJETORIA_TITULO,
   SOBRE_XRAY_TEXTO,
   TRECHOS,
   coordenadaFormatada,
@@ -30,6 +34,7 @@ const COORDENADA_GRAUS = coordenadaFormatada()
 const LINHAS_CONDICIONAIS = linhasCondicionais()
 const TELEFONE_FORMATADO = numeroFormatado()
 const WHATSAPP_HREF = linkWhatsApp()
+const LINKEDIN_HREF = urlHttpsSegura(PERFIL_LINKEDIN)
 
 /** Os trechos de script são desenhados por `content: attr(...)`: decoração que não vira texto (X3). */
 function Trechos() {
@@ -181,7 +186,8 @@ async function copiarTextoSeguro(texto: string): Promise<boolean> {
 type PulsoPlaca = 'nenhum' | 'leitura' | 'escrita' | 'copiado'
 
 /**
- * Seção Quem faz (`#quem`): documento de apresentação à esquerda (com `linhasCondicionais()` do §6)
+ * Seção Quem faz (`#quem`): documento de apresentação à esquerda (trajetória confirmada,
+ * `linhasCondicionais()` com formação da UNIVALI, rotas e link verificado do LinkedIn)
  * e placa de hardware interativa à direita (leitor LCD de coordenadas, pente de RAM em slot DIMM com
  * holograma 32-bit `"DLK"`, Dendê leitor rosa interativo, mostrador de WhatsApp em linha única validado
  * pelo X7 e faixa de ações com `Copiar número` e chave DIP `"Modo Raio-X"`).
@@ -200,6 +206,7 @@ export function Sobre({
   const coord = useAtivo()
   const copiar = useAtivo()
   const dip = useAtivo()
+  const linkedin = useAtivo()
   const [decimal, setDecimal] = useState(false)
   const [modoRam, setModoRam] = useState<ModoRam>('leitura')
   const [pulso, setPulso] = useState<PulsoPlaca>('nenhum')
@@ -315,6 +322,21 @@ export function Sobre({
             {SOBRE_ATENDIMENTO}
           </p>
 
+          <div className="sinapse-sobre-trajetoria-bloco">
+            <h3 className="sinapse-sobre-subtitulo">{SOBRE_TRAJETORIA_TITULO}</h3>
+            <ul className="sinapse-sobre-trajetoria">
+              {TRAJETORIA.map((marco) => (
+                <li key={marco.id} className="sinapse-sobre-marco">
+                  <div className="sinapse-sobre-marco-topo">
+                    <strong className="sinapse-sobre-marco-titulo">{marco.titulo}</strong>
+                    <span className="sinapse-sobre-marco-periodo">{marco.periodo}</span>
+                  </div>
+                  <p className="sinapse-sobre-marco-resumo">{marco.resumo}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+
           {LINHAS_CONDICIONAIS.map((linha) => (
             <p key={linha} className="sinapse-sobre-condicional">
               {linha}
@@ -331,6 +353,24 @@ export function Sobre({
               <span>{SOBRE_ROTAS.longe}</span>
             </li>
           </ul>
+
+          {LINKEDIN_HREF && (
+            <div className="sinapse-sobre-acoes">
+              <a
+                href={LINKEDIN_HREF}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="sinapse-sobre-linkedin"
+                data-efeito=""
+                data-ativo={linkedin.ativo ? 'true' : 'false'}
+                {...linkedin.props}
+              >
+                <span className="sinapse-sobre-linkedin-ponto" aria-hidden="true" />
+                <span>{SOBRE_LINKEDIN_ROTULO}</span>
+                <span className="sinapse-so-leitor">{` ${AVISO_NOVA_ABA}`}</span>
+              </a>
+            </div>
+          )}
         </div>
 
         <div className="sinapse-sobre-dados" data-modo={modoRam} data-pulso={pulso}>
