@@ -2,18 +2,30 @@
    Escada de Jacó, cartões com bandeja prática e frase gigante. Cores só em app/tokens.css (G26). */
 
 .sinapse-titulo-gigante {
+  --espalhar: 0.06em;
   font-family: var(--fonte-sinapse-display), sans-serif;
-  font-size: clamp(42px, 10.5vw, 150px);
+  font-size: clamp(30px, 9.2vw, 130px);
   line-height: 0.9;
   text-transform: uppercase;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+
+@media (min-width: 480px) {
+  .sinapse-titulo-gigante {
+    --espalhar: 0.16em;
+  }
 }
 
 /* As letras se espalham conforme a rolagem usando só transform (sem reflow de margem). */
 .sinapse-letra {
   display: inline-block;
-  transform: translate(calc(var(--p, 1) * var(--i) * 0.16em), calc((1 - var(--p, 1)) * (0.12em + var(--i) * 0.03em)));
-  opacity: calc(0.35 + var(--p, 1) * 0.65);
+  transform: translate(
+    calc(var(--p, 1) * var(--i) * var(--espalhar)),
+    calc((1 - var(--p, 1)) * (0.12em + var(--i) * 0.03em))
+  );
+  opacity: calc(0.62 + var(--p, 1) * 0.38);
 }
 
 .sinapse-servicos-apoio {
@@ -559,18 +571,24 @@
 .sinapse-frase {
   margin-top: clamp(64px, 9vw, 128px);
   font-family: var(--fonte-sinapse-display), sans-serif;
-  font-size: clamp(30px, 5.4vw, 80px);
+  font-size: clamp(22px, 5.4vw, 80px);
   line-height: 0.98;
   text-transform: uppercase;
-  max-width: 16ch;
+  max-width: 100%;
   text-shadow: 4px 4px 0 var(--color-sinapse-fundo-baixo);
+}
+
+@media (min-width: 768px) {
+  .sinapse-frase {
+    max-width: 16ch;
+  }
 }
 
 .sinapse-frase-palavra {
   --w: clamp(0, calc(var(--p, 1) * var(--n) * 1.15 - var(--i)), 1);
   display: inline-block;
   white-space: pre;
-  opacity: calc(0.12 + var(--w) * 0.88);
+  opacity: calc(0.62 + var(--w) * 0.38);
   transform: translateY(calc((1 - var(--w)) * 0.3em));
   color: var(--color-sinapse-texto);
 }

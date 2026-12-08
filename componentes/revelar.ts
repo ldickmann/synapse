@@ -6,7 +6,10 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
  * `data-visto`: nasce true (o HTML do servidor mostra tudo). Com movimento, o observador esconde o
  * que ainda está fora da tela e revela uma vez quando entra. Com movimento reduzido fica tudo visível (X4).
  */
-export function useRevelar<T extends HTMLElement>(ativo: boolean, margem = '-8% 0px'): [RefObject<T | null>, boolean] {
+export function useRevelar<T extends HTMLElement>(
+  ativo: boolean,
+  margem = '0px 0px -2% 0px',
+): [RefObject<T | null>, boolean] {
   const ref = useRef<T>(null)
   const [visto, setVisto] = useState(true)
   const jaVisto = useRef(false)
@@ -27,7 +30,7 @@ export function useRevelar<T extends HTMLElement>(ativo: boolean, margem = '-8% 
           }
         }
       },
-      { rootMargin: margem, threshold: 0.12 },
+      { rootMargin: margem, threshold: 0.02 },
     )
     observador.observe(el)
     return () => observador.disconnect()

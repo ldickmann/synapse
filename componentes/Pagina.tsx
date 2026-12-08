@@ -4,6 +4,7 @@ import { useCallback, useRef, useState, useSyncExternalStore, type ReactNode } f
 import { prefereMovimentoReduzido } from '@/lib/capacidades'
 import type { AssuntoWhatsApp } from '@/lib/contato'
 import type { Servico } from '@/lib/oferta'
+import { PULAR_CONTEUDO } from '@/lib/texto'
 import { Cabecalho } from './Cabecalho'
 import { Carregamento } from './Carregamento'
 import { Contato, Rodape } from './Contato'
@@ -77,8 +78,11 @@ export function Pagina({ assinatura }: { readonly assinatura: ReactNode }) {
       <Carregamento ativo={movimento} sequenciaReplay={aberturaSeq} />
       <Fundo ativo={movimento} />
       <CamadaFx ativo={movimento} />
+      <a href="#conteudo-principal" className="sinapse-pular-conteudo">
+        {PULAR_CONTEUDO}
+      </a>
       <Cabecalho movimento={movimento} secaoAtiva={secaoAtiva} aoMudarSecao={setSecaoAtiva} />
-      <main>
+      <main id="conteudo-principal" tabIndex={-1}>
         <Hero movimento={movimento} raioX={raioX} aoSelecionarServico={selecionarServicoExterno} />
         <Servicos
           movimento={movimento}

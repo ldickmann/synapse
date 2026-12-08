@@ -264,6 +264,209 @@ test.describe('G12 foco visível (1440)', () => {
   })
 })
 
+for (const [tela, opcoes] of [
+  ['390×844', CELULAR],
+  ['1440×900', DESKTOP],
+] as const) {
+  test.describe(`G12 foco não encoberto pelo cabeçalho fixo (${tela})`, () => {
+    test.use(opcoes)
+    test(`G12 ${tela}: 0 elementos fora de header encobertos ao navegar com Tab e Shift+Tab (WCAG 2.4.11)`, async ({
+      page,
+    }) => {
+      await page.goto('/')
+      await esperarEntrada(page)
+
+      const metricaInicial = await page.evaluate(() => {
+        const header = document.querySelector('header')
+        const headerBottom = header ? header.getBoundingClientRect().bottom : 0
+        const scrollPaddingTop = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
+        return { headerBottom, scrollPaddingTop }
+      })
+      expect(metricaInicial.headerBottom, 'altura do cabeçalho fixo').toBeGreaterThan(0)
+      expect(metricaInicial.scrollPaddingTop, `scroll-padding-top no html em ${tela}`).toBeGreaterThanOrEqual(
+        metricaInicial.headerBottom + 15,
+      )
+
+      type ViolacaoFoco = { direcao: string; descricao: string; top: number; bottom: number; headerBottom: number }
+      const lerFocoForaCabecalho = () =>
+        page.evaluate(() => {
+          const el = document.activeElement
+          if (!(el instanceof Element) || el === document.body || el === document.documentElement) return null
+          const dentroHeader = Boolean(el.closest('header'))
+          const ehSkipLink = el.classList.contains('sinapse-pular-conteudo')
+          const ehAssinatura = Boolean(el.closest('.ldk-story'))
+          const header = document.querySelector('header')
+          const headerBottom = header ? header.getBoundingClientRect().bottom : 0
+          const r = el.getBoundingClientRect()
+          const texto = (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40)
+          return {
+            dentroHeader,
+            ehSkipLink,
+            ehAssinatura,
+            descricao: `<${el.tagName.toLowerCase()}> ${texto}`,
+            top: Math.round(r.top * 10) / 10,
+            bottom: Math.round(r.bottom * 10) / 10,
+            width: r.width,
+            height: r.height,
+            headerBottom: Math.round(headerBottom * 10) / 10,
+          }
+        })
+
+      const encobertos: ViolacaoFoco[] = []
+      let visitadosDescendo = 0
+      for (let i = 0; i < 90; i++) {
+        await page.keyboard.press('Tab')
+        const estado = await lerFocoForaCabecalho()
+        if (!estado) continue
+        if (!estado.dentroHeader && !estado.ehSkipLink && estado.width > 0 && estado.height > 0) {
+          visitadosDescendo += 1
+          if (estado.top < estado.headerBottom - 0.5 || estado.bottom <= estado.headerBottom) {
+            encobertos.push({
+              direcao: 'Tab',
+              descricao: estado.descricao,
+              top: estado.top,
+              bottom: estado.bottom,
+              headerBottom: estado.headerBottom,
+            })
+          }
+        }
+        if (estado.ehAssinatura) break
+      }
+
+      let visitadosSubindo = 0
+      for (let i = 0; i < 90; i++) {
+        await page.keyboard.press('Shift+Tab')
+        const estado = await lerFocoForaCabecalho()
+        if (!estado) continue
+        if (estado.dentroHeader || estado.ehSkipLink) {
+          if (visitadosSubindo > 0) break
+          continue
+        }
+        if (estado.width > 0 && estado.height > 0) {
+          visitadosSubindo += 1
+          if (estado.top < estado.headerBottom - 0.5 || estado.bottom <= estado.headerBottom) {
+            encobertos.push({
+              direcao: 'Shift+Tab',
+              descricao: estado.descricao,
+              top: estado.top,
+              bottom: estado.bottom,
+              headerBottom: estado.headerBottom,
+            })
+          }
+        }
+      }
+
+      expect(visitadosDescendo, `elementos fora do header visitados com Tab em ${tela}`).toBeGreaterThanOrEqual(10)
+      expect(visitadosSubindo, `elementos fora do header visitados com Shift+Tab em ${tela}`).toBeGreaterThanOrEqual(10)
+      expect(encobertos, `elementos encobertos pelo cabeçalho fixo em ${tela}`).toEqual([])
+    })
+  })
+}
+
+test.describe('Acessibilidade: skip link, links externos e opacidade legível (T-08)', () => {
+  test('Skip link foca no primeiro Tab acima do cabeçalho, leva a #conteudo-principal e todos target="_blank" informam nova aba', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await esperarEntrada(page)
+
+    await page.keyboard.press('Tab')
+    const skip = page.locator('a.sinapse-pular-conteudo')
+    await expect(skip).toBeFocused()
+    await expect(skip).toBeVisible()
+    await expect(skip).toHaveAccessibleName('Pular para o conteúdo')
+    await expect(skip).toHaveAttribute('href', '#conteudo-principal')
+
+    const metricasSkip = await skip.evaluate((el) => {
+      const estilo = getComputedStyle(el)
+      const header = document.querySelector('header')
+      const zHeader = header ? Number.parseInt(getComputedStyle(header).zIndex, 10) || 0 : 0
+      const zSkip = Number.parseInt(estilo.zIndex, 10) || 0
+      const caixa = el.getBoundingClientRect()
+      return {
+        zHeader,
+        zSkip,
+        largura: caixa.width,
+        altura: caixa.height,
+        top: caixa.top,
+        outlineWidth: Number.parseFloat(estilo.outlineWidth) || 0,
+      }
+    })
+    expect(metricasSkip.zSkip, 'z-index do skip link acima do cabeçalho').toBeGreaterThan(metricasSkip.zHeader)
+    expect(metricasSkip.largura, 'largura visível do skip link').toBeGreaterThan(80)
+    expect(metricasSkip.altura, 'altura mínima do skip link').toBeGreaterThanOrEqual(44)
+    expect(metricasSkip.top, 'skip link dentro da viewport').toBeGreaterThanOrEqual(0)
+    expect(metricasSkip.outlineWidth, 'outline do skip link ≥ 3 px').toBeGreaterThanOrEqual(3)
+
+    await page.keyboard.press('Enter')
+    await expect(page.locator('main#conteudo-principal')).toBeFocused()
+
+    // Todo link externo target="_blank" na página informa "(abre em nova aba)" no nome acessível.
+    const linksExternos = page.locator('a[target="_blank"]')
+    const totalExternos = await linksExternos.count()
+    expect(totalExternos, 'links externos com target="_blank"').toBeGreaterThanOrEqual(6)
+    for (let i = 0; i < totalExternos; i++) {
+      await expect(linksExternos.nth(i), `link externo ${i} anuncia nova aba`).toHaveAccessibleName(/nova aba/i)
+    }
+
+    // Links "Ver código" informam de qual projeto são no nome acessível (WCAG 2.4.4).
+    const linksCodigo = page.locator('#trabalhos a.sinapse-trabalho-codigo')
+    await expect(linksCodigo).toHaveCount(2)
+    await expect(linksCodigo.nth(0)).toHaveAccessibleName(/Ver código de Mãos de Tesoura.*nova aba/i)
+    await expect(linksCodigo.nth(1)).toHaveAccessibleName(/Ver código de Smash Burger.*nova aba/i)
+  })
+
+  for (const [tela, opcoes] of [
+    ['390×844', CELULAR],
+    ['1440×900', DESKTOP],
+  ] as const) {
+    test(`Legibilidade na rolagem (${tela}): nenhum texto visível na viewport dentro de main fica com opacity < 0.6`, async ({
+      browser,
+      baseURL,
+    }) => {
+      const contexto = await browser.newContext({ ...opcoes, baseURL })
+      try {
+        const page = await contexto.newPage()
+        await page.goto('/')
+        await esperarEntrada(page)
+
+        // Rola por passos curtos até o fim e valida que textos visíveis em seções reveladas não caem abaixo de 0.6.
+        const violacoes: { y: number; seletor: string; texto: string; opacidade: number }[] = []
+        const alturaTotal = await page.evaluate(() => document.documentElement.scrollHeight)
+        const passo = Math.round((opcoes.viewport?.height ?? 844) * 0.65)
+        for (let y = 0; y <= alturaTotal; y += passo) {
+          await page.evaluate((posY) => window.scrollTo({ top: posY, behavior: 'instant' }), y)
+          await page.waitForTimeout(120)
+          const encontradas = await page.evaluate((posY) => {
+            const lista: { y: number; seletor: string; texto: string; opacidade: number }[] = []
+            const alvos = document.querySelectorAll('main .sinapse-letra, main .sinapse-frase-palavra')
+            for (const el of Array.from(alvos)) {
+              const secao = el.closest('section')
+              if (secao && secao.getAttribute('data-visto') === 'false') continue
+              const r = el.getBoundingClientRect()
+              if (r.width <= 0 || r.height <= 0 || r.bottom <= 64 || r.top >= window.innerHeight - 16) continue
+              const op = Number.parseFloat(getComputedStyle(el).opacity)
+              if (Number.isFinite(op) && op < 0.6) {
+                lista.push({
+                  y: posY,
+                  seletor: `${el.tagName.toLowerCase()}.${Array.from(el.classList).join('.')}`,
+                  texto: (el.textContent ?? '').trim(),
+                  opacidade: Math.round(op * 100) / 100,
+                })
+              }
+            }
+            return lista
+          }, y)
+          violacoes.push(...encontradas)
+        }
+        expect(violacoes, `textos visíveis em main com opacity < 0.6 em ${tela}`).toEqual([])
+      } finally {
+        await contexto.close()
+      }
+    })
+  }
+})
+
 test.describe('G13 prévia social Open Graph e WhatsApp', () => {
   test('G13: prévia social 1200×630 (< 600 KB) em og:image e twitter:image com PNG válido e head < 300 KB', async ({
     page,
@@ -667,6 +870,94 @@ test.describe('X1 largura intermediária sem rolagem horizontal (768 e 1024)', (
       }
     })
   }
+})
+
+test.describe('X1 refluxo 320 px (WCAG 1.4.10) e espaçamento de texto (WCAG 1.4.12)', () => {
+  const coletarCortesTexto = (page: Page) =>
+    page.evaluate(() => {
+      const seletores = 'h1, h2, .sinapse-nome, .sinapse-titulo-gigante, .sinapse-frase, .sinapse-botao'
+      const cortes: { seletor: string; texto: string; scrollWidth: number; clientWidth: number }[] = []
+      for (const el of Array.from(document.querySelectorAll(seletores))) {
+        if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue
+        const sw = Math.round(el.scrollWidth)
+        const cw = Math.round(el.clientWidth)
+        if (cw > 0 && sw > cw + 2) {
+          cortes.push({
+            seletor: `${el.tagName.toLowerCase()}.${Array.from(el.classList).join('.')}`,
+            texto: (el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40),
+            scrollWidth: sw,
+            clientWidth: cw,
+          })
+        }
+      }
+      return {
+        rolagem: document.documentElement.scrollWidth,
+        janela: window.innerWidth,
+        cortes,
+      }
+    })
+
+  test('X1 320×568: sem rolagem horizontal nem recorte em títulos e botões (WCAG 1.4.10)', async ({
+    browser,
+    baseURL,
+  }) => {
+    const contexto = await browser.newContext({ ...CELULAR, viewport: { width: 320, height: 568 }, baseURL })
+    try {
+      const page = await contexto.newPage()
+      await page.goto('/')
+      await esperarEntrada(page)
+      await page.evaluate(() => document.fonts.ready)
+
+      const secoes = page.locator('section')
+      for (let i = 0; i < (await secoes.count()); i++) {
+        await secoes.nth(i).scrollIntoViewIfNeeded()
+        await expect(secoes.nth(i), `section ${i} revelada em 320 px`).not.toHaveAttribute('data-visto', 'false')
+      }
+
+      const resultado = await coletarCortesTexto(page)
+      expect(resultado.rolagem, 'scrollWidth em 320 px').toBeLessThanOrEqual(resultado.janela)
+      expect(resultado.cortes, 'títulos ou botões cortados em 320 px').toEqual([])
+    } finally {
+      await contexto.close()
+    }
+  })
+
+  test('X1 390×844: sem rolagem horizontal nem recorte sob espaçamento de texto WCAG 1.4.12', async ({
+    browser,
+    baseURL,
+  }) => {
+    const contexto = await browser.newContext({ ...CELULAR, baseURL })
+    try {
+      const page = await contexto.newPage()
+      await page.goto('/')
+      await esperarEntrada(page)
+      await page.evaluate(() => document.fonts.ready)
+      await page.addStyleTag({
+        content: `
+          * {
+            line-height: 1.5 !important;
+            letter-spacing: 0.12em !important;
+            word-spacing: 0.16em !important;
+          }
+          p {
+            margin-bottom: 2em !important;
+          }
+        `,
+      })
+
+      const secoes = page.locator('section')
+      for (let i = 0; i < (await secoes.count()); i++) {
+        await secoes.nth(i).scrollIntoViewIfNeeded()
+        await expect(secoes.nth(i), `section ${i} revelada sob WCAG 1.4.12`).not.toHaveAttribute('data-visto', 'false')
+      }
+
+      const resultado = await coletarCortesTexto(page)
+      expect(resultado.rolagem, 'scrollWidth em 390 px com WCAG 1.4.12').toBeLessThanOrEqual(resultado.janela)
+      expect(resultado.cortes, 'títulos ou botões cortados em 390 px com WCAG 1.4.12').toEqual([])
+    } finally {
+      await contexto.close()
+    }
+  })
 })
 
 test.describe('X2 hover e foco levam ao mesmo estado (1440)', () => {
