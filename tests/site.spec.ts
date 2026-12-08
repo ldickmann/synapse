@@ -606,17 +606,31 @@ test.describe('G29 SEO técnico, rastreamento e JSON-LD Schema.org', () => {
 
 // Checagens da página (docs/especificacao.md §5): X1 a X5 e X7 (X6 em tests/rede.spec.ts).
 
-for (const [tela, opcoes] of [
-  ['375×667', CELULAR_375],
-  ['390×844', CELULAR],
+for (const [tela, opcoes, ehDesktop] of [
+  ['375×667', CELULAR_375, false],
+  ['390×844', CELULAR, false],
+  ['1280×720', { viewport: { width: 1280, height: 720 } }, true],
+  ['1440×900', DESKTOP, true],
 ] as const) {
   test.describe(`X1 primeira tela e largura (${tela})`, () => {
     test.use(opcoes)
-    test(`X1 ${tela}: monograma, h1 e whatsapp-hero sem rolar, e nada passa da largura`, async ({ page }) => {
+    test(`X1 ${tela}: monograma, h1, apoio e whatsapp-hero sem rolar, e nada passa da largura`, async ({ page }) => {
       await page.goto('/')
       await esperarEntrada(page)
-      for (const seletor of ['svg[data-monograma="DLK"]', 'h1', '[data-testid="whatsapp-hero"]']) {
+      for (const seletor of ['svg[data-monograma="DLK"]', 'h1', '.sinapse-apoio', '[data-testid="whatsapp-hero"]']) {
         expect(await algumDentroDaViewport(page, seletor), `${seletor} visível dentro da viewport`).toBe(true)
+      }
+      if (ehDesktop) {
+        const atalhoCabecalho = page.locator('[data-testid="whatsapp-cabecalho"]')
+        await expect(atalhoCabecalho).toBeVisible()
+        await expect(atalhoCabecalho).toHaveAttribute('href', linkWhatsApp())
+        const caixaAtalho = await atalhoCabecalho.boundingBox()
+        expect(caixaAtalho, 'dimensões do atalho WhatsApp no cabeçalho').not.toBeNull()
+        if (caixaAtalho) expect(caixaAtalho.height).toBeGreaterThanOrEqual(44)
+        expect(
+          await algumDentroDaViewport(page, '[data-testid="whatsapp-cabecalho"]'),
+          'atalho WhatsApp do cabeçalho dentro da viewport',
+        ).toBe(true)
       }
       // Para em cada seção até o IntersectionObserver revelar o que entra ao rolar; depois, no fim da página.
       const secoes = page.locator('section')
@@ -631,6 +645,29 @@ for (const [tela, opcoes] of [
     })
   })
 }
+
+test.describe('X1 largura intermediária sem rolagem horizontal (768 e 1024)', () => {
+  for (const larguraAlvo of [768, 1024] as const) {
+    test(`X1 ${larguraAlvo}px: cabeçalho com atalho WhatsApp sem overflow horizontal`, async ({ browser, baseURL }) => {
+      const contexto = await browser.newContext({ viewport: { width: larguraAlvo, height: 800 }, baseURL })
+      try {
+        const page = await contexto.newPage()
+        await page.goto('/')
+        await esperarEntrada(page)
+        const atalho = page.locator('[data-testid="whatsapp-cabecalho"]')
+        await expect(atalho).toBeVisible()
+        await expect(atalho).toHaveAttribute('href', linkWhatsApp())
+        const largura = await page.evaluate(() => ({
+          rolagem: document.documentElement.scrollWidth,
+          janela: innerWidth,
+        }))
+        expect(largura.rolagem, `scrollWidth em ${larguraAlvo} px`).toBeLessThanOrEqual(largura.janela)
+      } finally {
+        await contexto.close()
+      }
+    })
+  }
+})
 
 test.describe('X2 hover e foco levam ao mesmo estado (1440)', () => {
   test.use(DESKTOP)
@@ -1026,7 +1063,10 @@ test.describe('Fase 2: gaveta mobile em 375×667', () => {
     await botao.click()
     await expect(botao).toHaveAttribute('aria-expanded', 'true')
     await expect(gaveta).toBeVisible()
-    await expect(gaveta.locator('a')).toHaveCount(5)
+    await expect(gaveta.locator('a.sinapse-gaveta-link')).toHaveCount(5)
+    const whatsappGaveta = gaveta.locator('a[data-testid="whatsapp-gaveta"]')
+    await expect(whatsappGaveta).toBeVisible()
+    await expect(whatsappGaveta).toHaveAttribute('href', linkWhatsApp())
 
     await page.keyboard.press('Escape')
     await expect(gaveta).toHaveCount(0)

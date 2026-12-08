@@ -1,8 +1,16 @@
 'use client'
 
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type RefObject } from 'react'
+import { linkWhatsApp } from '@/lib/contato'
 import { NOME_COMPLETO } from '@/lib/marca'
-import { CABECALHO_MENU_ABRIR, CABECALHO_MENU_FECHAR, NAV, NAV_DESCRICOES } from '@/lib/texto'
+import {
+  CABECALHO_MENU_ABRIR,
+  CABECALHO_MENU_FECHAR,
+  CABECALHO_WHATSAPP,
+  CABECALHO_WHATSAPP_ROTULO,
+  NAV,
+  NAV_DESCRICOES,
+} from '@/lib/texto'
 import { useAtivo } from './ativo'
 import { PasseioDende } from './mascote/PasseioDende'
 import { Monograma } from './Monograma'
@@ -11,6 +19,7 @@ import { emitirFx } from './pixel/fx'
 const SECOES_OBSERVADAS = ['topo', 'servicos', 'trabalhos', 'quem', 'perguntas', 'contato'] as const
 const CONSULTA_MOBILE = '(max-width: 767.98px)'
 const CONSULTA_DESKTOP_LARGO = '(min-width: 1024px)'
+const WHATSAPP_HREF = linkWhatsApp()
 
 const PIXEIS_GRADE_3X3: readonly (readonly [number, number])[] = [
   [1, 1],
@@ -121,6 +130,42 @@ function LinkGaveta({
         {rotulo}
       </span>
       {descricao && <span className="sinapse-gaveta-desc">{descricao}</span>}
+    </a>
+  )
+}
+
+function LinkWhatsAppCabecalho() {
+  const { ativo, props } = useAtivo()
+  return (
+    <a
+      href={WHATSAPP_HREF}
+      className="sinapse-cabecalho-whatsapp"
+      aria-label={CABECALHO_WHATSAPP_ROTULO}
+      data-testid="whatsapp-cabecalho"
+      data-efeito=""
+      data-ativo={ativo ? 'true' : 'false'}
+      {...props}
+    >
+      <span className="sinapse-cabecalho-whatsapp-led" aria-hidden="true" />
+      {CABECALHO_WHATSAPP}
+    </a>
+  )
+}
+
+function LinkWhatsAppGaveta({ aoClicar }: { readonly aoClicar: (e: MouseEvent<HTMLAnchorElement>) => void }) {
+  const { ativo, props } = useAtivo()
+  return (
+    <a
+      href={WHATSAPP_HREF}
+      className="sinapse-gaveta-whatsapp"
+      data-testid="whatsapp-gaveta"
+      data-efeito=""
+      data-ativo={ativo ? 'true' : 'false'}
+      onClick={aoClicar}
+      {...props}
+    >
+      <span className="sinapse-cabecalho-whatsapp-led" aria-hidden="true" />
+      {CABECALHO_WHATSAPP_ROTULO}
     </a>
   )
 }
@@ -302,6 +347,8 @@ export function Cabecalho({ movimento, secaoAtiva, aoMudarSecao }: PropsCabecalh
         ))}
       </nav>
 
+      {!ehMobile && <LinkWhatsAppCabecalho />}
+
       {ehMobile && (
         <BotaoMenuMobile aberto={mostrarGaveta} aoAlternar={() => setGavetaAberta((a) => !a)} botaoRef={burgerRef} />
       )}
@@ -318,6 +365,7 @@ export function Cabecalho({ movimento, secaoAtiva, aoMudarSecao }: PropsCabecalh
               aoClicar={aoClicarLinkGaveta}
             />
           ))}
+          <LinkWhatsAppGaveta aoClicar={aoClicarLinkGaveta} />
         </nav>
       )}
 

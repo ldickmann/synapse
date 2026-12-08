@@ -424,6 +424,67 @@ body {
   color: var(--color-sinapse-texto-suave);
 }
 
+/* Atalho direto de WhatsApp no cabeçalho desktop (>= 768 px) e na gaveta mobile (G4/G11/X2). */
+.sinapse-cabecalho-whatsapp {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--color-sinapse-whatsapp);
+  background: var(--color-sinapse-fundo);
+  border: 2px solid var(--color-sinapse-whatsapp);
+  border-radius: var(--radius-sinapse-botao);
+  text-decoration: none;
+  transition:
+    background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    border-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+.sinapse-cabecalho-whatsapp-led {
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+.sinapse-cabecalho-whatsapp[data-ativo="true"] {
+  color: var(--color-sinapse-fundo-baixo);
+  background: var(--color-sinapse-whatsapp);
+  border-color: var(--color-sinapse-whatsapp);
+}
+
+.sinapse-gaveta-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 10px 16px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-sinapse-fundo-baixo);
+  background: var(--color-sinapse-whatsapp);
+  border: 2px solid var(--color-sinapse-whatsapp-escuro);
+  border-radius: var(--radius-sinapse-botao);
+  text-decoration: none;
+  transition:
+    background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+.sinapse-gaveta-whatsapp[data-ativo="true"] {
+  background: var(--color-sinapse-dourado);
+  border-color: var(--color-sinapse-dourado);
+}
+
 /* O Dendê interativo da barra (>= 1024 px): canvas quadrado 40x40 (1:1) movido apenas por translateX. */
 .sinapse-passeio {
   position: relative;
@@ -485,19 +546,51 @@ body {
 }
 
 @media (min-width: 768px) {
+  .sinapse-cabecalho {
+    gap: 12px;
+  }
+
+  .sinapse-marca-nome {
+    font-size: 14px;
+  }
+
   .sinapse-nav {
     display: flex;
+    gap: 12px;
+  }
+
+  .sinapse-cabecalho-whatsapp {
+    display: inline-flex;
   }
 }
 
 @media (min-width: 1024px) {
+  .sinapse-cabecalho {
+    gap: 16px;
+  }
+
   .sinapse-marca-nome {
     font-size: 16px;
   }
 
   .sinapse-nav {
     order: 3;
-    gap: 28px;
+    gap: 18px;
+  }
+
+  .sinapse-nav-link {
+    gap: 6px;
+  }
+
+  .sinapse-cabecalho-whatsapp {
+    order: 4;
+    padding: 0 14px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .sinapse-nav {
+    gap: 24px;
   }
 
   .sinapse-nav-link {
@@ -782,13 +875,32 @@ body {
 
 @media (min-width: 1024px) {
   .sinapse-hero {
-    padding-bottom: 96px;
+    padding-top: calc(var(--topo) + clamp(42px, 5vh, 56px));
+    padding-bottom: 72px;
+  }
+
+  .sinapse-nome {
+    font-size: clamp(60px, min(10vw, 10vh), 136px);
+  }
+
+  .sinapse-marquee {
+    margin-top: clamp(16px, 2vh, 22px);
   }
 
   .sinapse-hero-texto {
-    margin-top: 56px;
+    margin-top: clamp(18px, 3vh, 32px);
     margin-left: auto;
     margin-right: 8vw;
+    padding: 18px 24px 22px;
+  }
+
+  .sinapse-hero-texto .sinapse-apoio {
+    margin-top: 10px;
+    line-height: 24px;
+  }
+
+  .sinapse-hero-texto .sinapse-botao {
+    margin-top: 18px;
   }
 }
 

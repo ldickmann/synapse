@@ -62,6 +62,8 @@ export const NAV_DESCRICOES: Readonly<Record<string, string>> = {
 export const CABECALHO_MENU_ABRIR = 'Abrir menu de seções'
 export const CABECALHO_MENU_FECHAR = 'Fechar menu de seções'
 export const CABECALHO_DENDE_ROTULO = 'Dendê na barra: ver dica desta seção'
+export const CABECALHO_WHATSAPP = 'WhatsApp'
+export const CABECALHO_WHATSAPP_ROTULO = 'Chamar no WhatsApp'
 
 /** Dicas contextuais curtas exibidas pelo Dendê da barra conforme a seção ativa. */
 export const DICAS_DENDE_SECAO: Readonly<Record<string, string>> = {
