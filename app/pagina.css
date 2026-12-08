@@ -2,14 +2,17 @@
    As cores vêm só dos tokens em app/tokens.css (G26).
    Estilos de mascote, rede neural/serviços e Quem faz vivem em app/estilos/*.css. */
 
-/* O fundo no html: é ele que aparece na rolagem elástica do Safari, acima e abaixo da página. */
+/* O fundo no html: é ele que aparece na rolagem elástica do Safari, acima e abaixo da página.
+   --gutter e --topo vivem aqui para o scroll-padding-top resolver na rolagem raiz (WCAG 2.4.11 / G12). */
 html {
+  --gutter: 20px;
+  --topo: 56px;
   background: var(--color-sinapse-fundo);
+  scroll-padding-top: calc(var(--topo) + 16px);
+  scroll-padding-bottom: 16px;
 }
 
 body {
-  --gutter: 20px;
-  --topo: 56px;
   color: var(--color-sinapse-texto);
   font-family: var(--fonte-sinapse-texto), sans-serif;
   font-size: 17px;
@@ -44,15 +47,57 @@ body {
   border: 0;
 }
 
+/* Skip link: primeiro elemento focalizável; oculto fora de foco e visível acima do cabeçalho ao receber foco. */
+.sinapse-pular-conteudo {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 30;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.sinapse-pular-conteudo:focus,
+.sinapse-pular-conteudo:focus-visible {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  height: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 16px;
+  overflow: visible;
+  clip-path: none;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-sinapse-fundo-baixo);
+  background: var(--color-sinapse-dourado);
+  border: 2px solid var(--color-sinapse-fundo-baixo);
+  border-radius: var(--radius-sinapse-botao);
+  outline: 3px solid var(--color-sinapse-estrela);
+  outline-offset: 2px;
+}
+
+/* Evita contorno ao redor do <main tabIndex={-1}> inteiro quando o skip link transfere o foco. */
+main#conteudo-principal:focus {
+  outline: none;
+}
+
 @media (min-width: 768px) {
-  body {
+  html {
     --gutter: 40px;
     --topo: 64px;
   }
 }
 
 @media (min-width: 1200px) {
-  body {
+  html {
     --gutter: 64px;
   }
 }
@@ -326,7 +371,7 @@ body {
   padding: 0;
   flex-shrink: 0;
   background: transparent;
-  border: 2px solid var(--color-sinapse-linha);
+  border: 2px solid var(--color-sinapse-ceu);
   color: var(--color-sinapse-texto);
   cursor: pointer;
   transition:
@@ -601,12 +646,12 @@ body {
 /* ---------- Hero ---------- */
 
 .sinapse-hero {
-  padding: calc(var(--topo) + clamp(32px, 5.4vw, 88px)) var(--gutter) 56px;
+  padding: calc(var(--topo) + clamp(44px, 5.4vw, 88px)) var(--gutter) 56px;
 }
 
 .sinapse-nome {
   font-family: var(--fonte-sinapse-display), sans-serif;
-  font-size: clamp(50px, 12.6vw, 190px);
+  font-size: clamp(34px, 11.2vw, 150px);
   line-height: 0.86;
   text-transform: uppercase;
   color: var(--color-sinapse-texto);
@@ -667,7 +712,7 @@ body {
 .sinapse-pouso {
   position: absolute;
   right: 0;
-  bottom: 0.8em;
+  bottom: 0.72em;
   width: max(44px, 0.42em);
   height: max(44px, 0.42em);
   color: var(--color-sinapse-acento);
@@ -732,11 +777,98 @@ body {
 }
 
 .sinapse-marquee {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
   margin: 26px calc(-1 * var(--gutter)) 0;
-  overflow: hidden;
+  padding-right: 8px;
   border-top: 2px solid var(--color-sinapse-linha);
   border-bottom: 2px solid var(--color-sinapse-linha);
   background: var(--color-sinapse-fundo-baixo);
+}
+
+.sinapse-marquee-janela {
+  overflow: hidden;
+  min-width: 0;
+}
+
+.sinapse-marquee-pausa {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--color-sinapse-texto);
+  background: var(--color-sinapse-fundo);
+  border: 0;
+  border-left: 2px solid var(--color-sinapse-ceu);
+  border-right: 2px solid var(--color-sinapse-ceu);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    border-color var(--dur-sinapse-curta) var(--ease-sinapse-pixel),
+    color var(--dur-sinapse-curta) var(--ease-sinapse-pixel);
+}
+
+.sinapse-marquee-pausa-icone {
+  flex: 0 0 auto;
+  display: block;
+}
+
+/* Em telas estreitas (< 640 px), " animações" fica só para leitores de tela, preservando nome acessível e X3. */
+.sinapse-marquee-pausa-ext {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sinapse-marquee-pausa[data-ativo="true"] {
+  color: var(--color-sinapse-dourado);
+  background: var(--color-sinapse-fundo-alto);
+  border-color: var(--color-sinapse-dourado);
+}
+
+.sinapse-marquee-pausa[aria-pressed="true"] {
+  color: var(--color-sinapse-fundo-baixo);
+  background: var(--color-sinapse-dourado);
+  border-color: var(--color-sinapse-dourado);
+}
+
+.sinapse-marquee-pausa[aria-pressed="true"][data-ativo="true"] {
+  color: var(--color-sinapse-fundo-baixo);
+  background: var(--color-sinapse-estrela);
+  border-color: var(--color-sinapse-estrela);
+}
+
+@media (min-width: 640px) {
+  .sinapse-marquee {
+    padding-right: var(--gutter);
+  }
+
+  .sinapse-marquee-pausa {
+    padding: 0 14px;
+    font-size: 14px;
+  }
+
+  .sinapse-marquee-pausa-ext {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+  }
 }
 
 .sinapse-marquee-trilho {
@@ -916,9 +1048,10 @@ body {
   min-height: 56px;
   max-width: 100%;
   margin-top: 24px;
-  padding: 0 18px;
+  padding: 8px 16px;
   font-size: 16px;
   font-weight: 700;
+  line-height: 1.25;
   color: var(--color-sinapse-fundo-baixo);
   background: var(--botao-fundo);
   border-radius: var(--radius-sinapse-botao);
@@ -1068,7 +1201,7 @@ body {
 .sinapse-botao-grande {
   --botao-fundo: var(--color-sinapse-dourado);
   min-height: 64px;
-  padding: 0 24px;
+  padding: 10px 24px;
   font-size: 18px;
   color: var(--color-sinapse-marrom);
   background: var(--botao-fundo);
@@ -1088,14 +1221,62 @@ body {
   box-shadow: 1px 1px 0 var(--color-sinapse-whatsapp-escuro);
 }
 
+@media (max-width: 360px) {
+  html {
+    --gutter: 14px;
+  }
+
+  .sinapse-cabecalho {
+    gap: 10px;
+  }
+
+  .sinapse-marca {
+    gap: 8px;
+  }
+
+  .sinapse-marca-nome {
+    font-size: 14px;
+  }
+
+  .sinapse-hero {
+    padding-top: calc(var(--topo) + 40px);
+    padding-bottom: 40px;
+  }
+
+  .sinapse-marquee {
+    margin-top: 16px;
+  }
+
+  .sinapse-hero-texto {
+    margin-top: 14px;
+    padding: 12px 14px 16px;
+  }
+
+  .sinapse-hero-texto h1 {
+    font-size: clamp(24px, 7.6vw, 30px);
+  }
+
+  .sinapse-apoio {
+    font-size: 15px;
+    line-height: 21px;
+  }
+
+  .sinapse-botao {
+    margin-top: 16px;
+    padding: 8px 12px;
+    gap: 8px;
+    font-size: 15px;
+  }
+}
+
 @media (min-width: 768px) {
   .sinapse-botao {
-    padding: 0 26px;
+    padding: 8px 26px;
     font-size: 17px;
   }
 
   .sinapse-botao-grande {
-    padding: 0 34px;
+    padding: 10px 34px;
     font-size: 19px;
   }
 }
@@ -1163,11 +1344,13 @@ body {
   flex-wrap: wrap;
   gap: 0 0.22em;
   width: fit-content;
+  max-width: 100%;
+  padding-right: max(42px, 0.56em);
 }
 
 .sinapse-trabalhos-mascote {
   position: absolute;
-  right: -0.52em;
+  right: 0;
   top: -0.44em;
   width: max(40px, 0.5em);
   height: max(40px, 0.5em);
@@ -1196,7 +1379,7 @@ body {
   font-weight: 700;
   color: var(--color-sinapse-texto);
   background: var(--color-sinapse-fundo-baixo);
-  border: 2px solid var(--color-sinapse-linha);
+  border: 2px solid var(--color-sinapse-ceu);
   border-radius: var(--radius-sinapse-botao);
   cursor: pointer;
   transition:
@@ -1479,7 +1662,7 @@ body {
   font-weight: 700;
   color: var(--color-sinapse-texto);
   background: transparent;
-  border: 1px solid var(--color-sinapse-linha);
+  border: 1px solid var(--color-sinapse-ceu);
   border-radius: var(--radius-sinapse-botao);
   text-decoration: none;
   cursor: pointer;
@@ -1583,7 +1766,7 @@ body {
   font-weight: 700;
   color: var(--color-sinapse-texto);
   background: var(--color-sinapse-fundo-baixo);
-  border: 2px solid var(--color-sinapse-linha);
+  border: 2px solid var(--color-sinapse-ceu);
   border-radius: var(--radius-sinapse-botao);
   cursor: pointer;
   transition:
@@ -2065,11 +2248,9 @@ body {
   transform: scale(1);
 }
 
-/* ---------- Movimento reduzido: nada grande roda sozinho, tudo fica visível (X4) ----------
-   Exceção decidida em 2026-10-24: o mascote continua se mexendo (poses, piscada, núcleo,
-   passeio na barra, operador, aceno e pulo quando o botão do hero fica ativo). São quadros
-   discretos de poucos pixels. O que para: boot, balão, marquee, varredura, flutuação e cursor
-   dos trechos (em app/estilos/quem-faz.css), nome, título e abertura das perguntas. */
+/* ---------- Movimento reduzido e pausa manual: nada roda sozinho, tudo fica visível (WCAG 2.2.2 / X4) ----------
+   Decisão D-05 Opção A: tanto sob prefers-reduced-motion: reduce quanto quando o visitante aciona
+   "Pausar animações" ([data-motion="reduzido"]), param 100% das animações contínuas, transientes e mascotes. */
 
 @media (prefers-reduced-motion: reduce) {
   .sinapse-boot,
@@ -2101,9 +2282,30 @@ body {
 }
 
 .sinapse-invol[data-motion="reduzido"] .sinapse-boot,
+.sinapse-invol[data-motion="reduzido"] .sinapse-gaveta-mobile,
+.sinapse-invol[data-motion="reduzido"] .sinapse-balao,
+.sinapse-invol[data-motion="reduzido"] .sinapse-marquee-trilho,
+.sinapse-invol[data-motion="reduzido"] .sinapse-trabalho-extra,
+.sinapse-invol[data-motion="reduzido"] .sinapse-boot-texto::after,
+.sinapse-invol[data-motion="reduzido"] .sinapse-nome-linha,
+.sinapse-invol[data-motion="reduzido"] .sinapse-pedaco,
+.sinapse-invol[data-motion="reduzido"] .sinapse-pergunta-corpo,
+.sinapse-invol[data-motion="reduzido"] .sinapse-servico-pratica-lista,
+.sinapse-invol[data-motion="reduzido"] .sinapse-wa-onda,
+.sinapse-invol[data-motion="reduzido"] .sinapse-wa-pontos i,
+.sinapse-invol[data-motion="reduzido"] .sinapse-wa-barra {
+  animation: none !important;
+}
+
+.sinapse-invol[data-motion="reduzido"] .sinapse-boot,
 .sinapse-invol[data-motion="reduzido"] .sinapse-boot-canvas,
-.sinapse-invol[data-motion="reduzido"] .sinapse-fio {
+.sinapse-invol[data-motion="reduzido"] .sinapse-fio,
+.sinapse-invol[data-motion="reduzido"] .sinapse-marquee-copia-antes {
   display: none;
+}
+
+.sinapse-invol[data-motion="reduzido"] .sinapse-balao {
+  opacity: 1;
 }
 
 .sinapse-invol[data-motion="reduzido"] .sinapse-secao .sinapse-conteudo > * {

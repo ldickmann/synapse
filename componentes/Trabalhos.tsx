@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ToggleEvent } from 'react'
 import {
+  AVISO_NOVA_ABA,
   TRABALHOS_APOIO,
   TRABALHOS_BOTAO_DETALHES,
   TRABALHOS_CATEGORIAS_ROTULO,
@@ -220,6 +221,7 @@ function CartaoTrabalho({
               {...principalProps}
             >
               {trabalho.nome}
+              <span className="sinapse-so-leitor">{` ${AVISO_NOVA_ABA}`}</span>
             </a>
           </h3>
           <p className="sinapse-trabalho-tipo">{trabalho.tipo}</p>
@@ -253,6 +255,7 @@ function CartaoTrabalho({
             {...codigoProps}
           >
             {TRABALHOS_LINK_CODIGO}
+            <span className="sinapse-so-leitor">{` de ${trabalho.nome} ${AVISO_NOVA_ABA}`}</span>
           </a>
         )}
       </div>

@@ -26,8 +26,8 @@ export type PropsPasseioDende = {
  * - Caminha em passos discretos por `translateX(Npx)` (pausando em hover/foco/pulo para não fugir do cursor).
  * - Ao clicar ou focar por teclado, executa pulo com squash & stretch + faísca e exibe a dica contextual
  *   da seção atual em região `role="status" aria-live="polite"` (dentro de `<header>`, fora de `<main>`).
- * - Em movimento reduzido (`!movimento`), fica estacionado em `translateX(0)` mas mantém o ciclo discreto
- *   de poses (>= 1 s, `data-mascote=""`, `data-ciclo-ms="2600"`) para honrar a exceção do X4.
+ * - Em movimento reduzido ou com animações pausadas (`!movimento`), fica estacionado em `translateX(0)`
+ *   e renderizado em quadro estático (D-05 / WCAG 2.2.2 / X4).
  */
 export function PasseioDende({ movimento, secaoAtiva }: PropsPasseioDende) {
   const { ativo, props } = useAtivo()

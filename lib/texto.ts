@@ -36,6 +36,8 @@ export const PAPEIS: readonly string[] = PAPEIS_ATALHOS.map((p) => p.rotulo)
 export const HERO_DENDE_FALAS: readonly string[] = ['oi', 'clique em LUCAS', 'chama no WhatsApp', 'sinapse ativa']
 
 export const HERO_DENDE_ROTULO = 'Dendê pousado no nome: toque para reagir'
+export const HERO_PAUSAR_CURTO = 'Pausar'
+export const HERO_PAUSAR_COMPLEMENTO = ' animações'
 export const HERO_XRAY_TEXTO = 'Hero: decodificação binária sob demanda, brasas PixelFX e Dendê 32-bit'
 
 export const H1 = `Faço o site do seu negócio em ${MUNICIPIO}.`
@@ -61,6 +63,7 @@ export const NAV_DESCRICOES: Readonly<Record<string, string>> = {
 
 export const CABECALHO_MENU_ABRIR = 'Abrir menu de seções'
 export const CABECALHO_MENU_FECHAR = 'Fechar menu de seções'
+export const PULAR_CONTEUDO = 'Pular para o conteúdo'
 export const CABECALHO_DENDE_ROTULO = 'Dendê na barra: ver dica desta seção'
 export const CABECALHO_WHATSAPP = 'WhatsApp'
 export const CABECALHO_WHATSAPP_ROTULO = 'Chamar no WhatsApp'

@@ -34,11 +34,10 @@ export type PropsDendeCanvas = {
 
 /**
  * Canvas reutilizável do mascote Dendê 32-bit sobre `QuadroDual` (G26).
- * - Marca `className="sinapse-mascote ..."` e `data-mascote=""` para integrar o mascaramento do G7
- *   e a exceção do X4 (`data-ciclo-ms` expõe a duração real do ciclo de poses).
+ * - Marca `className="sinapse-mascote ..."` e `data-mascote=""`.
  * - Pausa completamente quando sai da viewport (`IntersectionObserver`) ou quando `document.hidden`.
- * - No modo normal atualiza em acumulador discreto (~60 ms / ~16 fps); em movimento reduzido
- *   avança poses discretas lentas (>= 1 s) sem `rAF` contínuo.
+ * - No modo normal atualiza em acumulador discreto (~60 ms / ~16 fps); em movimento reduzido ou
+ *   quando o usuário pausa animações (D-05 / WCAG 2.2.2), renderiza um quadro estático sem `rAF` nem timer.
  */
 export function DendeCanvas({
   largura,
@@ -82,7 +81,6 @@ export function DendeCanvas({
 
     let visivel = true
     let rafId = 0
-    let timerReduzido = 0
     let ultimoPasso = 0
     let contadorQuadros = 0
 
@@ -111,10 +109,6 @@ export function DendeCanvas({
         cancelAnimationFrame(rafId)
         rafId = 0
       }
-      if (timerReduzido !== 0) {
-        window.clearInterval(timerReduzido)
-        timerReduzido = 0
-      }
     }
 
     function tique(agora: number) {
@@ -132,18 +126,13 @@ export function DendeCanvas({
       pararAgendamentos()
       if (!visivel || document.hidden) return
 
+      if (!movimentoRef.current) {
+        contadorQuadros = 0
+      }
       pintar(performance.now())
       if (movimentoRef.current) {
         ultimoPasso = performance.now()
         rafId = requestAnimationFrame(tique)
-      } else {
-        // Exceção X4: mantém cadência discreta de poses >= 1 s sem laço rAF ocioso.
-        const passoLento = Math.max(1000, Math.round(cicloRef.current / 2))
-        timerReduzido = window.setInterval(() => {
-          if (!visivel || document.hidden) return
-          contadorQuadros += 1
-          pintar(performance.now())
-        }, passoLento)
       }
     }
 

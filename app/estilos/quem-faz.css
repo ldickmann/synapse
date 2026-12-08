@@ -799,7 +799,7 @@
   line-height: 1.2;
   color: var(--color-sinapse-texto);
   background: var(--color-sinapse-fundo);
-  border: 2px solid var(--color-sinapse-linha);
+  border: 2px solid var(--color-sinapse-ceu);
   border-radius: 2px;
   cursor: pointer;
   transition:
@@ -1024,4 +1024,9 @@
   .sinapse-trecho::after {
     animation: none !important;
   }
+}
+
+.sinapse-invol[data-motion="reduzido"] .sinapse-trecho,
+.sinapse-invol[data-motion="reduzido"] .sinapse-trecho::after {
+  animation: none !important;
 }

@@ -120,15 +120,15 @@ export const TRAJETORIA: readonly MarcoTrajetoria[] = [
 // PENDENTE (docs/especificacao.md §6): anos de experiência em tecnologia. Enquanto for null, a frase não aparece.
 export const ANOS_EXPERIENCIA: number | null = null
 
-/** Formação acadêmica confirmada pela UNIVALI (colação prevista para fev/2027). */
+/** Formação acadêmica confirmada pela UNIVALI (sem afirmar "formado" antes da colação). */
 export const FORMACAO: string =
-  'Tecnólogo em Análise e Desenvolvimento de Sistemas pela UNIVALI (disciplinas concluídas em nov/2026; colação de grau prevista para fev/2027)'
+  'Formação Acadêmica: Superior em Tecnologia em Análise e Desenvolvimento de Sistemas pela UNIVALI (Universidade do Vale do Itajaí)'
 
 /** Linhas condicionais do "Sobre mim", só com os dados confirmados. */
 export function linhasCondicionais(): string[] {
   const linhas: string[] = []
   if (ANOS_EXPERIENCIA !== null) linhas.push(`Trabalho com sites há ${ANOS_EXPERIENCIA} anos.`)
-  if (FORMACAO.trim() !== '') linhas.push(`${FORMACAO}.`)
+  if (FORMACAO.trim() !== '') linhas.push(FORMACAO)
   return linhas
 }
 

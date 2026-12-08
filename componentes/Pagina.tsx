@@ -4,6 +4,7 @@ import { useCallback, useRef, useState, useSyncExternalStore, type ReactNode } f
 import { prefereMovimentoReduzido } from '@/lib/capacidades'
 import type { AssuntoWhatsApp } from '@/lib/contato'
 import type { Servico } from '@/lib/oferta'
+import { PULAR_CONTEUDO } from '@/lib/texto'
 import { Cabecalho } from './Cabecalho'
 import { Carregamento } from './Carregamento'
 import { Contato, Rodape } from './Contato'
@@ -43,7 +44,9 @@ export function Pagina({ assinatura }: { readonly assinatura: ReactNode }) {
     () => false,
   )
   const reduzido = useSyncExternalStore(assinarMovimento, prefereMovimentoReduzido, () => false)
-  const movimento = pronto && !reduzido
+  const [pausadoManual, setPausadoManual] = useState(false)
+  const animacoesPausadas = reduzido || pausadoManual
+  const movimento = pronto && !animacoesPausadas
   const [raioX, setRaioX] = useState(false)
   const [aberturaSeq, setAberturaSeq] = useState(0)
   const [secaoAtiva, setSecaoAtiva] = useState('topo')
@@ -55,6 +58,10 @@ export function Pagina({ assinatura }: { readonly assinatura: ReactNode }) {
   const alternarRaioX = useCallback(() => {
     setRaioX((atual) => !atual)
   }, [])
+
+  const alternarAnimacoes = useCallback(() => {
+    if (!reduzido) setPausadoManual((atual) => !atual)
+  }, [reduzido])
 
   const selecionarServicoExterno = useCallback((servico: Servico) => {
     setServicoExterno({ id: ++seqServicoRef.current, servico })
@@ -68,7 +75,8 @@ export function Pagina({ assinatura }: { readonly assinatura: ReactNode }) {
   return (
     <div
       className="sinapse-invol"
-      data-motion={reduzido ? 'reduzido' : 'normal'}
+      data-motion={animacoesPausadas ? 'reduzido' : 'normal'}
+      data-pausado={animacoesPausadas ? 'true' : 'false'}
       data-pronto={pronto ? 'true' : 'false'}
       data-xray={raioX ? 'true' : 'false'}
       data-abertura-seq={aberturaSeq}
@@ -77,9 +85,18 @@ export function Pagina({ assinatura }: { readonly assinatura: ReactNode }) {
       <Carregamento ativo={movimento} sequenciaReplay={aberturaSeq} />
       <Fundo ativo={movimento} />
       <CamadaFx ativo={movimento} />
+      <a href="#conteudo-principal" className="sinapse-pular-conteudo">
+        {PULAR_CONTEUDO}
+      </a>
       <Cabecalho movimento={movimento} secaoAtiva={secaoAtiva} aoMudarSecao={setSecaoAtiva} />
-      <main>
-        <Hero movimento={movimento} raioX={raioX} aoSelecionarServico={selecionarServicoExterno} />
+      <main id="conteudo-principal" tabIndex={-1}>
+        <Hero
+          movimento={movimento}
+          raioX={raioX}
+          animacoesPausadas={animacoesPausadas}
+          aoSelecionarServico={selecionarServicoExterno}
+          aoAlternarAnimacoes={alternarAnimacoes}
+        />
         <Servicos
           movimento={movimento}
           mascote={pronto}
@@ -98,7 +115,11 @@ export function Pagina({ assinatura }: { readonly assinatura: ReactNode }) {
           aoMudarAssunto={escolherAssuntoContato}
         />
       </main>
-      <Rodape aoReverAbertura={() => setAberturaSeq((n) => n + 1)} />
+      <Rodape
+        aoReverAbertura={() => {
+          if (!animacoesPausadas) setAberturaSeq((n) => n + 1)
+        }}
+      />
       <div className="sinapse-assinatura">{assinatura}</div>
     </div>
   )

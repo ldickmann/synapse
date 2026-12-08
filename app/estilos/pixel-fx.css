@@ -40,3 +40,7 @@
     display: none;
   }
 }
+
+.sinapse-invol[data-motion="reduzido"] .sinapse-fx {
+  display: none;
+}

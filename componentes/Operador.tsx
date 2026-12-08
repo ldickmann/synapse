@@ -28,12 +28,11 @@ const DISPARAR_MS = 340
 const CICLO_OPERADOR_MS = 3600
 const PASSO_ATUACAO_MS = 33
 const PASSO_REPOUSO_MS = 80
-const PASSO_REDUZIDO_MS = 1400
 
 /**
  * Controla o Dendê Operador 32-bit em canvas (`76x46` lógico) que liga a rede no conector de 3 pinos.
- * - `ativo` controla a hidratação do mascote (exceção do X4/G7 em movimento reduzido, com poses discretas
- *   lentas >= 1 s e sem partículas/tremor/arco, chamando `aoEncostar()` de imediato).
+ * - `ativo` controla a hidratação do canvas; com `movimento === false` (movimento reduzido ou pausa
+ *   manual — D-05 / WCAG 2.2.2), mantém quadro estático sem timer/rAF e chama `aoEncostar()` de imediato.
  * - `movimento` habilita os 5 estágios de acting completos com preempção sem trava para cumprir
  *   o prazo de `5 s` do X5 (~2,4 s no caminho frio).
  */
@@ -75,9 +74,7 @@ export function Operador({
 
     let visivel = true
     let rafId = 0
-    let timerReduzido = 0
     let ultimoPasso = 0
-    let quadroDiscreto = 0
 
     const pintar = (agora: number) => {
       const dur = Math.max(1, duracaoEstagioRef.current)
@@ -96,7 +93,7 @@ export function Operador({
         lookX: olhar.lookX,
         lookY: olhar.lookY,
         movimento: movimentoRef.current,
-        quadroDiscreto,
+        quadroDiscreto: 0,
       })
       descarregarQuadro(quadro, imgData.data)
       ctx.putImageData(imgData, 0, 0)
@@ -106,10 +103,6 @@ export function Operador({
       if (rafId !== 0) {
         cancelAnimationFrame(rafId)
         rafId = 0
-      }
-      if (timerReduzido !== 0) {
-        window.clearInterval(timerReduzido)
-        timerReduzido = 0
       }
     }
 
@@ -132,12 +125,6 @@ export function Operador({
       if (movimentoRef.current) {
         ultimoPasso = agora
         rafId = requestAnimationFrame(tique)
-      } else {
-        timerReduzido = window.setInterval(() => {
-          if (!visivel || document.hidden) return
-          quadroDiscreto += 1
-          pintar(performance.now())
-        }, PASSO_REDUZIDO_MS)
       }
     }
 
