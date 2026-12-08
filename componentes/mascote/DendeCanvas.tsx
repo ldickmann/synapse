@@ -70,22 +70,33 @@ export function DendeCanvas({
   useEffect(() => {
     const canvas = ref.current
     if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
 
-    const paleta = lerPaletaPixel(document.documentElement)
-    const quadroDual = criarQuadro(larguraSegura, alturaSegura)
-    const imgData = ctx.createImageData(quadroDual.w, quadroDual.h)
-    canvas.width = quadroDual.w
-    canvas.height = quadroDual.h
-
-    let visivel = true
+    let ctx: CanvasRenderingContext2D | null = null
+    let paleta: PaletaPixel | null = null
+    let quadroDual: QuadroDual | null = null
+    let imgData: ImageData | null = null
+    let desassinarPonteiro: (() => void) | null = null
+    let visivel = typeof IntersectionObserver === 'undefined'
     let rafId = 0
     let ultimoPasso = 0
     let contadorQuadros = 0
 
+    function garantirPronto(): boolean {
+      if (!canvas) return false
+      if (ctx !== null && paleta !== null && quadroDual !== null && imgData !== null) return true
+      ctx = canvas.getContext('2d')
+      if (!ctx) return false
+      paleta = lerPaletaPixel(document.documentElement)
+      quadroDual = criarQuadro(larguraSegura, alturaSegura)
+      imgData = ctx.createImageData(quadroDual.w, quadroDual.h)
+      if (canvas.width !== quadroDual.w) canvas.width = quadroDual.w
+      if (canvas.height !== quadroDual.h) canvas.height = quadroDual.h
+      if (desassinarPonteiro === null) desassinarPonteiro = assinarPonteiro()
+      return true
+    }
+
     function pintar(agoraMs: number) {
-      if (!canvas || !ctx) return
+      if (!canvas || !garantirPronto() || !ctx || !paleta || !quadroDual || !imgData) return
       const ponteiro = lerPonteiro()
       const olhar = movimentoRef.current ? calcularOlhar(canvas) : { lookX: 0 as const, lookY: 0 as const }
       const ociosidadeMs = ponteiro.ultimaAtividadeMs > 0 ? Math.max(0, agoraMs - ponteiro.ultimaAtividadeMs) : 0
@@ -140,8 +151,6 @@ export function DendeCanvas({
       if (visivel && !document.hidden) pintar(performance.now())
     }
 
-    const desassinarPonteiro = assinarPonteiro()
-
     let observador: IntersectionObserver | null = null
     if (typeof IntersectionObserver !== 'undefined') {
       observador = new IntersectionObserver(
@@ -151,9 +160,11 @@ export function DendeCanvas({
           visivel = primeira.isIntersecting
           sincronizarCiclo()
         },
-        { threshold: 0 },
+        { rootMargin: '250px 0px', threshold: 0 },
       )
       observador.observe(canvas)
+    } else {
+      sincronizarCiclo()
     }
 
     const aoVisibilidade = () => {
@@ -161,12 +172,10 @@ export function DendeCanvas({
     }
     document.addEventListener('visibilitychange', aoVisibilidade)
 
-    sincronizarCiclo()
-
     return () => {
       redesenharRef.current = null
       pararAgendamentos()
-      desassinarPonteiro()
+      desassinarPonteiro?.()
       observador?.disconnect()
       document.removeEventListener('visibilitychange', aoVisibilidade)
     }

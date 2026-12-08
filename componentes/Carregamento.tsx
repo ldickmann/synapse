@@ -39,8 +39,8 @@ export function Carregamento({ ativo, sequenciaReplay }: PropsCarregamento) {
     const paleta = lerPaletaPixel(document.documentElement)
     const quadro = criarQuadro(LARGURA_CORTINA, ALTURA_CORTINA)
     const imgData = ctx.createImageData(quadro.w, quadro.h)
-    canvas.width = quadro.w
-    canvas.height = quadro.h
+    if (canvas.width !== quadro.w) canvas.width = quadro.w
+    if (canvas.height !== quadro.h) canvas.height = quadro.h
 
     const inicioMs = performance.now()
     const semente = (sequenciaReplay + 1) * 7919

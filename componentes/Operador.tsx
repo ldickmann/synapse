@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Servico } from '@/lib/oferta'
 import { assinarPonteiro, calcularOlhar } from './mascote/ponteiro'
-import { criarQuadro, descarregarQuadro } from './pixel/buffer'
-import { lerPaletaPixel } from './pixel/paleta'
+import { criarQuadro, descarregarQuadro, type QuadroDual } from './pixel/buffer'
+import { lerPaletaPixel, type PaletaPixel } from './pixel/paleta'
 import { ALTURA_OPERADOR, desenharAtuacaoOperador, LARGURA_OPERADOR, type EstagioOperador } from './rede/atuacao'
 
 // O Dendê Operador 32-bit na pista superior da rede: caminha até o conector de 3 pinos
@@ -63,20 +63,31 @@ export function Operador({
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas || !ativo) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
 
-    const paleta = lerPaletaPixel(document.documentElement)
-    const quadro = criarQuadro(LARGURA_OPERADOR, ALTURA_OPERADOR)
-    const imgData = ctx.createImageData(quadro.w, quadro.h)
-    canvas.width = quadro.w
-    canvas.height = quadro.h
-
-    let visivel = true
+    let ctx: CanvasRenderingContext2D | null = null
+    let paleta: PaletaPixel | null = null
+    let quadro: QuadroDual | null = null
+    let imgData: ImageData | null = null
+    let desassinarPonteiro: (() => void) | null = null
+    let visivel = typeof IntersectionObserver === 'undefined'
     let rafId = 0
     let ultimoPasso = 0
 
+    const garantirPronto = (): boolean => {
+      if (ctx !== null && paleta !== null && quadro !== null && imgData !== null) return true
+      ctx = canvas.getContext('2d')
+      if (!ctx) return false
+      paleta = lerPaletaPixel(document.documentElement)
+      quadro = criarQuadro(LARGURA_OPERADOR, ALTURA_OPERADOR)
+      imgData = ctx.createImageData(quadro.w, quadro.h)
+      if (canvas.width !== quadro.w) canvas.width = quadro.w
+      if (canvas.height !== quadro.h) canvas.height = quadro.h
+      if (desassinarPonteiro === null) desassinarPonteiro = assinarPonteiro()
+      return true
+    }
+
     const pintar = (agora: number) => {
+      if (!garantirPronto() || !ctx || !paleta || !quadro || !imgData) return
       const dur = Math.max(1, duracaoEstagioRef.current)
       const progresso =
         estagioRef.current === 'parado' ? 0 : Math.min(1, Math.max(0, (agora - inicioEstagioRef.current) / dur))
@@ -132,8 +143,6 @@ export function Operador({
       if (visivel && !document.hidden) pintar(performance.now())
     }
 
-    const desassinarPonteiro = assinarPonteiro()
-
     let observador: IntersectionObserver | null = null
     if (typeof IntersectionObserver !== 'undefined') {
       observador = new IntersectionObserver(
@@ -143,20 +152,20 @@ export function Operador({
           visivel = primeira.isIntersecting
           sincronizar()
         },
-        { threshold: 0 },
+        { rootMargin: '60px 0px', threshold: 0 },
       )
       observador.observe(canvas)
+    } else {
+      sincronizar()
     }
 
     const aoVisibilidade = () => sincronizar()
     document.addEventListener('visibilitychange', aoVisibilidade)
 
-    sincronizar()
-
     return () => {
       redesenharRef.current = null
       parar()
-      desassinarPonteiro()
+      desassinarPonteiro?.()
       observador?.disconnect()
       document.removeEventListener('visibilitychange', aoVisibilidade)
     }

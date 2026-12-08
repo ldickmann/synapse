@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { startTransition, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { prefereMovimentoReduzido } from '@/lib/capacidades'
 import type { AssuntoWhatsApp } from '@/lib/contato'
 import type { Servico } from '@/lib/oferta'
@@ -22,8 +22,6 @@ export type PedidoServicoExterno = {
   readonly servico: Servico
 }
 
-const semAssinatura = () => () => undefined
-
 function assinarMovimento(aoMudar: () => void): () => void {
   const consulta = window.matchMedia('(prefers-reduced-motion: reduce)')
   consulta.addEventListener('change', aoMudar)
@@ -38,15 +36,22 @@ function assinarMovimento(aoMudar: () => void): () => void {
  * A `assinatura` chega renderizada de app/page.tsx, de servidor, para não entrar no JS do cliente.
  */
 export function Pagina({ assinatura }: { readonly assinatura: ReactNode }) {
-  const pronto = useSyncExternalStore(
-    semAssinatura,
-    () => true,
-    () => false,
-  )
+  const [pronto, setPronto] = useState(false)
   const reduzido = useSyncExternalStore(assinarMovimento, prefereMovimentoReduzido, () => false)
   const [pausadoManual, setPausadoManual] = useState(false)
   const animacoesPausadas = reduzido || pausadoManual
   const movimento = pronto && !animacoesPausadas
+
+  // Ativa os efeitos de cliente em transição concorrente no primeiro frame pós-hidratação,
+  // evitando um re-render síncrono bloqueante de toda a página no boot mobile (TBT).
+  useEffect(() => {
+    const rafId = requestAnimationFrame(() => {
+      startTransition(() => {
+        setPronto(true)
+      })
+    })
+    return () => cancelAnimationFrame(rafId)
+  }, [])
   const [raioX, setRaioX] = useState(false)
   const [aberturaSeq, setAberturaSeq] = useState(0)
   const [secaoAtiva, setSecaoAtiva] = useState('topo')

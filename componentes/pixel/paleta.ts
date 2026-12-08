@@ -37,6 +37,7 @@ export type PaletaPixel = Readonly<Record<NomeCorPixel, Rgb>> & {
 const HEX_SEIS = /^[0-9a-fA-F]{6}$/
 const HEX_TRES = /^[0-9a-fA-F]{3}$/
 const FALLBACK_RGB: Rgb = [0, 0, 0]
+const CACHE_PALETA = new WeakMap<Element, PaletaPixel>()
 
 function limitarCanal(valor: number): number {
   if (!Number.isFinite(valor)) return 0
@@ -100,6 +101,10 @@ export function misturarRgb(a: Rgb, b: Rgb, t: number): Rgb {
  */
 export function lerPaletaPixel(raiz?: Element): PaletaPixel {
   const alvo = raiz ?? (typeof document !== 'undefined' ? document.documentElement : null)
+  if (alvo !== null) {
+    const cacheada = CACHE_PALETA.get(alvo)
+    if (cacheada !== undefined) return cacheada
+  }
   const estilo = alvo && typeof getComputedStyle === 'function' ? getComputedStyle(alvo) : null
   const ler = (token: string): string => (estilo ? estilo.getPropertyValue(`--color-sinapse-${token}`).trim() : '')
 
@@ -151,9 +156,15 @@ export function lerPaletaPixel(raiz?: Element): PaletaPixel {
     whatsappEscuro: hexParaRgb(hex.whatsappEscuro),
   }
 
-  return {
+  const paleta: PaletaPixel = {
     ...rgb,
     rgb,
     hex,
   }
+
+  if (alvo !== null && hex.fundo !== '') {
+    CACHE_PALETA.set(alvo, paleta)
+  }
+
+  return paleta
 }

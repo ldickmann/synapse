@@ -70,18 +70,30 @@ const lerMobile = () => window.matchMedia(CONSULTA_MOBILE).matches
 const lerDesktopLargo = () => window.matchMedia(CONSULTA_DESKTOP_LARGO).matches
 const snapshotFalso = () => false
 
-function detectarSecaoAtiva(alturaHeader: number): string {
-  const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
-  if (maxScroll > 0 && window.scrollY >= maxScroll - 24) return 'contato'
+function detectarSecaoAtiva(
+  alturaHeader: number,
+  alturaJanela: number,
+  scrollY: number,
+  maxScroll: number,
+): { readonly id: string; readonly topo: number } {
+  const linhaRef = Math.max(alturaHeader + 80, Math.round(alturaJanela * 0.38))
+  if (maxScroll > 0 && scrollY >= maxScroll - 24) {
+    const contato = document.getElementById('contato')
+    return { id: 'contato', topo: contato ? contato.getBoundingClientRect().top : alturaHeader + 4 }
+  }
 
-  const linhaRef = Math.max(alturaHeader + 80, Math.round(window.innerHeight * 0.38))
   let ativa = 'topo'
+  let topoAtiva = alturaHeader + 4
   for (const id of SECOES_OBSERVADAS) {
     const el = document.getElementById(id)
     if (!el) continue
-    if (el.getBoundingClientRect().top <= linhaRef) ativa = id
+    const topo = el.getBoundingClientRect().top
+    if (topo <= linhaRef) {
+      ativa = id
+      topoAtiva = topo
+    }
   }
-  return ativa
+  return { id: ativa, topo: topoAtiva }
 }
 
 function LinkNav({ href, rotulo, atual }: { readonly href: string; readonly rotulo: string; readonly atual: boolean }) {
@@ -235,12 +247,17 @@ export function Cabecalho({ movimento, secaoAtiva, aoMudarSecao }: PropsCabecalh
 
     const medir = () => {
       rafId = 0
+      // Fase 1: todas as leituras geométricas antes de qualquer escrita em style (evita forced reflow).
       const header = headerRef.current
       const alturaHeader = header ? header.offsetHeight : 64
       const larguraHeader = header ? header.clientWidth : window.innerWidth
-      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
-      const progresso = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0
+      const alturaJanela = window.innerHeight
+      const scrollY = window.scrollY
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - alturaJanela)
+      const progresso = maxScroll > 0 ? Math.min(1, Math.max(0, scrollY / maxScroll)) : 0
+      const detectada = detectarSecaoAtiva(alturaHeader, alturaJanela, scrollY, maxScroll)
 
+      // Fase 2: escritas de transformação do fio e notificação da seção ativa.
       if (movimentoRef.current) {
         const barra = fioProgressoRef.current
         const cometa = fioCometaRef.current
@@ -256,15 +273,12 @@ export function Cabecalho({ movimento, secaoAtiva, aoMudarSecao }: PropsCabecalh
         }
       }
 
-      const ativa = detectarSecaoAtiva(alturaHeader)
       const anterior = secaoAnteriorRef.current
-      if (ativa !== anterior) {
-        secaoAnteriorRef.current = ativa
-        aoMudarSecaoRef.current(ativa)
+      if (detectada.id !== anterior) {
+        secaoAnteriorRef.current = detectada.id
+        aoMudarSecaoRef.current(detectada.id)
         if (anterior !== '' && movimentoRef.current) {
-          const alvo = document.getElementById(ativa)
-          const topo = alvo ? alvo.getBoundingClientRect().top : alturaHeader + 4
-          const y = Math.min(window.innerHeight - 8, Math.max(alturaHeader + 4, topo))
+          const y = Math.min(alturaJanela - 8, Math.max(alturaHeader + 4, detectada.topo))
           emitirFx({ tipo: 'ignicao', y, cor: 'dourado' })
         }
       }
@@ -275,11 +289,15 @@ export function Cabecalho({ movimento, secaoAtiva, aoMudarSecao }: PropsCabecalh
       rafId = requestAnimationFrame(medir)
     }
 
-    agendar()
+    // Verifica rolagem inicial só no primeiro frame (evita leitura síncrona de layout logo após a hidratação).
+    const rafInicial = requestAnimationFrame(() => {
+      if (window.scrollY > 0) medir()
+    })
     window.addEventListener('scroll', agendar, { passive: true })
     window.addEventListener('resize', agendar, { passive: true })
 
     return () => {
+      cancelAnimationFrame(rafInicial)
       window.removeEventListener('scroll', agendar)
       window.removeEventListener('resize', agendar)
       if (rafId !== 0) cancelAnimationFrame(rafId)

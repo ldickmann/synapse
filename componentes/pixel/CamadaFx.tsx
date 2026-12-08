@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 import { criarQuadro, descarregarQuadro, limparQuadro, type QuadroDual } from './buffer'
 import { criarInstanciaFx, desenharInstanciaFx, type InstanciaFx } from './efeitos'
 import { assinarFx, type EventoFx } from './fx'
-import { lerPaletaPixel } from './paleta'
+import { lerPaletaPixel, type PaletaPixel } from './paleta'
 
 // Resolução lógica 32-bit em blocos de 2 px de CSS: nitidez refinada sob demanda sem pesar no celular.
 const ESCALA_FX = 2
@@ -23,31 +23,45 @@ export function CamadaFx({ ativo }: { readonly ativo: boolean }) {
   useEffect(() => {
     const canvas = ref.current
     if (!ativo || !canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
 
-    const paleta = lerPaletaPixel(document.documentElement)
+    let ctx: CanvasRenderingContext2D | null = null
+    let paleta: PaletaPixel | null = null
     let quadroDual: QuadroDual | null = null
     let imgData: ImageData | null = null
     let fila: InstanciaFx[] = []
     let sequencia = 0
     let rafId = 0
+    let resizeRaf = 0
     let ultimoDesenho = 0
 
     function medir() {
-      if (!canvas || !ctx) return
-      if (window.innerWidth < 16 || window.innerHeight < 16) {
+      if (!canvas) return
+      const larguraJanela = window.innerWidth
+      const alturaJanela = window.innerHeight
+      if (larguraJanela < 16 || alturaJanela < 16) {
         quadroDual = null
         imgData = null
         return
       }
-      const w = Math.max(1, Math.ceil(window.innerWidth / ESCALA_FX))
-      const h = Math.max(1, Math.ceil(window.innerHeight / ESCALA_FX))
+      if (ctx === null) ctx = canvas.getContext('2d')
+      if (!ctx) return
+      if (paleta === null) paleta = lerPaletaPixel(document.documentElement)
+      const w = Math.max(1, Math.ceil(larguraJanela / ESCALA_FX))
+      const h = Math.max(1, Math.ceil(alturaJanela / ESCALA_FX))
+      if (quadroDual !== null && quadroDual.w === w && quadroDual.h === h && imgData !== null) return
       canvas.width = w
       canvas.height = h
       quadroDual = criarQuadro(w, h)
       imgData = ctx.createImageData(w, h)
       ctx.clearRect(0, 0, w, h)
+    }
+
+    function agendarResize() {
+      if (quadroDual === null || resizeRaf !== 0) return
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0
+        medir()
+      })
     }
 
     function encerrarLoop() {
@@ -59,7 +73,7 @@ export function CamadaFx({ ativo }: { readonly ativo: boolean }) {
 
     function tique(agora: number) {
       rafId = 0
-      if (document.hidden || !quadroDual || !imgData || !ctx) {
+      if (document.hidden || !quadroDual || !imgData || !ctx || !paleta) {
         fila = []
         return
       }
@@ -90,7 +104,9 @@ export function CamadaFx({ ativo }: { readonly ativo: boolean }) {
     }
 
     function enfileirar(evento: EventoFx) {
-      if (document.hidden || !quadroDual) return
+      if (document.hidden) return
+      if (!quadroDual) medir()
+      if (!quadroDual) return
       // Mantém apenas a mira do elemento atualmente focado para evitar sobreposição em Tab rápido.
       if (evento.tipo === 'mira') {
         fila = fila.filter((item) => item.evento.tipo !== 'mira')
@@ -125,17 +141,17 @@ export function CamadaFx({ ativo }: { readonly ativo: boolean }) {
       }
     }
 
-    medir()
     const desassinarFx = assinarFx(enfileirar)
-    window.addEventListener('resize', medir)
+    window.addEventListener('resize', agendarResize, { passive: true })
     document.addEventListener('focusin', aoFocar)
     document.addEventListener('visibilitychange', aoVisibilidade)
 
     return () => {
       desassinarFx()
-      window.removeEventListener('resize', medir)
+      window.removeEventListener('resize', agendarResize)
       document.removeEventListener('focusin', aoFocar)
       document.removeEventListener('visibilitychange', aoVisibilidade)
+      if (resizeRaf !== 0) cancelAnimationFrame(resizeRaf)
       encerrarLoop()
       fila = []
     }
